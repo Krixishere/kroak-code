@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "lenis/dist/lenis.css";
 
 /* Design language from tastecode (apps/web/src/styles/tokens.css):
    neutral greyscale, hairlines, colour only for meaning, sentence-case labels. */

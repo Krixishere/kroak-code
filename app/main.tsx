@@ -18,7 +18,6 @@ import "./glass.css";
 
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import SiteEffects from "@/components/site/SiteEffects";
 import Yield from "@/components/kropla/Yield";
 import GlobalToast from "@/components/ui/GlobalToast";
 import TooltipLayer from "@/components/ui/TooltipLayer";
@@ -46,7 +45,6 @@ function App({ first }: { first: Props }) {
     <>
       <div className="ap-bar" data-tauri-drag-region />
       <div className="min-h-screen bg-bg">
-        <SiteEffects />
         <div className="sh-page">
           <main className="sh-main">
             <Studio {...props} />

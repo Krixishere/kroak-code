@@ -48,6 +48,11 @@ export const patches = {
       )}\n`,
     },
   ],
+  "app/globals.css": [{ find: `@import "lenis/dist/lenis.css";\n`, put: "" }],
+  "components/code/Waves.tsx": [
+    { find: `import { prefs } from "@/lib/code/store";`, put: `import { useAsleep } from "@/lib/asleep";\nimport { prefs } from "@/lib/code/store";` },
+    { find: `  const still = useSystem(SYSTEM_CALM) || calm || scene === "still";`, put: `  const asleep = useAsleep();\n  const still = useSystem(SYSTEM_CALM) || calm || scene === "still" || (asleep && !busy);` },
+  ],
   "components/code/Studio.tsx": [
     { find: `import Link from "next/link";\n`, put: "" },
     { find: ` oneprovider={oneprovider} onCode={toCode} />\n    </div>`, put: ` oneprovider={oneprovider} />\n    </div>` },

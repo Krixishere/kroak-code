@@ -47,7 +47,7 @@ const put = (rel, target) => {
 fs.rmSync(site, { recursive: true, force: true });
 for (const f of [...taken, ...styles]) put(path.join(src, f), path.join(site, f));
 for (const f of Object.keys(patches)) {
-  if (!taken.has(f)) throw new Error(`${f} is to be changed, and isn't used.`);
+  if (!taken.has(f) && !styles.includes(f)) throw new Error(`${f} is to be changed, and isn't used.`);
   fs.writeFileSync(path.join(site, f), patch(f, fs.readFileSync(path.join(site, f), "utf8")));
 }
 const parts = ["look.js", "bot-room.js", ...fs.readdirSync(path.join(from, "public")).filter((f) => /^site-.*\.js$/.test(f))];

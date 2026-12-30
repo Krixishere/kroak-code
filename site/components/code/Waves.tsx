@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useAsleep } from "@/lib/asleep";
 import { prefs } from "@/lib/code/store";
 import { SYSTEM_CALM } from "@/lib/settings";
 import { useSettings, useSlow, useSystem } from "@/lib/useSettings";
@@ -12,7 +13,8 @@ import type { Waves as Drawing } from "./wave-field";
  */
 export default function Waves({ talking, busy }: { talking: boolean; busy: boolean }) {
   const { calm, scene } = useSettings();
-  const still = useSystem(SYSTEM_CALM) || calm || scene === "still";
+  const asleep = useAsleep();
+  const still = useSystem(SYSTEM_CALM) || calm || scene === "still" || (asleep && !busy);
   const slow = useSlow();
   const tall = useSystem("(min-height: 720px)");
   const { waves } = prefs.use();
