@@ -69,12 +69,13 @@ body {
 }
 /* A line of its own under the tools, however narrow the box is */
 .cd-box-row:has(.ap-plan) {
-  flex-wrap: wrap;
+  position: relative;
+  padding-bottom: 26px;
 }
 .ap-plan {
-  order: 1;
-  flex: 1 0 100%;
-  padding: 0 10px 5px;
+  position: absolute;
+  left: 10px;
+  bottom: 4px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -88,7 +89,7 @@ body {
 }
 .ap-welcome {
   width: min(440px, calc(100vw - 24px));
-  height: auto;
+  height: max-content;
 }
 .ap-welcome > div {
   display: grid;
@@ -134,6 +135,7 @@ body {
   position: fixed;
   inset: auto 0 22px;
   width: auto;
+  height: auto;
   margin: 0;
   padding: 0;
   border: 0;
@@ -171,6 +173,7 @@ body {
   svg {
     flex: none;
     width: 26px;
+    height: 26px;
     padding: 4px;
     border-radius: 50%;
     background: #fff;
@@ -210,4 +213,19 @@ body {
   .ap-toast path {
     animation: none;
   }
+}
+
+/* The white drop turns the word under it black by blending, which WebKit leaves out once the drop has a layer of its own.
+   There it lies behind the words instead, and the chosen word is black itself. */
+[data-webkit] .kp-mark {
+  z-index: 0;
+  mix-blend-mode: normal;
+}
+[data-webkit] .kp-seg > button {
+  position: relative;
+  z-index: 1;
+  transition: color 140ms;
+}
+[data-webkit] .kp-seg:not([data-lift]) > button[data-on="true"] {
+  color: #000;
 }

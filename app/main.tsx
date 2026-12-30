@@ -65,6 +65,7 @@ function App({ first }: { first: Props }) {
 putSaved();
 patchFetch();
 patchLinks();
+if (navigator.vendor.startsWith("Apple")) document.documentElement.dataset.webkit = "";
 void native.system().then((s) => (document.documentElement.dataset.os = s.os));
 void wakeChatGpt();
 void studioProps().then((first) =>

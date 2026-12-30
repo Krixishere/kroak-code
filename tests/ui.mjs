@@ -21,6 +21,8 @@ const step = async (name, f) => {
     await Promise.resolve(picture("failed")).catch(() => {});
   }
 };
+/** How high it stands, in px. */
+const height = (css) => app.run((c) => document.querySelector(c).getBoundingClientRect().height, css);
 const settings = async (page) => {
   if (!(await app.run(() => Boolean(document.querySelector("dialog.cd-prefs[open] #cd-prefs-title"))))) await app.press("Settings, Ctrl comma");
   await app.press(page, "dialog");
@@ -49,6 +51,7 @@ await step("signs in with ChatGPT", async () => {
   await app.sees("You’re using your ChatGPT plan");
   await app.wait(700);
   await picture("welcome");
+  assert.ok((await height(".ap-welcome")) < 320);
   await app.press("Got it");
   await app.sees("someone@example.com");
   await app.sees("GPT-6.1, GPT-6.1 mini");
@@ -76,6 +79,8 @@ await step("builds a page with the plan", async () => {
   assert.ok(body.instructions.length > 500 && !body.input.some((i) => i.role === "system"));
   await app.wait(5000);
   await picture("project");
+  const [mic, send] = await app.run(() => [".cd-mic", ".cd-send"].map((c) => document.querySelector(`.cd-box ${c}`).getBoundingClientRect()).map((b) => b.top + b.height / 2));
+  assert.ok(Math.abs(mic - send) < 3, "the buttons of the box stand in one line");
 });
 await step("the project can't reach the app", async () => {
   // The frame has an origin of its own: the page can't look in, and the look of the project has to say it.
@@ -131,6 +136,7 @@ await step("takes a key of OneProvider, and refuses a wrong one", async () => {
   await app.wait(2700);
   await app.press("Connect", `${row} form`);
   await app.sees("sk-r…-key");
+  assert.ok((await height(".ap-toast")) < 90);
   const all = await app.run(() => JSON.stringify({ ...localStorage }));
   assert.ok(!all.includes("sk-real"));
   await app.wait(400);
