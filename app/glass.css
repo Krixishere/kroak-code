@@ -13,8 +13,17 @@
   .kp > :is(.kp-fog, .kp-lens, .kp-rim) {
     display: none;
   }
-  /* What one drags or picks up is clear, as the knobs of the system are. */
-  .kp-drop > .kp {
+  /* The knob of a slider or switch and the drop of a row, while they are held: clear, as those of the system. */
+  :is(.kp-knob, .kp-lift) > .kp {
     -apple-visual-effect: -apple-system-glass-material-clear;
+  }
+  /* Buttons, rows of choices and lists. What is white stays white: it is the one thing to press. */
+  .btn:not(.btn-light),
+  .kp-seg,
+  .cd-settings .kp-select {
+    -apple-visual-effect: -apple-system-glass-material;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
   }
 }
