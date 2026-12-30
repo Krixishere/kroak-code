@@ -229,3 +229,7 @@ body {
 [data-webkit] .kp-seg:not([data-lift]) > button[data-on="true"] {
   color: #000;
 }
+
+.cd-keyless button {
+  margin-inline: 4px 8px;
+}

@@ -6,7 +6,7 @@ import { play, seen, start } from "./app.mjs";
 
 const shots = process.argv[2];
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const app = await start();
+let app = await start();
 const picture = (name) => (shots ? app.picture(path.join(shots, `${name}.png`)) : undefined);
 const last = (p, host = "api.openai.com") => seen.filter((r) => r.host === host && r.path === p).at(-1);
 let failed = false;
@@ -161,16 +161,35 @@ await step("speaks Polish", async () => {
   await app.wait(700);
   await picture("app-page");
 });
+const { home } = app;
 await app.end();
 await step("nothing readable is left on the disk", async () => {
-  const files = fs.readdirSync(app.home, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
+  const files = fs.readdirSync(home, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
   for (const f of files) {
     const text = fs.readFileSync(path.join(f.parentPath, f.name), "latin1");
     for (const s of [play.access, play.refresh, "sk-real-oneprovider-key"]) assert.ok(!text.includes(s), `${f.name} holds a key`);
   }
 });
+if (!failed) app = await start({ home });
+await step("a restart keeps the conversation and the sign-in", async () => {
+  await app.sees("Make a small page that says hello");
+  await app.sees("Używa planu ChatGPT");
+});
+await step("signs out, and ChatGPT hears of it", async () => {
+  await app.press("Ustawienia, Ctrl przecinek");
+  await app.press("Konta", "dialog");
+  // It wants to be held.
+  await app.until(() => {
+    const b = [...document.querySelectorAll("dialog button")].find((b) => b.innerText.includes("Wyloguj"));
+    b?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true }));
+    return Boolean(b);
+  });
+  await app.until(() => [...document.querySelectorAll("dialog button")].some((b) => b.innerText.includes("Kontynuuj z ChatGPT") || b.innerText.includes("Continue with ChatGPT")));
+  assert.ok(last("/revoke", "auth.openai.com")?.body.includes(play.refresh));
+});
+if (!failed) await app.end();
 try {
-  fs.rmSync(app.home, { recursive: true, force: true });
+  fs.rmSync(home, { recursive: true, force: true });
 } catch {
   /* the desktop portal may still hold its folder */
 }
