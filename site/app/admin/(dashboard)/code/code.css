@@ -3048,6 +3048,38 @@ button.cd-model:active {
 .cd-own {
   justify-self: start;
 }
+/* The desktop app: where to get it, and what for */
+.cd-get {
+  display: grid;
+  border-block: 1px solid var(--line);
+  .cd-set {
+    padding: 12px 0;
+  }
+  .cd-set > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .cd-set + .cd-set {
+    border-top: 1px solid var(--line);
+  }
+}
+.cd-good {
+  display: grid;
+  gap: 16px;
+  li {
+    display: grid;
+    grid-template-columns: 19px 1fr;
+    gap: 12px;
+    font-size: 14px;
+  }
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+}
 .cd-kept li {
   display: flex;
   align-items: center;

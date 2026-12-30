@@ -15,8 +15,8 @@ Take the newest file from [Releases](https://github.com/Krixishere/kroak-code/re
 
 | System | File | Needs |
 | --- | --- | --- |
-| Windows | `Kroak-Code-…-windows.exe` | Windows 10 or 11, 64-bit |
-| macOS | `Kroak-Code-…-macos.dmg` | macOS 15 or later, Apple or Intel |
+| Windows | `Kroak-Code-windows.exe` | Windows 10 or 11, 64-bit |
+| macOS | `Kroak-Code-macos.dmg` | macOS 15 or later, Apple or Intel |
 
 The app isn't signed with a certificate paid for at Microsoft or Apple, so the first start brings a warning. On Windows choose **More info**, then **Run anyway**. On a Mac open it once, then go to **System Settings, Privacy & Security** and choose **Open Anyway**.
 

@@ -5,7 +5,7 @@ import path from "node:path";
 const [folder, repo] = process.argv.slice(2);
 const { version } = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const one = (end) => {
-  const name = `Kroak-Code-${version}-${end}`;
+  const name = `Kroak-Code-${end}`;
   if (!fs.existsSync(path.join(folder, name))) throw new Error(`${name} isn't there.`);
   return { url: `https://github.com/${repo}/releases/download/v${version}/${name}`, signature: fs.readFileSync(path.join(folder, `${name}.sig`), "utf8").trim() };
 };

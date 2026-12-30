@@ -55,18 +55,17 @@ jobs:
       - name: Gather
         shell: bash
         run: |
-          v=$(node -p "require('./package.json').version")
           mkdir out
           if [ ${{ matrix.name }} = windows ]; then
             b=src-tauri/target/release/bundle/nsis
-            cp "$b/"*-setup.exe "out/Kroak-Code-$v-windows.exe"
-            [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || cp "$b/"*-setup.exe.sig "out/Kroak-Code-$v-windows.exe.sig"
+            cp "$b/"*-setup.exe "out/Kroak-Code-windows.exe"
+            [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || cp "$b/"*-setup.exe.sig "out/Kroak-Code-windows.exe.sig"
           else
             b=src-tauri/target/universal-apple-darwin/release/bundle
-            cp "$b/dmg/"*.dmg "out/Kroak-Code-$v-macos.dmg"
+            cp "$b/dmg/"*.dmg "out/Kroak-Code-macos.dmg"
             if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-              cp "$b/macos/"*.app.tar.gz "out/Kroak-Code-$v-macos.app.tar.gz"
-              cp "$b/macos/"*.app.tar.gz.sig "out/Kroak-Code-$v-macos.app.tar.gz.sig"
+              cp "$b/macos/"*.app.tar.gz "out/Kroak-Code-macos.app.tar.gz"
+              cp "$b/macos/"*.app.tar.gz.sig "out/Kroak-Code-macos.app.tar.gz.sig"
             fi
           fi
           ls -la out
