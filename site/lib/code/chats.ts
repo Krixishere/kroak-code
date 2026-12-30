@@ -1,0 +1,481 @@
+import type { Cost, Tally } from "@/lib/tally";
+import { toast } from "@/lib/toast";
+import { ask, AskError, type Answer } from "./ask";
+import { along } from "./kit-client";
+import { applyAnswer, byPath, folderName, forModel, isFile, readAnswer, type Done } from "./project";
+import { canTest, report, test } from "./look";
+import { isPath, LIMIT, slug, type Asked, type Check, type CodeFile, type SavedEntry, type Shot, type Step } from "./shared";
+import { ding } from "./ding";
+import { makeState, ownWords, prefs, setPrefs, shelf, uid } from "./store";
+import { say, tr } from "./i18n";
+
+// The conversations of Kroak Code. They live outside the page's components, so an answer goes on being written while
+// another tab of the page is open.
+
+export type Message = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  thought?: string;
+  /** How long it thought before the first word, and the whole of it. */
+  mused?: number;
+  ms?: number;
+  model?: string;
+  tokens?: number;
+  /** Of those, the ones it wrote. */
+  wrote?: number;
+  credits?: number;
+  /** The API sent no count, so those are estimates. */
+  guess?: boolean;
+  /** Every request it took, with the names they go by at tomdacat or Claude. */
+  asked?: Asked[];
+  /** Skills called for by name, for this question only. */
+  with?: string[];
+  /** What it looked up on the way. */
+  steps?: Step[];
+  /** What became of the files in it. */
+  done?: Done[];
+  /** The test of what it left behind. */
+  check?: Check;
+  /** A report of the studio for the model, not a question of the owner. It isn't shown. */
+  auto?: boolean;
+  /** Pictures of the page that go along with a question. */
+  shots?: Shot[];
+  cut?: boolean;
+  stopped?: boolean;
+  error?: string;
+  /** What tomdacat's support needs, when an answer was paid for and never came. */
+  details?: string;
+};
+export type Version = { id: string; at: number; label: string; files: CodeFile[] };
+export type Chat = { id: string; title: string; /** The folder its files lie in. It is only a name: paths start inside it. */ folder?: string; at: number; pinned?: boolean; messages: Message[]; files: CodeFile[]; versions: Version[] };
+/** An answer on its way. */
+export type Live = { text: string; thought: string; since: number; mused?: number; /** Tokens that went in, and the price. */ read?: number; cost?: Cost; steps?: Step[]; /** It has thought enough and was told to write. */ again?: boolean; /** What it runs on, and the requests: the one being answered and those before it. */ model?: string; id?: string; asked?: Asked[] };
+
+export const chats = makeState<{ ready: boolean; list: Chat[]; open: string | null; live: Record<string, Live>; /** The test that runs, and the answer it is of. */ testing: Record<string, { of: string; check: Check }> }>({ ready: false, list: [], open: null, live: {}, testing: {} });
+/** Models that can look at a picture. The page knows, and says so. */
+let seeing = new Set<string>();
+export const whoSees = (ids: string[]) => void (seeing = new Set(ids));
+/** An answer is being written, or tested. */
+export const isBusy = (id: string) => Boolean(chats.get().live[id] || chats.get().testing[id]);
+/** The last thing the owner asked. */
+const asked = (c: Chat) => c.messages.findLast((m) => m.role === "user" && !m.auto);
+const stops = new Map<string, AbortController>();
+
+export const byDate = (a: Chat, b: Chat) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || b.at - a.at;
+export const current = () => chats.get().list.find((c) => c.id === chats.get().open) ?? null;
+
+let warned = false;
+const waiting = new Map<string, ReturnType<typeof setTimeout>>();
+/** Written a moment after the last change, not on every letter. */
+function keep(id: string) {
+  clearTimeout(waiting.get(id));
+  waiting.set(
+    id,
+    setTimeout(() => {
+      waiting.delete(id);
+      const c = chats.get().list.find((x) => x.id === id);
+      if (c && (c.messages.length || c.files.length))
+        shelf.put("chats", c).catch(() => {
+          if (!warned) toast.error(tr("This browser won’t store the conversation. Download what you need."));
+          warned = true;
+        });
+    }, 400),
+  );
+}
+
+/** What is open in this tab, so a reload comes back to it. */
+const lastOpen = {
+  get: () => {
+    try {
+      return sessionStorage.getItem("krix-code-open");
+    } catch {
+      return null;
+    }
+  },
+  set: (id: string | null) => {
+    try {
+      if ((sessionStorage.getItem("krix-code-open") ?? null) === id) return;
+      if (id) sessionStorage.setItem("krix-code-open", id);
+      else sessionStorage.removeItem("krix-code-open");
+    } catch {
+      /* storage is off: it starts empty */
+    }
+  },
+};
+
+let loading: Promise<void> | null = null;
+export const loadChats = () =>
+  (loading ??= shelf
+    .all<Chat>("chats")
+    .catch(() => [] as Chat[])
+    .then((list) => {
+      const last = lastOpen.get();
+      // The page was closed while the model still looked.
+      for (const c of list) for (const m of c.messages) if (m.check?.look === "run") m.check.look = undefined;
+      chats.set((s) => ({ ready: true, list: [...s.list, ...list].sort(byDate), open: s.open ?? (list.some((c) => c.id === last) ? last : null) }));
+      chats.subscribe(() => lastOpen.set(chats.get().open));
+    }));
+
+function change(id: string, next: (c: Chat) => Partial<Chat>) {
+  chats.set((s) => ({ list: s.list.map((c) => (c.id === id ? { ...c, ...next(c) } : c)) }));
+  keep(id);
+}
+
+export function newChat(files: CodeFile[] = [], title = ""): string {
+  // An empty one that is open already will do.
+  const now = current();
+  if (now && !now.messages.length && !now.files.length) {
+    if (files.length) change(now.id, () => ({ files: [...files].sort(byPath), title, at: Date.now() }));
+    return now.id;
+  }
+  const chat: Chat = { id: uid(), title, at: Date.now(), messages: [], files: [...files].sort(byPath), versions: [] };
+  chats.set((s) => ({ list: [chat, ...s.list.filter((c) => c.messages.length || c.files.length)], open: chat.id }));
+  if (files.length) keep(chat.id);
+  return chat.id;
+}
+export const openChat = (id: string) => chats.set((s) => ({ open: id, list: s.list.filter((c) => c.id === id || c.messages.length || c.files.length) }));
+export const rename = (id: string, title: string) => change(id, () => ({ title: title.trim().slice(0, 80) }));
+/** The name of a project's folder, also for one that was never named. */
+export const folderOf = (c: Chat) => {
+  // The first words of the question were its name for a while: "make-for-me-a".
+  const old = slug(c.title).split("-").slice(0, 4).join("-");
+  return (c.folder !== old && c.folder) || folderName(c.files, c.title) || "project";
+};
+export function renameFolder(id: string, name: string): string | null {
+  const folder = slug(name);
+  if (!folder) return tr("Use letters or numbers");
+  change(id, () => ({ folder }));
+  return null;
+}
+export const pinChat = (id: string) => {
+  change(id, (c) => ({ pinned: !c.pinned }));
+  chats.set((s) => ({ list: [...s.list].sort(byDate) }));
+};
+
+/** Takes a conversation away; the function it returns brings it back. */
+export function removeChat(id: string): () => void {
+  stop(id);
+  const gone = chats.get().list.find((c) => c.id === id);
+  clearTimeout(waiting.get(id));
+  chats.set((s) => ({ list: s.list.filter((c) => c.id !== id), open: s.open === id ? null : s.open }));
+  void shelf.drop("chats", id).catch(() => {});
+  return () => {
+    if (!gone) return;
+    chats.set((s) => ({ list: [...s.list, gone].sort(byDate), open: s.open ?? id }));
+    keep(id);
+  };
+}
+export async function removeAllChats() {
+  for (const id of stops.keys()) stop(id);
+  chats.set({ list: [], open: null });
+  await shelf.clear("chats");
+}
+
+// ---------- files ----------
+
+const isEmpty = (c: Chat) => !c.messages.length && !c.files.length;
+const snapshot = (c: Chat, label: string): Version[] => (c.files.length ? [{ id: uid(), at: Date.now(), label, files: c.files }, ...c.versions].slice(0, prefs.get().keep) : c.versions);
+
+export const writeFile = (id: string, path: string, text: string) => change(id, (c) => ({ files: c.files.map((f) => (f.path === path ? { path, text } : f)), at: Date.now() }));
+
+/** Puts files into the open project, or a new one. Those of the same name are replaced; the old ones are kept as a version. */
+export function addFiles(files: CodeFile[], label = "Before adding files") {
+  const good = files.filter((f) => isPath(f.path));
+  const id = current()?.id ?? newChat();
+  change(id, (c) => {
+    const kept = c.files.filter((f) => !good.some((g) => g.path === f.path));
+    return { files: [...kept, ...good].slice(0, LIMIT.files).sort(byPath), versions: snapshot(c, label), at: Date.now(), title: isEmpty(c) && !c.title ? good[0]?.path ?? "" : c.title };
+  });
+  return good.length;
+}
+/** Takes files away; the function it returns brings them back. */
+export function removeFiles(id: string, paths: string[]): () => void {
+  const was = chats.get().list.find((c) => c.id === id)?.files.filter((f) => paths.includes(f.path)) ?? [];
+  change(id, (c) => ({ files: c.files.filter((f) => !paths.includes(f.path)) }));
+  return () => change(id, (c) => ({ files: [...c.files.filter((f) => !paths.includes(f.path)), ...was].sort(byPath) }));
+}
+/** A folder is only the beginning of the paths in it: with another beginning it has another name, or another place. */
+export function moveFolder(id: string, from: string, to: string): string | null {
+  const c = chats.get().list.find((x) => x.id === id);
+  const next = (p: string) => (p.startsWith(`${from}/`) ? to + p.slice(from.length) : p);
+  if (!c || to === from) return null;
+  if (!isPath(to) || c.files.some((f) => !isPath(next(f.path)))) return tr("Use letters, numbers, dots and dashes");
+  if (to.startsWith(`${from}/`)) return tr("A folder can’t go into itself");
+  if (new Set(c.files.map((f) => next(f.path))).size < c.files.length) return tr("There are files with these names");
+  change(id, (x) => ({ files: x.files.map((f) => ({ ...f, path: next(f.path) })).sort(byPath) }));
+  return null;
+}
+export function moveFile(id: string, from: string, to: string): string | null {
+  const c = chats.get().list.find((x) => x.id === id);
+  if (!isPath(to)) return tr("Use letters, numbers, dots and dashes");
+  if (from !== to && c?.files.some((f) => f.path === to)) return tr("There is a file with this name");
+  change(id, (x) => ({ files: (x.files.some((f) => f.path === from) ? x.files.map((f) => (f.path === from ? { ...f, path: to } : f)) : [...x.files, { path: to, text: "" }]).sort(byPath) }));
+  return null;
+}
+export const restore = (id: string, v: Version) => change(id, (c) => ({ files: v.files, versions: snapshot(c, "Before going back").filter((x) => x.id !== v.id) }));
+
+// ---------- asking ----------
+
+/** Words another part of the page puts into the box to write in. */
+export const draft = makeState<{ text: string; n: number }>({ text: "", n: 0 });
+export const suggest = (text: string) => draft.set((d) => ({ text, n: d.n + 1 }));
+
+/** Earlier answers without their files: the project as it is now goes along anyway. */
+const short = (content: string) =>
+  readAnswer(content)
+    .map((p) => (p.kind === "text" ? p.text : p.kind === "plan" ? `[plan: ${p.steps.map((s) => s.text).join("; ")}]` : p.kind === "look" ? `[looked at ${p.at || "the page"}]` : p.kind === "folder" ? `[named the folder ${p.name}]` : `[${p.kind === "delete" ? "deleted" : p.kind === "edit" ? "changed" : "wrote"} ${p.path}]`))
+    .join("\n\n");
+
+export function stop(id: string) {
+  stops.get(id)?.abort();
+}
+
+const titleFrom = (text: string) => {
+  const line = text.trim().split("\n")[0].replace(/\s+/g, " ");
+  return line.length > 48 ? `${line.slice(0, 46).replace(/\s+\S*$/, "")}…` : line;
+};
+
+/** Sends what stands last in the conversation. `more`: go on with the answer that ran out of room. */
+async function answer(id: string, siteModel: string, { more, pictures, look }: { more?: Message; pictures?: string[]; look?: boolean } = {}): Promise<Message | null> {
+  const p = prefs.get();
+  const chat = chats.get().list.find((c) => c.id === id)!;
+  const ctrl = new AbortController();
+  stops.set(id, ctrl);
+  const since = Date.now();
+  const before = more?.content ?? "";
+  const setLive = (l: Live | null) =>
+    chats.set((s) => {
+      const live = { ...s.live };
+      if (l) live[id] = l;
+      else delete live[id];
+      return { live };
+    });
+  setLive({ text: before, thought: more?.thought ?? "", since });
+
+  // At most twenty redraws a second, however small the pieces come.
+  let due = 0;
+  /** The project comes into view with the first file written, once: closed after that, it stays closed. */
+  let showed = false;
+  let mused = more?.mused;
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const said = chat.messages.filter((m) => m.content && m.id !== more?.id);
+  const messages = said.map((m) => ({ role: m.role, content: m.role === "assistant" ? short(m.content) || "(files)" : m.shots ? `${m.content}\n\n${aboutShots(m.shots, m === asked(chat) && !look)}` : m.content }));
+  if (more)
+    messages.push(
+      { role: "assistant", content: before },
+      { role: "user", content: "Your answer was cut off there. Go on from the exact character where it stopped: no repeats, no introduction, no new fence for a file that is still open." },
+    );
+  /** What it took, on top of what the first half of it did. */
+  const took = (t: Tally | undefined, asked: Asked[]): Partial<Message> => ({
+    wrote: (more?.wrote ?? 0) + (t?.wrote ?? 0) || undefined,
+    tokens: (more?.tokens ?? 0) + (t ? t.read + t.wrote : 0) || undefined,
+    credits: t?.credits === undefined ? more?.credits : (more?.credits ?? 0) + t.credits,
+    guess: more?.guess || t?.guess || undefined,
+    asked: more?.asked || asked.length ? [...(more?.asked ?? []), ...asked] : undefined,
+  });
+  let result: Partial<Message> = {};
+  let text = before;
+  // "1-…" is an id within one answer only.
+  const add = (steps?: Step[]) => (more?.steps || steps ? [...(more?.steps ?? []), ...(steps ?? []).map((s) => ({ ...s, id: `${since}-${s.id}` }))] : undefined);
+  try {
+    const a = await ask(
+      { kind: "code", model: p.model || siteModel, think: p.think !== "off", effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, ...along(asked(chat)?.with), pictures, look },
+      ctrl.signal,
+      (now) => {
+        if (now.text.trim()) mused ??= Date.now() - since;
+        const show = () => {
+          clearTimeout(late);
+          late = undefined;
+          due = Date.now() + 50;
+          if (!showed && chats.get().open === id && readAnswer(before + now.text).some(isFile)) {
+            showed = true;
+            setPrefs({ panel: true });
+          }
+          setLive({ text: before + now.text, thought: now.thought, since, mused, read: now.read, cost: now.cost, steps: add(now.steps), again: now.again, model: now.model, id: now.id, asked: now.asked });
+        };
+        if (Date.now() >= due) show();
+        else late ??= setTimeout(show, 50);
+      },
+    );
+    text = before + a.text;
+    result = { ...took(a.tally, a.asked), thought: a.thought || more?.thought, model: a.model, steps: add(a.steps), cut: a.cut, stopped: ctrl.signal.aborted || undefined };
+  } catch (e) {
+    text = chats.get().live[id]?.text ?? before;
+    result = { error: e instanceof Error ? e.message : tr("Something went wrong. Try again."), thought: more?.thought };
+    if (e instanceof AskError) {
+      const { tally, asked, thought, model, steps }: Answer = e.so;
+      Object.assign(result, { details: e.details, thought: thought || more?.thought, model, steps: add(steps), ...took(tally, asked) });
+    }
+  }
+  clearTimeout(late);
+  stops.delete(id);
+  setLive(null);
+  if (!chats.get().list.some((c) => c.id === id)) return null;
+  let out: Message | null = null;
+  // A file that was still being written is not put over a whole one.
+  const parts = readAnswer(text).filter((x) => !isFile(x) || x.kind === "delete" || !x.open);
+  const named = parts.findLast((x) => x.kind === "folder")?.name;
+  change(id, (c) => {
+    const base = more?.done && c.versions[0]?.label === `Before “${titleFrom(lastAsked(c))}”` ? c.versions[0].files : c.files;
+    const { files, done } = applyAnswer(base, parts);
+    const moved = done.some((d) => d.act !== "missed" && d.act !== "same");
+    const msg: Message = { id: more?.id ?? uid(), role: "assistant", content: text, mused, ms: Date.now() - since, done: done.length ? done : undefined, ...result };
+    out = msg;
+    return {
+      at: Date.now(),
+      messages: more ? c.messages.map((m) => (m.id === more.id ? msg : m)) : [...c.messages, msg],
+      files,
+      // Named once and kept: a new title of the page doesn't rename the folder.
+      folder: named || c.folder || (files.length ? folderOf({ ...c, files }) : undefined),
+      versions: moved && base === c.files ? snapshot(c, `Before “${titleFrom(lastAsked(c))}”`) : c.versions,
+    };
+  });
+  chats.set((s) => ({ list: [...s.list].sort(byDate) }));
+  return out;
+}
+const lastAsked = (c: Chat) => asked(c)?.content ?? "the start";
+
+/** How often it is shown its own work for one question: the first time always, the second when a fault is left. */
+const LOOKS = 2;
+
+/** An answer, and what follows by itself: the project is run and tested, the model looks at it, and mends what is wrong. */
+async function work(id: string, siteModel: string, more?: Message) {
+  const find = () => chats.get().list.find((c) => c.id === id);
+  const shots = asked(find()!)?.shots?.map((s) => s.src);
+  let msg = await answer(id, siteModel, { more, pictures: shots });
+  for (let looks = 0; msg && !msg.error && !msg.stopped && !msg.cut; ) {
+    const wish = readAnswer(msg.content).findLast((x) => x.kind === "look");
+    const files = find()?.files ?? [];
+    if (prefs.get().check === "off" && !wish) break;
+    if (!(wish || msg.done?.some((d) => d.act !== "same" && d.act !== "missed")) || !canTest(files)) break;
+    const { id: of } = msg;
+    const save = (check: Check) => change(id, (c) => ({ messages: c.messages.map((m) => (m.id === of ? { ...m, check } : m)) }));
+    const show = (check: Check | null) =>
+      chats.set((s) => {
+        const testing = { ...s.testing };
+        if (check) testing[id] = { of, check };
+        else delete testing[id];
+        return { testing };
+      });
+    const ctrl = new AbortController();
+    stops.set(id, ctrl);
+    let check: Check;
+    try {
+      check = await test(files, show, ctrl.signal, wish && { path: wish.at, film: wish.film });
+    } catch {
+      // Stopped. What was tested until then isn't worth keeping.
+      show(null);
+      break;
+    } finally {
+      if (stops.get(id) === ctrl) stops.delete(id);
+    }
+    if (!find()) return show(null);
+    // Pictures take room: only the newest two tests keep theirs, and only the newest its film.
+    change(id, (c) => {
+      const with_ = c.messages.filter((m) => m.check && m.id !== of);
+      return { messages: c.messages.map((m) => (m.check && m.id !== of ? { ...m, check: { ...m.check, film: undefined, shots: m.id === with_.at(-1)?.id ? m.check.shots : [] } } : m)) };
+    });
+    const sees = seeing.has(prefs.get().model || siteModel);
+    const wants = wish || (prefs.get().check === "look" && (looks === 0 ? sees || check.found.length > 0 : check.found.length > 0));
+    if (!wants || looks >= LOOKS) {
+      save({ ...check, ...(prefs.get().check === "look" && !sees && { look: "blind" as const }) });
+      show(null);
+      break;
+    }
+    looks++;
+    save({ ...check, look: "run" });
+    const { text, pictures } = await report(check, { count: LIMIT.pictures, text: LIMIT.picturesText });
+    change(id, (c) => ({ messages: [...c.messages, { id: uid(), role: "user", auto: true, content: text }] }));
+    show(null);
+    msg = await answer(id, siteModel, { pictures: sees ? pictures : undefined, look: true });
+    const moved = msg?.done?.some((d) => d.act !== "same" && d.act !== "missed");
+    save({ ...check, look: !msg || msg.error || msg.stopped ? undefined : moved ? "fixed" : sees ? "good" : "blind" });
+  }
+  if (prefs.get().ding && msg && !msg.stopped) ding();
+}
+/** The test once more, because somebody asked for it. The model isn't bothered. */
+export async function testAgain(id: string) {
+  const c = chats.get().list.find((x) => x.id === id);
+  const of = c?.messages.findLast((m) => m.role === "assistant")?.id;
+  if (!c || !of || isBusy(id) || !canTest(c.files)) return;
+  const ctrl = new AbortController();
+  stops.set(id, ctrl);
+  const check = await test(c.files, (check) => chats.set((s) => ({ testing: { ...s.testing, [id]: { of, check } } })), ctrl.signal).catch(() => null);
+  if (stops.get(id) === ctrl) stops.delete(id);
+  chats.set((s) => ({ testing: Object.fromEntries(Object.entries(s.testing).filter(([k]) => k !== id)) }));
+  if (check) change(id, (x) => ({ messages: x.messages.map((m) => (m.id === of ? { ...m, check } : m)) }));
+}
+
+/** Pictures that wait for the next question. */
+export const pinned = makeState<{ shots: Shot[] }>({ shots: [] });
+/** Adds some; with too many, the oldest go. One of the same file takes the place of the old one. */
+export const pin = (more: Shot[]) => pinned.set((s) => ({ shots: [...s.shots.filter((o) => !more.some((m) => m.src === o.src || (m.path && m.path === o.path))), ...more].slice(-LIMIT.pictures) }));
+/** The words that go with them, so that the model can tell them apart and use their files. */
+const aboutShots = (shots: Shot[], now: boolean) =>
+  `[${now ? "Attached" : "Attached then, no longer shown"}, in this order: ${shots.map((s, i) => `${i + 1}. ${s.path ? `${s.path}, also a file of the project` : s.of === "yours" ? "a picture" : `a picture of the running page (${s.of})`}`).join("; ")}]`;
+
+export function send(text: string, siteModel: string, use: string[] = []) {
+  const id = current()?.id ?? newChat();
+  if (isBusy(id) || !text.trim()) return;
+  const { shots } = pinned.get();
+  if (shots.length) pinned.set({ shots: [] });
+  change(id, (c) => ({ title: c.title || titleFrom(text), at: Date.now(), messages: [...c.messages, { id: uid(), role: "user", content: text.trim().slice(0, LIMIT.message), ...(use.length && { with: use }), ...(shots.length && { shots }) }] }));
+  void work(id, siteModel);
+}
+/** Once more, from the last question. Files stay as they are now. */
+export function retry(id: string, siteModel: string) {
+  if (isBusy(id)) return;
+  change(id, (c) => ({ messages: c.messages.slice(0, c.messages.findLastIndex((m) => m.role === "user" && !m.auto) + 1) }));
+  void work(id, siteModel);
+}
+export function goOn(id: string, siteModel: string) {
+  const last = chats.get().list.find((c) => c.id === id)?.messages.at(-1);
+  if (last?.role === "assistant" && !isBusy(id)) void work(id, siteModel, last);
+}
+
+// ---------- copies on the site, and files ----------
+
+/** Only what a conversation is made of, whatever else a file holds. */
+function readChat(raw: unknown): Chat | null {
+  const c = raw as Partial<Chat> | null;
+  if (!c || !Array.isArray(c.messages)) return null;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const files = (l: unknown) => (Array.isArray(l) ? (l as CodeFile[]).filter((f) => isPath(str(f?.path)) && typeof f.text === "string").map(({ path, text }) => ({ path, text })) : []);
+  return {
+    id: uid(),
+    title: str(c.title).slice(0, 80) || tr("Untitled"),
+    folder: slug(str(c.folder)) || undefined,
+    at: Number(c.at) || Date.now(),
+    messages: c.messages.filter((m) => m && typeof m.content === "string").map((m) => ({ id: uid(), role: m.role === "user" ? "user" : "assistant", content: m.content, auto: m.auto === true || undefined, thought: str(m.thought) || undefined, model: str(m.model) || undefined })),
+    files: files(c.files),
+    versions: [],
+  };
+}
+export function importChats(raw: unknown): number {
+  const list = (Array.isArray(raw) ? raw : [raw]).map(readChat).filter((c) => c !== null);
+  if (!list.length) return 0;
+  chats.set((s) => ({ list: [...list, ...s.list].sort(byDate), open: list[0].id }));
+  list.forEach((c) => keep(c.id));
+  return list.length;
+}
+const plain = (c: Chat) => ({ id: c.id, title: c.title, folder: c.folder, at: c.at, /* What became of each file, and its pictures, aren't read back in, see readChat. */ messages: c.messages.map((m) => ({ ...m, done: undefined, check: undefined, shots: undefined })), files: c.files });
+export const exportChats = (list: Chat[]) => new Blob([JSON.stringify(list.map(plain))], { type: "application/json" });
+
+const SAVED = "/api/admin/code/saved";
+async function call<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init).catch(() => null);
+  if (!res) throw new Error(tr("Couldn’t reach the site."));
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new Error(say(data.error ?? "The site didn’t answer."));
+  return data;
+}
+export const site = {
+  list: () => call<{ list: SavedEntry[] }>(SAVED).then((r) => r.list),
+  keep: (c: Chat) => call(`${SAVED}?id=${c.id}`, { method: "PUT", body: JSON.stringify(plain(c)) }),
+  drop: (id: string) => call(`${SAVED}?id=${id}`, { method: "DELETE" }),
+  open: async (id: string) => {
+    if (chats.get().list.some((c) => c.id === id)) return openChat(id);
+    importChats(await call<Chat>(`${SAVED}?id=${id}`));
+  },
+};

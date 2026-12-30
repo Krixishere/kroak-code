@@ -1,0 +1,249 @@
+import { useEffect, useRef, useState } from "react";
+import { AiLogo } from "@/components/brand-logos";
+import { IconExternalLink } from "@/components/keyline";
+import { Action, Hold } from "@/components/ui/Buttons";
+import { accounts, check, connect, disconnect, setAccounts, signIn, signOut, wakeChatGpt, type Accounts as All, type Service } from "@/lib/accounts";
+import { native } from "@/lib/native";
+import { hidePop, showPop } from "@/lib/pop";
+import { toast } from "@/lib/toast";
+import { say, tr } from "@/lib/code/i18n";
+import { when } from "./bits";
+
+export const USAGE = "https://chatgpt.com/settings/usage";
+
+const words = (e: unknown) => say(e instanceof Error ? e.message : String(e));
+
+export default function Accounts() {
+  const { now } = accounts.use();
+  return (
+    <>
+      <ChatGpt account={now.chatgpt} />
+      <section>
+        <h3>{tr("Your own keys")}</h3>
+        <p className="cd-hint">{tr("Each one adds its models. A key is kept with the passwords of this computer and goes only to the service it is from.")}</p>
+        {SERVICES.map((s) => (
+          <Key key={s.id} service={s} now={now[s.id]} />
+        ))}
+      </section>
+    </>
+  );
+}
+
+function ChatGpt({ account }: { account: All["chatgpt"] }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const go = async (another = false, consent = false) => {
+    setBusy(true);
+    setError("");
+    try {
+      await signIn(another, consent);
+    } catch (e) {
+      setError(words(e));
+      // The sign-in itself may have worked, with only the list of models missing.
+      await wakeChatGpt();
+    }
+    setBusy(false);
+  };
+  const leave = async () => {
+    const sure = await signOut();
+    if (!sure) toast.info(tr("Signed out here. ChatGPT couldn’t be told; you can disconnect the app in its settings too."));
+  };
+  const problem = error && (
+    <p className="cd-error" role="alert">
+      {error}
+    </p>
+  );
+  const waiting = busy && (
+    <p className="cd-hint" role="status">
+      {tr("Your browser is open. Sign in there, then come back.")}{" "}
+      <button type="button" className="ap-link" onClick={() => void native.stopSignIn()}>
+        {tr("Cancel")}
+      </button>
+    </p>
+  );
+  if (!account)
+    return (
+      <section>
+        <h3>
+          <AiLogo brand="openai" size={20} /> {tr("Use your ChatGPT plan")}
+        </h3>
+        <p className="cd-hint">{tr("Answers then come from OpenAI’s models, with the usage in your ChatGPT plan or its credits. The app itself costs nothing.")}</p>
+        <div className="cd-btns">
+          <ChatGptButton onClick={() => void go()} busy={busy} />
+        </div>
+        {waiting}
+        {problem}
+      </section>
+    );
+  return (
+    <section>
+      <h3>
+        <AiLogo brand="openai" size={20} /> ChatGPT
+      </h3>
+      <div className="cd-set">
+        <span>
+          {account.name || account.email || tr("Signed in")}
+          {account.name && account.email && <small>{account.email}</small>}
+        </span>
+        <Hold labels={{ label: tr("Sign out"), hint: tr("Keep holding"), doneLabel: tr("Signed out") }} onConfirm={leave} />
+      </div>
+      {account.plan ? (
+        <div className="cd-set">
+          <span>
+            {tr("Using ChatGPT plan")}
+            <small>{account.models.length ? account.models.map((m) => m.label).join(", ") : tr("Its models aren’t here yet.")}</small>
+          </span>
+          <a className="btn btn-outline" href={USAGE} target="_blank" rel="noreferrer">
+            {tr("Manage usage")}
+          </a>
+        </div>
+      ) : (
+        <div className="cd-set">
+          <span>
+            {tr("The plan isn’t in use")}
+            <small>{tr("You signed in without allowing it. Allow it, or use a key of your own below.")}</small>
+          </span>
+          <button type="button" className="btn btn-outline" disabled={busy} onClick={() => void go(false, true)}>
+            {tr("Allow it")}
+          </button>
+        </div>
+      )}
+      <div className="cd-btns">
+        {account.plan && <Action className="btn-outline" action={() => go()} labels={{ label: tr("Sign in again"), busyLabel: tr("In your browser"), doneLabel: tr("Signed in"), failLabel: tr("Not signed in") }} />}
+        <button type="button" className="btn btn-outline" disabled={busy} onClick={() => void go(true)}>
+          {tr("Use another account")}
+        </button>
+      </div>
+      {waiting}
+      {problem}
+    </section>
+  );
+}
+export function ChatGptButton({ onClick, busy }: { onClick: () => void; busy?: boolean }) {
+  return (
+    <button type="button" className="btn ap-gpt" disabled={busy} onClick={onClick}>
+      <AiLogo brand="openai" size={18} /> {tr("Continue with ChatGPT")}
+    </button>
+  );
+}
+
+type About = { id: Service; name: string; brand?: string; note: string; link: string; to: string; like: string };
+const SERVICES: About[] = [
+  { id: "claude", name: "Claude", brand: "claude", note: "Claude’s own models. Anthropic bills your Claude Console organization.", link: "https://platform.claude.com/keys/api-keys", to: "Make a key in the Claude Console", like: "sk-ant-api…" },
+  { id: "oneprovider", name: "OneProvider", note: "Models of many makers. OneProvider bills your account there.", link: "https://app.oneprovider.dev/", to: "Open OneProvider", like: "sk-…" },
+  { id: "tomdacat", name: "TomDaCat AI", note: "Models paid with its credits, some of them free.", link: "https://ai.tomdacat.com/", to: "Open TomDaCat AI", like: "tdc_…" },
+  { id: "cloudflare", name: "Cloudflare", note: "Only for making pictures, with Workers AI. There is a free allowance every day.", link: "https://dash.cloudflare.com/?to=/:account/ai/workers-ai", to: "Open Workers AI", like: "" },
+];
+
+function Key({ service: s, now }: { service: About; now: All[Service] }) {
+  const [open, setOpen] = useState(false);
+  const [key, setKey] = useState("");
+  const [id, setId] = useState("");
+  const [error, setError] = useState("");
+  const call = async (f: () => Promise<void>, said: string) => {
+    setError("");
+    try {
+      await f();
+    } catch (e) {
+      setError(words(e));
+      throw e;
+    }
+    setKey("");
+    setOpen(false);
+    toast(said);
+  };
+  return (
+    <div className="ap-key" data-open={open}>
+      <div className="cd-set">
+        <span>
+          <b>
+            {s.brand && <AiLogo brand={s.brand} size={16} />} {s.name}
+          </b>
+          <small>{now ? `${now.hint}, ${tr("checked")} ${when(now.at)}` : tr(s.note)}</small>
+        </span>
+        <button type="button" className="btn btn-outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? tr("Close") : now ? tr("Manage") : tr("Connect")}
+        </button>
+      </div>
+      {open && now && (
+        <div className="cd-btns">
+          <Action className="btn-outline" action={() => call(() => check(s.id), tr("{0} answers", s.name))} labels={{ label: tr("Check the key"), busyLabel: tr("Asking"), doneLabel: tr("It works"), failLabel: tr("It doesn’t work") }} />
+          <Hold labels={{ label: tr("Disconnect"), hint: tr("Keep holding"), doneLabel: tr("Disconnected") }} onConfirm={() => call(() => disconnect(s.id), tr("{0} disconnected", s.name)).catch(() => {})} />
+        </div>
+      )}
+      {open && !now && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.currentTarget.querySelector<HTMLButtonElement>("button.act")?.click();
+          }}
+        >
+          <a className="btn btn-outline" href={s.link} target="_blank" rel="noreferrer">
+            <IconExternalLink size={16} strokeWidth={1.75} /> {tr(s.to)}
+          </a>
+          {s.id === "cloudflare" && (
+            <label>
+              {tr("Account ID")}
+              <input className="field" autoComplete="off" spellCheck={false} value={id} maxLength={40} onChange={(e) => setId(e.target.value)} />
+            </label>
+          )}
+          <label>
+            {tr(s.id === "cloudflare" ? "API token" : "API key")}
+            <input className="field" type="password" autoComplete="off" spellCheck={false} value={key} maxLength={400} placeholder={s.like} aria-invalid={Boolean(error)} onChange={(e) => setKey(e.target.value)} />
+          </label>
+          <Action action={() => call(() => connect(s.id, key, id), tr("{0} connected", s.name))} labels={{ label: tr("Connect"), busyLabel: tr("Asking"), doneLabel: tr("Connected"), failLabel: tr("Not connected") }} />
+        </form>
+      )}
+      {error && (
+        <p className="cd-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Beside the model while the plan pays, as OpenAI asks for. */
+export function PlanNote() {
+  return (
+    <span className="ap-plan">
+      <AiLogo brand="openai" size={13} /> {tr("Using ChatGPT plan")}
+      <a href={USAGE} target="_blank" rel="noreferrer">
+        {tr("Manage usage")}
+      </a>
+    </span>
+  );
+}
+
+/** Once, after the first sign-in with the plan. */
+export function PlanWelcome() {
+  const { now } = accounts.use();
+  const box = useRef<HTMLDialogElement>(null);
+  const yes = useRef<HTMLButtonElement>(null);
+  const due = Boolean(now.chatgpt?.plan) && !now.told;
+  useEffect(() => {
+    if (!box.current) return;
+    if (due) {
+      showPop(box.current);
+      yes.current?.focus();
+    } else hidePop(box.current);
+  }, [due]);
+  const read = () => setAccounts({ told: true });
+  return (
+    <dialog ref={box} className="cd-prefs ap-welcome" aria-labelledby="ap-welcome-title" onClose={() => due && read()}>
+      <div>
+        <AiLogo brand="openai" size={40} />
+        <h2 id="ap-welcome-title">{tr("You’re using your ChatGPT plan")}</h2>
+        <p>{tr("Questions to OpenAI’s models in Kroak Code use your ChatGPT plan. You can manage that in the settings of ChatGPT.")}</p>
+        <div className="cd-btns">
+          <a className="btn btn-outline" href={USAGE} target="_blank" rel="noreferrer">
+            {tr("Manage usage")}
+          </a>
+          <button type="button" ref={yes} className="btn btn-light" onClick={read}>
+            {tr("Got it")}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}

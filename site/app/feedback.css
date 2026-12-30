@@ -1,0 +1,235 @@
+/* What a button did, shown (ui/Feedback.tsx), and what is deleted falling apart into dots (lib/vanish.ts). */
+.fb {
+  flex: none;
+  overflow: visible;
+}
+.fb :is(path, rect, g) {
+  transform-box: view-box;
+}
+
+/* ---------- copied: the two sheets slide together and get a tick ---------- */
+.fb-copy :is(.fb-back, .fb-front) {
+  transition:
+    transform 340ms var(--kropla),
+    opacity 160ms;
+}
+.fb-copy .fb-tick,
+.fb-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.fb-copy .fb-tick {
+  opacity: 0;
+  transition:
+    stroke-dashoffset 140ms,
+    opacity 100ms;
+}
+.fb-copy[data-done="true"] .fb-back {
+  opacity: 0;
+  transform: translate(2px, 2px);
+}
+.fb-copy[data-done="true"] .fb-front {
+  transform: translate(-2px, -2px);
+}
+.fb-copy[data-done="true"] .fb-tick {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 240ms var(--ease-out) 130ms,
+    opacity 60ms 130ms;
+}
+.fb-spray rect {
+  animation: fb-spray 460ms var(--ease-out) 90ms both;
+}
+@keyframes fb-spray {
+  from {
+    transform: translate(calc(var(--x) * 7px), calc(var(--y) * 7px));
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(var(--x) * 14px), calc(var(--y) * 14px));
+    opacity: 0;
+  }
+}
+
+/* ---------- deleted: the bin opens, takes it and shuts ---------- */
+.fb-lid {
+  transform-origin: 19px 7px;
+  transition: transform 260ms var(--kropla);
+}
+.fb-can {
+  transform-origin: 12px 20px;
+}
+.fb-crumb {
+  opacity: 0;
+}
+@media (hover: hover) {
+  :is(button, a):hover > .fb-bin[data-done="false"] .fb-lid,
+  :is(button, a):hover .fb-host > .fb-bin[data-done="false"] .fb-lid {
+    transform: rotate(14deg);
+  }
+}
+:is([data-state="holding"], [data-state="tap"]) .fb-bin .fb-lid,
+button:active > .fb-bin .fb-lid {
+  transform: rotate(28deg) !important;
+}
+.fb-bin[data-done="true"] .fb-lid {
+  animation: fb-lid 560ms var(--ease-out) both;
+}
+.fb-bin[data-done="true"] .fb-crumb {
+  animation: fb-crumb 280ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+.fb-bin[data-done="true"] .fb-can {
+  animation: fb-can 420ms var(--ease-out) 230ms both;
+}
+@keyframes fb-lid {
+  0%,
+  45% {
+    transform: rotate(38deg);
+  }
+  68% {
+    transform: rotate(-5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes fb-crumb {
+  from {
+    opacity: 1;
+    transform: translateY(-9px) rotate(-30deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) rotate(40deg);
+  }
+}
+@keyframes fb-can {
+  30% {
+    transform: scale(1.12, 0.88);
+  }
+  65% {
+    transform: scale(0.96, 1.05);
+  }
+}
+
+/* ---------- a tick, an arrow back ---------- */
+.fb-check path {
+  animation: fb-draw 260ms var(--ease-out) 40ms forwards;
+}
+@keyframes fb-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.fb-undo {
+  transition: transform 260ms var(--kropla);
+}
+button:active > .fb-undo {
+  transform: translateX(-3px);
+}
+.fb-undo[data-done="true"] {
+  animation: fb-back 460ms var(--ease-out);
+}
+@keyframes fb-back {
+  40% {
+    transform: translateX(-6px) rotate(-18deg);
+  }
+}
+
+/* ---------- one label rolls into the other ---------- */
+.fb-words {
+  display: inline-grid;
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+.fb-words > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  grid-area: 1 / 1;
+  justify-self: center;
+  white-space: nowrap;
+  transition:
+    transform 280ms var(--glide),
+    opacity 160ms;
+}
+.fb-words[data-on="false"] > :last-child {
+  opacity: 0;
+  transform: translateY(100%);
+}
+.fb-words[data-on="true"] > :first-child {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+/* ---------- things falling apart, and coming back ---------- */
+[data-gone] {
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  pointer-events: none;
+  -webkit-mask-size: 12px 12px;
+  mask-size: 12px 12px;
+  animation: dither-in 300ms linear reverse forwards !important;
+}
+[data-back] {
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  -webkit-mask-size: 12px 12px;
+  mask-size: 12px 12px;
+  animation: dither-in 300ms linear !important;
+}
+
+/* A few seconds to change your mind: the line runs out */
+.hold::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hold[data-state="undo"]::after {
+  animation: hold-left var(--undo, 4000ms) linear;
+}
+@keyframes hold-left {
+  from {
+    transform: scaleX(1);
+  }
+}
+.hold :is(.hold-text, .hold-fill > span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb *,
+  .fb,
+  .fb-words > span,
+  .hold::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+  .fb-spray {
+    display: none;
+  }
+}
+html[data-calm] .fb-spray {
+  display: none;
+}
+html[data-calm] :is(.fb, .fb *, .fb-words > span) {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
+}

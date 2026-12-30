@@ -1,0 +1,43 @@
+name: Check
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: check-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: check-
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev webkit2gtk-driver xvfb
+      - run: npm ci
+      - run: npm run check
+      - run: npx tauri build --debug --no-bundle
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: xvfb-run -a -s "-screen 0 1400x900x24" npm test -- pictures
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 7

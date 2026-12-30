@@ -1,0 +1,596 @@
+"use client";
+
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconDeviceGamepad2, IconDeviceMobile, IconFileCode, IconLayers, IconMicrophone, IconPencil, IconPhotoPlus, IconPlayerStopFilled, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
+import Kropla from "@/components/kropla/Kropla";
+import { Clock, Meter } from "@/components/site/VoiceBar";
+import { CopyButton, Tick } from "@/components/ui/Feedback";
+import { isOneProvider, type ModelInfo } from "@/lib/ai-models";
+import { addFiles, chats, draft, folderOf, goOn, pin, pinned, rename, retry, send, stop, suggest, type Chat as ChatType } from "@/lib/code/chats";
+import { flipServer, flipSkill, kit } from "@/lib/code/kit-client";
+import type { CodeFile } from "@/lib/code/shared";
+import { isPicture } from "@/lib/code/project";
+import { siteOf } from "@/lib/code/site";
+import { chooseCodeModel, chooseThink, prefs } from "@/lib/code/store";
+import { useDictation, type Dictation } from "@/lib/code/useDictation";
+import { useFlow } from "@/lib/code/useFlow";
+import { glide, type Spot } from "@/lib/glide";
+import { calm } from "@/lib/settings";
+import { sayTally, sayTokens } from "@/lib/tally";
+import { toast } from "@/lib/toast";
+import { Answer } from "./Answer";
+import { Thought } from "./Thought";
+import { Menu, ModelPick, Rename, ThinkPick } from "./bits";
+import { PlanNote, USAGE } from "./Accounts";
+import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
+import Busy from "./Busy";
+import Checks, { stands, Thumb } from "./Checks";
+import { readFiles, shotOf } from "./files";
+import Steps from "./Steps";
+import Waves from "./Waves";
+import { many, say, tr } from "@/lib/code/i18n";
+
+const STARTS: { icon: Icon; title: string; ask: string }[] = [
+  { icon: IconAppWindow, title: "A page", ask: "Build a one-page site for a small coffee roastery: what they roast this week, how to order, opening hours. One strong idea for the look." },
+  { icon: IconLayers, title: "An app", ask: "Build a small app with Next.js for a reading club: a list of books with who reads what, a page for each book with notes, and a form that adds a book. App Router, TypeScript, Tailwind CSS." },
+  { icon: IconTool, title: "A tool", ask: "Build a small tool that turns a picture I drop on it into black-and-white dots, with a slider for the dot size and a download button." },
+  { icon: IconDeviceGamepad2, title: "A game", ask: "Build a small game for one thumb: a frog that jumps between lily pads, black and white, with a score that is kept and a quick restart." },
+  { icon: IconSparkles, title: "An effect", ask: "Build a full-screen background in black and white that reacts to the pointer, drawn on a canvas, light enough for a phone." },
+  { icon: IconBot, title: "A bot", ask: "Build a Discord bot in JavaScript with discord.js: /poll asks a question with buttons to vote and counts live, /roll rolls dice, and it greets whoever joins." },
+  { icon: IconServer, title: "A server", ask: "Build a small JSON API with Hono for a list of tasks: read, add, tick off and delete, with checks on what comes in, and one page that explains it." },
+  { icon: IconFileCode, title: "A script", ask: "Write a Roblox Luau module for a leaderboard that saves with DataStore, with retries and session locking, and an example of using it." },
+];
+
+/** What one often asks next. The first and the last fit any project, the others a page. */
+const NEXT: { icon: Icon; title: string; page?: boolean; ask: string }[] = [
+  { icon: IconBug, title: "Find bugs", ask: "Read the whole project and look for bugs: things that break, edge cases, wrong ids or names. Fix what you find and say in a short list what it was." },
+  { icon: IconDeviceMobile, title: "Fit a phone", page: true, ask: "Make the page work well on a phone 360 pixels wide: sizes, spacing, touch targets, nothing that scrolls sideways. Keep the look on a wide screen as it is." },
+  { icon: IconWind, title: "Smoother motion", page: true, ask: "Make the motion smoother and more natural: quick starts, soft ends, only transform and opacity, and a calm version for reduced motion." },
+  { icon: IconBookOpen, title: "Explain it", ask: "Explain how the project works, file by file, in a few short paragraphs. Change nothing." },
+];
+
+/** The conversation of the open project, with the box to write in floating over its end. */
+export default function Chat({ chat, models, siteModel, onOpenFile, onKit }: { chat: ChatType | null; models: ModelInfo[]; siteModel: string; onOpenFile: (path: string, line?: number) => void; onKit: () => void }) {
+  const p = prefs.use();
+  const { skills } = kit.use();
+  const { live: all, testing } = chats.use();
+  const live = chat ? all[chat.id] : undefined;
+  const now = chat ? testing[chat.id] : undefined;
+  const busy = Boolean(live || now);
+  const model = p.model || siteModel;
+  const info = models.find((m) => m.id === model);
+  const showThoughts = p.thoughts || (isOneProvider(model) && p.think !== "off");
+  const list = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+  /** The end is out of sight. */
+  const [far, setFar] = useState(false);
+  /** The words on their way out of the box, and where they stood in it. */
+  const sent = useRef<{ text: string; from: Spot } | null>(null);
+  const count = chat?.messages.length ?? 0;
+  const [naming, setNaming] = useState(false);
+  const priced = chat?.messages.filter((m) => m.credits !== undefined) ?? [];
+  /** One guess among them makes the sum a guess. */
+  const about = priced.some((m) => m.guess);
+  const spent = priced.length ? priced.reduce((n, m) => n + m.credits!, 0) : undefined;
+  const tokens = chat?.messages.reduce((n, m) => n + (m.tokens ?? 0), 0) ?? 0;
+  /** The newest answer that was tested: what is left to mend is mended from there. */
+  const tried = chat?.messages.findLast((m) => m.check)?.id;
+  const isPage = chat && !["server", "other"].includes(siteOf(chat.files)?.kind ?? "") && (siteOf(chat.files) || chat.files.some((f) => /\.html?$/.test(f.path)));
+
+  const toEnd = () => {
+    if (list.current && stick.current) list.current.scrollTop = list.current.scrollHeight;
+  };
+  useEffect(() => {
+    if (count || live) toEnd();
+  }, [live, count, now]);
+  /** Whether the end is in sight. Asked on every scroll, and when the page or what stands in it gets another size: then nothing may scroll at all. */
+  const look = () => {
+    const el = list.current;
+    if (!el) return;
+    const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stick.current = left < 80;
+    setFar(left > 240);
+  };
+  const empty = !count && !live;
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const seen = new ResizeObserver(() => {
+      const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+      setFar(left > 240);
+    });
+    seen.observe(el);
+    if (el.firstElementChild) seen.observe(el.firstElementChild);
+    return () => seen.disconnect();
+  }, [chat?.id, empty]);
+  useEffect(() => {
+    stick.current = true;
+    const el = list.current;
+    if (el) el.scrollTop = el.querySelector("ol") ? el.scrollHeight : 0;
+  }, [chat?.id]);
+
+  const go = (text: string, use?: string[], source?: Element | null) => {
+    stick.current = true;
+    if (source) {
+      const r = source.getBoundingClientRect();
+      // The bubble's own edge comes off: its words start where these are.
+      sent.current = { text: text.trim(), from: source instanceof HTMLTextAreaElement ? { x: r.left - 1, y: r.top + 2 } : { x: r.left, y: r.top } };
+    }
+    send(text, siteModel, use);
+  };
+
+  /** For a bubble that has just come: where it starts from. The list is at its end by then. */
+  const lift = (text: string) => {
+    const s = sent.current;
+    if (s?.text !== text) return;
+    sent.current = null;
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+    return s.from;
+  };
+
+  return (
+    <section className="cd-pane cd-chat" aria-label={tr("Conversation")} data-wide={p.wide || undefined} style={{ "--say": `${p.say}px` } as React.CSSProperties}>
+      <Waves talking={count > 0 || Boolean(live)} busy={Boolean(live)} />
+      {chat && (chat.title || count > 0) && (
+        <header className="cd-title">
+          {naming ? (
+            <Rename value={chat.title} label={tr("Name of the project")} onSave={(v) => rename(chat.id, v)} onDone={() => setNaming(false)} />
+          ) : (
+            <button type="button" title={tr("Rename")} onClick={() => setNaming(true)}>
+              {chat.title || tr("New project")}
+            </button>
+          )}
+          {p.numbers && spent !== undefined && (
+            <span title={tr("{0} in this project so far", say(sayTokens(tokens)))} tabIndex={0}>
+              {say(sayTally({ credits: spent, guess: about })[0])}
+            </span>
+          )}
+        </header>
+      )}
+      <div
+        ref={list}
+        className="cd-talk"
+        onScroll={look}
+      >
+        {!count && !live ? (
+          <div className="cd-start">
+            <h2>{chat?.files.length ? tr("What should change?") : tr("What are we making?")}</h2>
+            {!chat?.files.length && (
+              <ul>
+                {STARTS.map((s) => (
+                  <li key={s.title}>
+                    <button type="button" onClick={(e) => go(tr(s.ask), undefined, e.currentTarget)}>
+                      <s.icon size={18} strokeWidth={1.75} />
+                      <b>{tr(s.title)}</b>
+                      <span>{tr(s.ask)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <ol>
+            {chat?.messages.map((m, i) => {
+              const last = i === count - 1;
+              // The one being gone on with is shown as it grows.
+              if (live && last && m.role === "assistant") return null;
+              if (m.auto) return null;
+              const check = now?.of === m.id ? now.check : m.check;
+              if (m.role === "user")
+                return (
+                  <li key={m.id} className="cd-you">
+                    {m.shots && (
+                      <div className="cd-pics">
+                        {m.shots.map((x, n) => (
+                          <Thumb key={n} shot={x} />
+                        ))}
+                      </div>
+                    )}
+                    <You text={m.content} lift={lift} />
+                    <footer>
+                      {m.with && <small>{tr("With")} {m.with.map((id) => tr(skills.find((s) => s.id === id)?.name ?? id)).join(", ")}</small>}
+                      <CopyButton text={m.content} label={tr("Copy the question")} size={14} />
+                      <button type="button" className="icon-btn" aria-label={tr("Put it back in the box")} title={tr("Put it back in the box")} onClick={() => suggest(m.content)}>
+                        <IconPencil size={14} strokeWidth={1.75} />
+                      </button>
+                    </footer>
+                  </li>
+                );
+              return (
+                <li key={m.id} className="cd-it" data-last={last || undefined}>
+                  <Thought text={m.thought} mused={m.mused} ms={m.ms} shown={showThoughts} asked={m.asked} model={m.model} name={models.find((x) => x.id === m.model)?.label} chat={chat.id} answer={m.id} />
+                  {m.steps && <Steps list={m.steps} />}
+                  <Answer text={m.content} done={m.done} folder={folderOf(chat)} shown={last || now?.of === m.id} test={stands(check, now?.of === m.id)} onOpen={onOpenFile} />
+                  {check && <Checks check={check} busy={busy} running={now?.of === m.id} onFix={m.id === tried && !busy ? (text) => go(text) : undefined} />}
+                  {m.error && (
+                    <p className="cd-error" role="alert">
+                      <IconAlertCircle size={16} /> {say(m.error)}
+                    </p>
+                  )}
+                  <footer>
+                    {last && !busy && m.cut && (
+                      <button type="button" className="btn btn-light" onClick={() => goOn(chat.id, siteModel)}>
+                        {tr("Continue")}
+                      </button>
+                    )}
+                    {m.error?.startsWith(LIMIT_REACHED) && (
+                      <a className="btn btn-light" href={USAGE} target="_blank" rel="noreferrer">
+                        {tr("Manage usage")}
+                      </a>
+                    )}
+                    {m.details && (
+                      <CopyButton text={m.details} className="btn btn-outline" copied={tr("Copied")} size={15}>
+                        {tr("Copy the details for support")}
+                      </CopyButton>
+                    )}
+                    {m.content && <CopyButton text={m.content} label={tr("Copy the answer")} size={15} />}
+                    {last && !busy && (
+                      <button type="button" className="icon-btn" aria-label={tr("Answer again")} title={tr("Answer again")} onClick={() => retry(chat.id, siteModel)}>
+                        <IconRefresh size={15} strokeWidth={1.75} />
+                      </button>
+                    )}
+                    <span>
+                      {m.stopped ? `${tr("Stopped.")} ` : ""}
+                      {models.find((x) => x.id === m.model)?.label ?? m.model}
+                      {(!p.numbers ? [] : m.wrote ? sayTally(m) : m.tokens ? [sayTokens(m.tokens)] : []).map((t) => `, ${say(t)}`)}
+                    </span>
+                  </footer>
+                  {p.next && last && !busy && !m.cut && chat.files.length > 0 && (
+                    <div className="cd-next">
+                      {NEXT.filter((n) => isPage || !n.page).map((n) => (
+                        <button key={n.title} type="button" onClick={(e) => go(tr(n.ask), undefined, e.currentTarget)}>
+                          <n.icon size={16} strokeWidth={1.75} /> {tr(n.title)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+            {live && (
+              <li className="cd-it" aria-busy="true">
+                {live.text && <Thought text={live.thought} mused={live.mused} shown={showThoughts} asked={live.asked} now={live.id} model={live.model} name={models.find((x) => x.id === live.model)?.label} chat={chat?.id} />}
+                {live.steps && <Steps list={live.steps} />}
+                {live.text && <Flowing text={live.text} on={p.flow} folder={chat?.files.length ? folderOf(chat) : chat?.folder} test={p.check === "off" ? undefined : "wait"} onOpen={onOpenFile} onGrow={toEnd} />}
+                <Busy {...live} first={tr("Reading the project")} name={models.find((x) => x.id === live.model)?.label} chat={chat?.id} />
+              </li>
+            )}
+          </ol>
+        )}
+      </div>
+      <Composer busy={busy} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)}>
+        <KitMenu onKit={onKit} />
+        <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
+        {info?.thinking && <ThinkPick value={p.think} model={info} onChange={chooseThink} />}
+        {isChatGpt(model) && <PlanNote />}
+      </Composer>
+      {/* After the box: it can only hang on something that comes before it. */}
+      <button
+        type="button"
+        className="cd-latest kp-seen"
+        data-on={far}
+        tabIndex={far ? 0 : -1}
+        aria-hidden={!far}
+        aria-label={tr("To the newest")}
+        onClick={() => {
+          stick.current = true;
+          list.current?.scrollTo({ top: list.current.scrollHeight, behavior: calm() ? "auto" : "smooth" });
+        }}
+      >
+        <Kropla rim={10} bend={12} blur={2} />
+        <IconArrowDown size={17} strokeWidth={2} />
+      </button>
+    </section>
+  );
+}
+
+/** A question, which comes out of the box it was written in. */
+function You({ text, lift }: { text: string; lift: (text: string) => Spot | undefined }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const from = useRef(lift);
+  useLayoutEffect(() => {
+    const at = from.current(text);
+    if (at && ref.current) glide(ref.current, at);
+  }, [text]);
+  return <p ref={ref}>{text}</p>;
+}
+
+/** The answer being written, its words at an even pace. */
+function Flowing({ text, on, onGrow, ...rest }: { text: string; on: boolean; folder?: string; test?: "wait"; onOpen: (path: string, line?: number) => void; onGrow: () => void }) {
+  const shown = useFlow(text, on);
+  const grow = useRef(onGrow);
+  useEffect(() => {
+    grow.current = onGrow;
+  });
+  useEffect(() => grow.current(), [shown]);
+  return <Answer text={shown} live {...rest} />;
+}
+
+/** What goes along with every question, a click away from the box. */
+function KitMenu({ onKit }: { onKit: () => void }) {
+  const { skills, servers } = kit.use();
+  const p = prefs.use();
+  const count = skills.filter((s) => p.skills.includes(s.id)).length + servers.filter((s) => p.servers.includes(s.id)).length;
+  const row = (id: string, name: string, on: boolean, flip: (id: string) => void) => (
+    <button
+      key={id}
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      // Several are often switched in one go: the menu stays.
+      onClick={(e) => {
+        e.stopPropagation();
+        flip(id);
+      }}
+    >
+      <Tick size={15} /> <span>{name}</span>
+    </button>
+  );
+  return (
+    <Menu
+      label={count ? tr("Skills and servers, {0} on", count) : tr("Skills and servers")}
+      className="icon-btn cd-kit-key"
+      icon={
+        <>
+          <IconPuzzle size={17} strokeWidth={1.75} />
+          {count > 0 && <i aria-hidden="true">{count}</i>}
+        </>
+      }
+    >
+      <div className="cd-kit-list">
+        {servers.length > 0 && <p>{tr("MCP servers")}</p>}
+        {servers.map((s) => row(s.id, s.name, p.servers.includes(s.id), flipServer))}
+        <p>{tr("Skills")}</p>
+        {skills.map((s) => row(s.id, tr(s.name), p.skills.includes(s.id), flipSkill))}
+      </div>
+      <button type="button" role="menuitem" onClick={onKit}>
+        <IconSettings size={16} strokeWidth={1.75} /> <span>{tr("Add or change them")}</span>
+      </button>
+    </Menu>
+  );
+}
+
+function Composer({ busy, files = [], blind, onSend, onStop, children }: { busy: boolean; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
+  const [text, setText] = useState("");
+  const [over, setOver] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  // Words another part of the page puts in: they follow what is already written.
+  const given = draft.use();
+  const [taken, setTaken] = useState(given.n);
+  if (taken !== given.n) {
+    setTaken(given.n);
+    setText((t) => (t.trim() ? `${t.trimEnd()}\n${given.text}` : given.text));
+  }
+  useEffect(() => {
+    const el = area.current;
+    if (!given.n || !el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [given.n]);
+  const pick = useRef<HTMLInputElement>(null);
+  const { skills } = kit.use();
+  const { shots } = pinned.use();
+  const { enter } = prefs.use();
+  /** Skills for the next question only. */
+  const [use, setUse] = useState<string[]>([]);
+  const [at, setAt] = useState(0);
+  /** The list was closed with Escape, for this one word. */
+  const [shut, setShut] = useState("");
+  const list = useId();
+  // What is being said stands in the box as it comes, after what was written before.
+  const voice = useDictation({
+    before: () => text,
+    files: () => files.map((f) => f.path),
+    onText: (said, heard) => {
+      setText((t) => after(t, said));
+      if (said !== heard) toast(tr("Written out"), { undo: () => setText((t) => t.replace(said, () => heard)) });
+      // On to editing or Enter. Not on a phone: its keyboard would jump up.
+      if (matchMedia("(pointer: fine)").matches) focusEnd.current = true;
+    },
+  });
+  const focusEnd = useRef(false);
+  const speaking = voice.state !== "off";
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    // The newest words stay in view.
+    if (speaking) el.scrollTop = el.scrollHeight;
+    else if (focusEnd.current) {
+      focusEnd.current = false;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  }, [speaking, voice.words, text]);
+  useEffect(() => {
+    // The key that was pressed is gone. A phone shows no keyboard for a box one can't write in.
+    if (speaking) area.current?.focus({ preventScroll: true });
+  }, [speaking]);
+  const slash = /^\/([\w-]*)$/.exec(text);
+  const found = slash && text !== shut ? skills.filter((s) => !use.includes(s.id) && `${s.id} ${s.name}`.toLowerCase().includes(slash[1].toLowerCase())).sort((a, b) => Number(b.id.startsWith(slash[1])) - Number(a.id.startsWith(slash[1]))) : [];
+  const now = Math.min(at, found.length - 1);
+  const addSkill = (id: string) => {
+    setUse((u) => [...u, id]);
+    setText("");
+    setAt(0);
+  };
+  const go = () => {
+    if (busy || !text.trim()) return;
+    // Typed out by hand it counts the same as picked from the list.
+    const typed = /^\/([\w-]+)\s+(\S[\s\S]*)$/.exec(text.trim());
+    const named = typed && skills.find((s) => s.id === typed[1]);
+    onSend(named ? typed[2] : text, [...new Set([...use, ...(named ? [named.id] : [])])], area.current);
+    setText("");
+    setUse([]);
+  };
+  const take = async (files: File[]) => {
+    const { files: good, bad } = await readFiles(files);
+    // A picture lies in the project like any file, and goes along with the question, so that the model sees it too.
+    const shots = (await Promise.all(good.filter(isPicture).map((f) => shotOf(f)))).filter((s) => s !== null);
+    if (shots.length) pin(shots);
+    if (good.length) toast(addFiles(good) === 1 ? tr("{0} is in the project", good[0].path) : tr("In the project now: {0}", many(good.length, "file")));
+    if (bad.length) toast.error(tr("Left out: {0}{1}", bad.slice(0, 3).join(", "), bad.length > 3 ? ` ${tr("and {0} more", bad.length - 3)}` : ""));
+  };
+  return (
+    <div
+      className="cd-box"
+      data-over={over}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        void take([...e.dataTransfer.files]);
+      }}
+    >
+      <Kropla rim={20} bend={20} blur={3} />
+      {found.length > 0 && (
+        <ul id={list} className="cd-slash" role="listbox" aria-label={tr("Skills")}>
+          {found.map((s, i) => (
+            <li
+              key={s.id}
+              id={`${list}-${i}`}
+              role="option"
+              aria-selected={i === now}
+              ref={(el) => {
+                if (i === now) el?.scrollIntoView({ block: "nearest" });
+              }}
+              onPointerMove={() => i !== now && setAt(i)}
+              // The box keeps the focus.
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => addSkill(s.id)}
+            >
+              <b>/{s.id}</b>
+              <span>{tr(s.about || s.name)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {use.length > 0 && (
+        <ul className="cd-using" aria-label={tr("For this question")}>
+          {use.map((id) => (
+            <li key={id}>
+              <button type="button" aria-label={tr("Without {0}", tr(skills.find((s) => s.id === id)?.name ?? id))} onClick={() => setUse(use.filter((x) => x !== id))}>
+                {tr(skills.find((s) => s.id === id)?.name ?? id)} <IconX size={13} strokeWidth={2} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {shots.length > 0 && (
+        <ul className="cd-pics cd-pinned" aria-label={tr("Goes along with the question")}>
+          {shots.map((x, n) => (
+            <li key={n}>
+              <Thumb shot={x} />
+              <button type="button" aria-label={tr("Take the picture out")} onClick={() => pinned.set({ shots: shots.filter((_, i) => i !== n) })}>
+                <IconX size={13} strokeWidth={2} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {shots.length > 0 && blind && (
+        <p className="cd-blind" role="status">
+          {tr("{0} can’t see pictures. It only gets their names.", blind)}
+        </p>
+      )}
+      <textarea
+        ref={area}
+        rows={1}
+        role="combobox"
+        aria-expanded={found.length > 0}
+        aria-autocomplete="list"
+        aria-controls={found.length ? list : undefined}
+        aria-activedescendant={found.length ? `${list}-${now}` : undefined}
+        value={speaking ? after(text, voice.words) : text}
+        readOnly={speaking}
+        data-voice={speaking ? voice.state : undefined}
+        placeholder={speaking ? HEARS[voice.state] : over ? tr("Drop the files here") : tr("Describe it, or say what to change")}
+        aria-label={tr("Message")}
+        onChange={(e) => {
+          setText(e.target.value);
+          setAt(0);
+        }}
+        onPaste={(e) => {
+          const files = [...e.clipboardData.files];
+          if (!files.length) return;
+          e.preventDefault();
+          void take(files);
+        }}
+        onKeyDown={(e) => {
+          if (speaking) return;
+          if (found.length && !e.nativeEvent.isComposing) {
+            const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+            if (step) setAt((now + step + found.length) % found.length);
+            else if (e.key === "Escape") setShut(text);
+            else if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) addSkill(found[now].id);
+            if (step || e.key === "Escape" || e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) return e.preventDefault();
+          }
+          if (e.key === "Backspace" && !text && use.length) return setUse(use.slice(0, -1));
+          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!enter && !e.ctrlKey && !e.metaKey)) return;
+          e.preventDefault();
+          go();
+        }}
+      />
+      {speaking ? (
+        <VoiceRow voice={voice} />
+      ) : (
+        <div className="cd-box-row">
+          <button type="button" className="icon-btn" aria-label={tr("Add files to the project")} title={tr("Add files to the project")} onClick={() => pick.current?.click()}>
+            <IconPhotoPlus size={17} strokeWidth={1.75} />
+          </button>
+          <input
+            ref={pick}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              void take([...(e.target.files ?? [])]);
+              e.target.value = "";
+            }}
+          />
+          {children}
+          <button type="button" className="icon-btn cd-mic" aria-label={tr("Dictate")} title={tr("Dictate")} onClick={voice.start}>
+            <IconMicrophone size={17} strokeWidth={1.75} />
+          </button>
+          {busy ? (
+            <button type="button" className="cd-send" data-stop onClick={onStop} aria-label={tr("Stop")}>
+              <IconPlayerStopFilled size={14} />
+            </button>
+          ) : (
+            <button type="button" className="cd-send" onClick={go} disabled={!text.trim()} aria-label={enter ? tr("Send") : tr("Send, Ctrl Enter")} title={enter ? undefined : tr("Send, Ctrl Enter")}>
+              <IconArrowUp size={18} strokeWidth={2} />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const HEARS: Record<Dictation["state"], string> = { off: "", ready: "Getting ready", asking: "Allow the microphone", on: "Speak, I write it down", tidy: "" };
+const after = (text: string, more: string) => (more && text.trim() ? `${text.trimEnd()} ${more}` : more || text);
+
+/** While one speaks: throw it away, the voice, and done. */
+function VoiceRow({ voice }: { voice: Dictation }) {
+  const tidy = voice.state === "tidy";
+  return (
+    <div className="cd-box-row cd-voice" role="group" aria-label={tr("Dictation")}>
+      <button type="button" className="icon-btn" aria-label={tidy ? tr("Keep the words as heard") : tr("Throw it away")} title={tidy ? tr("Keep the words as heard") : tr("Throw it away (Escape)")} onClick={voice.cancel}>
+        <IconX size={17} strokeWidth={1.75} />
+      </button>
+      {tidy ? <p>{tr("Putting it into good words")}</p> : <Meter hearing={voice.hearing} live={voice.state === "on"} />}
+      {voice.state === "on" && <Clock />}
+      <span className="sr-only" role="status">
+        {tidy ? tr("Putting it into good words") : voice.state === "on" ? tr("Listening") : tr(HEARS[voice.state])}
+      </span>
+      <button type="button" className="cd-send" onClick={voice.finish} disabled={tidy} aria-busy={tidy} aria-label={tr("Done speaking")} title={tr("Done (Enter)")}>
+        <IconCheck size={18} strokeWidth={2} />
+      </button>
+    </div>
+  );
+}

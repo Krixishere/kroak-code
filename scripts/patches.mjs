@@ -1,0 +1,105 @@
+// The few places where the app differs from the site inside a file. `npm run sync` makes these changes to its copies, and
+// stops when one of the texts isn't there any more: then the site has changed there, and the change has to be looked at.
+// Words alone are changed in app/lib/code/words.ts.
+
+/** Each: the text to look for, once in the file, and what to put there. With `until`, everything up to that text goes. */
+export const patches = {
+  "components/code/Side.tsx": [
+    { find: `import Link from "next/link";\n`, put: "" },
+    {
+      find: `            ) : (
+              <Link href="/admin"`,
+      until: `            <button type="button" className="cd-key" aria-label={tr("Settings, Ctrl comma")}`,
+      put: `            ) : null}\n`,
+    },
+  ],
+  "components/code/ChatList.tsx": [{ find: `                      <Item icon={<IconCloudUp`, until: `                      <Item icon={<IconFileDownload`, put: "" }],
+  "components/code/Effects.tsx": [{ find: `      {!guest && <p className="cd-hint">`, until: `    </div>\n  );\n}`, put: "" }],
+  "components/code/bits.tsx": [
+    {
+      find: `  if (m.free || (m.cost`,
+      put: `  if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };\n  if (m.free || (m.cost`,
+    },
+    { find: `return "now";`, put: `return tr("now");` },
+    { find: `import { fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { fitEffort, isClaude,` },
+  ],
+  "components/code/Chat.tsx": [
+    { find: `import Busy from "./Busy";`, put: `import { PlanNote, USAGE } from "./Accounts";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport Busy from "./Busy";` },
+    { find: `onChange={chooseThink} />}\n      </Composer>`, put: `onChange={chooseThink} />}\n        {isChatGpt(model) && <PlanNote />}\n      </Composer>` },
+    {
+      find: `                    {m.details && (`,
+      put: `                    {m.error?.startsWith(LIMIT_REACHED) && (
+                      <a className="btn btn-light" href={USAGE} target="_blank" rel="noreferrer">
+                        {tr("Manage usage")}
+                      </a>
+                    )}
+                    {m.details && (`,
+    },
+  ],
+  "components/code/Models.tsx": [
+    { find: `onConnect: (provider: "claude" | "oneprovider") => void`, put: `onConnect: (page: "accounts") => void` },
+    {
+      find: `      {!claude && !guest && (`,
+      until: `      <h2>{tr("For pictures")}</h2>`,
+      put: `      {!(claude && oneprovider) && (
+        <button type="button" className="btn btn-outline cd-own" onClick={() => onConnect("accounts")}>
+          {tr("Connect ChatGPT, Claude or another service")}
+        </button>
+      )}\n`,
+    },
+  ],
+  "components/code/Studio.tsx": [
+    { find: `import Link from "next/link";\n`, put: "" },
+    { find: ` oneprovider={oneprovider} onCode={toCode} />\n    </div>`, put: ` oneprovider={oneprovider} />\n    </div>` },
+    {
+      find: `                {tr("The AI has no key yet, so nothing answers here.")}`,
+      until: `              </>\n            )}\n          </p>`,
+      put: `                {tr("Nothing is connected yet, so nothing answers here.")}{" "}
+                <button type="button" onClick={() => setSettings("accounts")}>
+                  {tr("Continue with ChatGPT")}
+                </button>{" "}
+                <button type="button" onClick={() => setSettings("accounts")}>
+                  {tr("Use a key of your own")}
+                </button>\n`,
+    },
+  ],
+  "components/code/Settings.tsx": [
+    { find: `import Link from "next/link";\nimport { useRouter } from "next/navigation";\n`, put: "" },
+    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { AppPage } from "./Updates";` },
+    { find: `export type Page = "answers" | "chat" | "oneprovider" | "claude" | "editor" | "storage";`, put: `export type Page = "accounts" | "answers" | "chat" | "editor" | "storage" | "app";` },
+    { find: `const PAGES = [`, put: `const PAGES = [\n  { value: "accounts", label: "Accounts" },` },
+    { find: `  { value: "claude", label: "Claude" },\n  { value: "oneprovider", label: "OneProvider" },\n  { value: "storage", label: "Storage" },`, put: `  { value: "storage", label: "Storage" },\n  { value: "app", label: "App" },` },
+    { find: `  const guest = useGuest();\n  const box`, put: `  const box` },
+    { find: `options={said(PAGES).filter((x) => !guest || (x.value !== "claude" && x.value !== "oneprovider"))}`, put: `options={said(PAGES)}` },
+    { find: `          {(at === "claude" || at === "oneprovider") && !guest && <Connection provider={at} {...rest} />}\n`, put: `          {at === "accounts" && <Accounts />}\n          {at === "app" && <AppPage />}\n` },
+    { find: `          {at === "storage" && (`, until: `        </div>\n      </div>\n    </dialog>`, put: `          {at === "storage" && <Storage />}\n` },
+    { find: `type ConnectionName = "claude" | "oneprovider";`, until: `function EditorPage()`, put: "" },
+    { find: `function Storage({ onCode }: { onCode: () => void }) {\n  const guest = useGuest();`, put: `function Storage() {` },
+    { find: `      <Kept onCode={onCode} />`, until: `      <section>\n        <h3>{tr("Settings")}</h3>`, put: "" },
+    { find: `/** The copies on the site.`, put: "", until: null },
+    { find: `, onCode, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void; onCode: () => void })`, put: `, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void })` },
+  ],
+  "app/api/admin/code/route.ts": [
+    {
+      find: `  const own = claude?.models.find(`,
+      put: `  // Nor may one of a ChatGPT plan that isn't here any more.
+  if (isChatGpt(ask.model) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
+  const own = claude?.models.find(`,
+    },
+    { find: `import { getModelCatalog } from "@/lib/ai-catalog";`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { getModelCatalog } from "@/lib/ai-catalog";` },
+    { find: "`No AI key yet. Add one on the ${settings.name} page, or connect Claude or OneProvider in Settings.`", put: `"Nothing is connected yet. Sign in with ChatGPT or add a key in Settings."` },
+  ],
+};
+/** How often a text stands in another. */
+const times = (all, one) => all.split(one).length - 1;
+export function patch(rel, text) {
+  for (const { find, until, put } of patches[rel] ?? []) {
+    if (times(text, find) !== 1) throw new Error(`${rel}: this stands there ${times(text, find)} times instead of once:\n${find}`);
+    const at = text.indexOf(find);
+    // No \`until\`: only the text itself. null: to the end of the file.
+    const end = until === undefined ? at + find.length : until === null ? text.length : text.indexOf(until, at);
+    if (end < 0) throw new Error(`${rel}: after\n${find}\nthis is missing:\n${until}`);
+    text = text.slice(0, at) + put + text.slice(end);
+  }
+  return text;
+}

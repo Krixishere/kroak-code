@@ -1,0 +1,814 @@
+/* Kropla ("a drop"): the site's own glass (components/kropla, lib/kropla.ts).
+
+   What floats is made of it: the bar, the chat, menus, the dock, windows. What it floats over stays flat black and
+   white. In Chromium the rim bends the page behind it; elsewhere the pane is frosted. Light comes from the pointer,
+   runs along the rim and falls apart into the same dots as everything else on the site. It behaves like water: it
+   stretches as it moves and gives under a finger. Buttons are plain: only what slides, opens or floats is glass.
+     --seen: how much of a pane is there, 0 to 1. Fade a pane with it, never with opacity or filter on the pane or
+     above it: the browser would switch its glass off meanwhile.
+     kp-: the layers of a pane. kp-drop: the drop on the big name. kp-mark: the drop on the chosen link.
+     kp-seg, kp-select, kp-sw, kp-slider: one of a few, a list, a switch, a slider; kp-knob, kp-lift: held, they are glass. .frost: large panes that scroll inside. */
+:root {
+  /* Springs, sampled: --kropla swings past once, --glide never does. */
+  --kropla: linear(0.0, 0.0193, 0.0699, 0.1421, 0.2278, 0.3204, 0.4149, 0.5072, 0.5945, 0.6748, 0.747, 0.8104, 0.8649, 0.9106, 0.9482, 0.9783, 1.0016, 1.019, 1.0314, 1.0395, 1.0441, 1.0459, 1.0456, 1.0436, 1.0406, 1.0368, 1.0326, 1.0283, 1.024, 1.0199, 1.0161, 1.0126, 1.0096, 1.007, 1.0047, 1.0029, 1);
+  --glide: linear(0.0, 0.0189, 0.0661, 0.1302, 0.2032, 0.2796, 0.3554, 0.4281, 0.4963, 0.5591, 0.6161, 0.6672, 0.7127, 0.7528, 0.7881, 0.8188, 0.8454, 0.8685, 0.8883, 0.9053, 0.9199, 0.9323, 0.9429, 0.9519, 0.9596, 0.966, 0.9715, 0.9761, 0.98, 0.9833, 0.986, 0.9883, 0.9902, 0.9919, 0.9932, 0.9944, 1);
+  /* For windows: pours into place with barely a swing */
+  --pour: linear(0.0, 0.0135, 0.0493, 0.101, 0.1636, 0.2327, 0.305, 0.3778, 0.4492, 0.5177, 0.5821, 0.6419, 0.6965, 0.7458, 0.7898, 0.8286, 0.8625, 0.8918, 0.9169, 0.938, 0.9557, 0.9703, 0.9821, 0.9915, 0.9989, 1.0045, 1.0087, 1.0116, 1.0135, 1.0147, 1.0151, 1.0151, 1.0147, 1.014, 1.0131, 1.0121, 1);
+  --pane: rgb(12 12 12 / 0.6);
+  --pane-thick: rgb(10 10 10 / 0.76);
+}
+
+.kp {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.kp > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+@property --seen {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+/* How much of a layer is there while two of them change places */
+@property --here {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+.kp > span {
+  opacity: var(--seen);
+}
+.kp-seen > :not(.kp) {
+  opacity: var(--seen);
+}
+/* --melt and --frost: how the visitor likes it (app/settings.css). Water is clearer, ice is white. */
+.kp-lens,
+.kp-fog {
+  --fog: calc((var(--blur) + 4px) * (1 - 0.7 * var(--melt, 0) + 2 * var(--frost, 0)));
+  background-color: color-mix(in srgb, var(--tint, var(--pane)) calc(100% - 42% * var(--melt, 0)), transparent);
+  background-image: linear-gradient(rgb(255 255 255 / calc(0.13 * var(--frost, 0))) 0 0);
+  -webkit-backdrop-filter: blur(var(--fog)) saturate(1.3);
+  backdrop-filter: blur(var(--fog)) saturate(1.3);
+  /* --shade: a pane's own shadow. Ice is cloudy towards its edges. */
+  box-shadow:
+    var(--shade, 0 0 #0000),
+    inset 0 0 26px rgb(255 255 255 / calc(0.2 * var(--frost, 0)));
+  transition: background-color 280ms;
+}
+/* A lens fits one size. While its pane grows or shrinks (data-morph), and until the first one is drawn (data-raw), plain
+   glass takes its place: the two pass into each other, neither is ever just switched. */
+.kp-fog {
+  display: none;
+}
+.kp[data-bends] > .kp-lens {
+  opacity: calc(var(--seen) * var(--here));
+  backdrop-filter: var(--lens, blur(var(--blur)));
+  transition:
+    background-color 280ms,
+    --here 300ms ease-out;
+}
+.kp[data-bends] > .kp-fog {
+  --here: 0;
+  /* As clear as the lens it stands in for */
+  --fog: calc(var(--clear, 2px) * (1 - 0.85 * var(--melt, 0)) + 9px * var(--frost, 0));
+  opacity: calc(var(--seen) * var(--here));
+  transition:
+    background-color 280ms,
+    --here 300ms ease-out,
+    display 300ms allow-discrete;
+}
+.kp[data-raw] > .kp-lens,
+[data-morph] > .kp[data-bends] > .kp-lens {
+  --here: 0;
+  transition-duration: 280ms, 140ms;
+}
+.kp[data-raw] > .kp-fog,
+[data-morph] > .kp[data-bends] > .kp-fog {
+  --here: 1;
+  display: block;
+  transition-duration: 280ms, 140ms, 0s;
+}
+@starting-style {
+  [data-morph] > .kp[data-bends] > .kp-fog {
+    --here: 0;
+  }
+}
+.kp[data-raw] > .kp-fog {
+  --fog: calc((var(--blur) + 4px) * (1 - 0.7 * var(--melt, 0) + 2 * var(--frost, 0)));
+}
+.kp[data-raw] > span {
+  transition: none !important;
+}
+/* Light on the edge: brightest towards the pointer, a second glint across from it */
+.kp-rim {
+  padding: 1px;
+  background: conic-gradient(
+    from var(--a, 0deg),
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.3) 14%,
+    rgb(255 255 255 / 0.13) 32%,
+    rgb(255 255 255 / 0.55) 50%,
+    rgb(255 255 255 / 0.13) 68%,
+    rgb(255 255 255 / 0.3) 86%,
+    rgb(255 255 255 / 0.95)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* The same light inside the rim, in dots */
+.kp-dots {
+  overflow: hidden;
+  background: conic-gradient(from var(--a, 0deg), #fff, transparent 11%, transparent 44%, rgb(255 255 255 / 0.5) 50%, transparent 56%, transparent 89%, #fff);
+  opacity: calc(0.5 * var(--seen));
+  padding: var(--dots, 5px);
+  -webkit-mask:
+    var(--dither-3) 0 0 / 8px 8px intersect,
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    var(--dither-3) 0 0 / 8px 8px intersect,
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+/* Over the white parts of the page the pane is white and what's on it turns inside out */
+[data-over="white"] > .kp {
+  --pane: rgb(255 255 255 / 0.8);
+}
+[data-over="white"] > .kp > :is(.kp-rim, .kp-dots) {
+  filter: invert(1);
+  opacity: calc(0.55 * var(--seen));
+}
+.kp-flip {
+  transition: filter 260ms var(--ease-out);
+}
+[data-over="white"] > .kp-flip {
+  filter: invert(1);
+}
+
+/* The drop that marks the chosen link. It lies over the words and turns them inside out exactly where it is. */
+.kp-mark {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  border-radius: var(--pill-r, 99px);
+  background: #fff;
+  mix-blend-mode: difference;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.kp-mark[data-on="true"] {
+  opacity: 1;
+}
+/* The same light printed in dots, for a bar of icons (components/kropla/Halftone) */
+.kp-halftone {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+/* Picked up, the drop is clear glass: nothing printed under it */
+.kp-halftone:has(+ [data-lift]) {
+  opacity: 0;
+}
+.kp-row {
+  isolation: isolate;
+  touch-action: pan-y;
+}
+.kp-row a {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kp-row[data-held],
+.kp-row[data-held] a {
+  cursor: grabbing;
+}
+
+/* ---------- the drop on the name ---------- */
+.kp-drop {
+  --tint: rgb(255 255 255 / 0.02);
+  --dots: 9px;
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: clamp(92px, 11vw, 168px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  touch-action: none;
+  cursor: none;
+}
+.kp-drop[data-on] {
+  opacity: 1;
+}
+/* Body to the glass: it darkens towards the rim and holds a small window of light */
+.kp-drop > .kp > .kp-lens {
+  box-shadow:
+    inset 0 0 18px rgb(0 0 0 / 0.5),
+    inset 0 -10px 26px rgb(0 0 0 / 0.28),
+    inset 0 5px 12px -3px rgb(255 255 255 / 0.55);
+}
+.kp-drop > .kp > .kp-rim {
+  padding: 1.5px;
+}
+
+/* ---------- large panes ---------- */
+.frost {
+  background: var(--pane-thick);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  backdrop-filter: blur(26px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    inset 0 1.5px 0 -0.5px rgb(255 255 255 / 0.5),
+    0 40px 90px -30px #000;
+}
+
+/* ---------- one of a few: a groove, and the white drop in it ---------- */
+.kp-seg {
+  --pill-r: 18px;
+  position: relative;
+  display: inline-flex;
+  justify-self: start;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.07);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    inset 0 2px 5px rgb(0 0 0 / 0.5);
+}
+/* All of it in view: nothing to scroll, and the drop may swell over the edge */
+.kp-seg[data-line="true"] {
+  overflow: visible;
+}
+.kp-seg::-webkit-scrollbar {
+  display: none;
+}
+.kp-seg[data-wrap] {
+  flex-wrap: wrap;
+}
+.kp-seg > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 46px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-2);
+  transition: color 160ms;
+}
+.kp-seg > button:disabled {
+  opacity: 0.35;
+}
+/* Under the drop it is white: the drop turns it black */
+.kp-seg > button[data-on="true"] {
+  color: #fff;
+}
+.kp-seg-count {
+  font-size: 12px;
+  opacity: 0.6;
+}
+.kp-seg > button[data-alarm]:not([data-on="true"]) {
+  color: var(--error);
+}
+@media (hover: hover) {
+  .kp-seg > button:hover:not(:disabled) {
+    color: #fff;
+  }
+}
+.kp-row[data-line="false"] {
+  touch-action: auto;
+}
+
+/* ---------- a list to choose from ---------- */
+.kp-select {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+}
+.kp-select > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kp-select > svg:last-child {
+  flex: none;
+  color: var(--text-3);
+  transition: rotate 380ms var(--pour);
+}
+.kp-select[aria-expanded="true"] > svg:last-child {
+  rotate: 180deg;
+}
+.kp-menu {
+  --pane: rgb(16 16 16 / 0.62);
+  position: fixed;
+  inset: auto;
+  isolation: isolate;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: #fff;
+  box-shadow: 0 26px 60px -20px transparent;
+}
+/* Like the windows, it lies above the page, out of reach of the white mode: dark glass on both */
+html[data-invert] .kp-menu {
+  --pane: rgb(20 20 20 / 0.86);
+}
+/* Only :popover-open lays it out: a closed popover has to stay out of the page */
+.kp-menu:popover-open {
+  display: flex;
+}
+/* It pours out of its button and goes back there */
+.kp-menu {
+  transform-origin: 50% 0;
+  scale: 0.94 0.7;
+  --seen: 0;
+  transition:
+    scale 180ms var(--ease-out),
+    --seen 140ms,
+    box-shadow 140ms,
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+.kp-menu[data-up="true"] {
+  transform-origin: 50% 100%;
+}
+.kp-menu:popover-open {
+  scale: 1;
+  --seen: 1;
+  box-shadow: 0 26px 60px -20px #000;
+  transition:
+    scale 420ms var(--pour),
+    overlay 420ms allow-discrete,
+    display 420ms allow-discrete;
+}
+@starting-style {
+  .kp-menu:popover-open {
+    scale: 0.94 0.7;
+  }
+  .kp-menu:popover-open > .kp-menu-list {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+.kp-menu > .kp-menu-list {
+  transition:
+    opacity 160ms,
+    filter 240ms var(--ease-out);
+}
+.kp-menu:not(:popover-open) > .kp-menu-list {
+  opacity: 0;
+  transition-duration: 110ms;
+}
+.kp-menu[data-keyed],
+.kp-menu[data-keyed] > .kp-menu-list {
+  transition: none;
+}
+.kp-menu-list {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.kp-menu-list > [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kp-menu-list > [data-at="true"] {
+  background: rgb(255 255 255 / 0.14);
+}
+.kp-menu-list > [role="option"] > span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kp-menu-list > [role="option"] small {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.62);
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+.kp-menu-list > [role="option"]:has(small) {
+  min-height: 54px;
+}
+
+/* A menu with small print in it (the chat's models): the same glass, darker */
+.kp-panel {
+  --pane: rgb(14 14 14 / 0.86);
+  box-shadow: 0 26px 60px -20px #000;
+}
+
+/* ---------- what is held turns to glass: the knob of a switch or slider, the drop of a row ----------
+   White at rest. Under a finger the white drains into the middle and a larger, clear drop is left, which bends what is
+   under it. Let go, it closes and the white pours back in from the middle: white or clear at every point, never grey.
+   The lens goes first and the light on the rim last, as the white reaches it (kropla/Switch, Slider, Seg,
+   useKroplaMark). KNOB_OUT in kropla/Knob waits for the slowest of these. */
+:root {
+  --empty: inset(50% round 99px);
+  --full: inset(0 round 99px);
+}
+.kp-knob {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  border-radius: 99px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+  transition:
+    scale 460ms var(--kropla),
+    box-shadow 240ms;
+}
+.kp-knob::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #fff, #cfcfcf);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -3px 5px -2px rgb(0 0 0 / 0.25);
+  clip-path: var(--full);
+  transition: clip-path 340ms var(--glide);
+}
+[data-dragging] .kp-knob {
+  scale: 1.42 1.62;
+  box-shadow: 0 5px 14px rgb(0 0 0 / 0.45);
+  transition:
+    scale 320ms var(--kropla),
+    box-shadow 200ms;
+}
+[data-dragging] .kp-knob::after {
+  clip-path: var(--empty);
+  transition-duration: 170ms;
+}
+.kp-lift {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  isolation: isolate;
+  visibility: hidden;
+  border-radius: 99px;
+  box-shadow: 0 6px 18px -2px rgb(0 0 0 / 0);
+  pointer-events: none;
+  transition:
+    box-shadow 260ms,
+    visibility 0s 360ms;
+}
+[data-lift] > .kp-lift {
+  visibility: visible;
+  box-shadow: 0 6px 18px -2px rgb(0 0 0 / 0.4);
+  transition-delay: 0s;
+}
+/* Each layer by itself: fading the pane as a whole would leave its lens nothing to look through */
+:is(.kp-knob, .kp-lift) > .kp > .kp-lens {
+  opacity: 0;
+  transition: opacity 130ms;
+}
+:is(.kp-knob, .kp-lift) > .kp > .kp-rim {
+  opacity: 0;
+  transition: opacity 180ms 140ms;
+}
+:is([data-dragging] .kp-knob, [data-lift] > .kp-lift) > .kp > :is(.kp-lens, .kp-rim) {
+  opacity: 1;
+  transition: opacity 90ms;
+}
+/* Clear in the middle: only the rim bends light, and splits it into colours */
+:is(.kp-knob, .kp-lift) > .kp {
+  --tint: rgb(255 255 255 / 0.1);
+}
+:is(.kp-knob, .kp-lift) > .kp > :is(.kp-dots, .kp-fog) {
+  display: none;
+}
+:is(.kp-knob, .kp-lift) > .kp > .kp-rim {
+  background: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.22) 45%, rgb(255 255 255 / 0.6));
+}
+:is(.kp-knob, .kp-lift) > .kp > .kp-lens {
+  box-shadow: inset 0 0 14px rgb(0 0 0 / 0.14);
+}
+/* Over a white groove it needs a shade to be seen */
+.kp-sw[data-on="true"] .kp-knob > .kp {
+  --tint: rgb(0 0 0 / 0.1);
+}
+.kp-sw[data-on="true"] .kp-knob > .kp > .kp-rim {
+  background: linear-gradient(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.14) 45%, rgb(255 255 255 / 0.9));
+}
+/* The white drop of the row does the same */
+.kp-mark {
+  clip-path: var(--full);
+  transition:
+    opacity 200ms,
+    clip-path 340ms var(--glide);
+}
+[data-lift] > .kp-mark[data-on="true"] {
+  clip-path: var(--empty);
+  transition-duration: 200ms, 170ms;
+}
+html:is([data-glass="off"], [data-contrast]) [data-dragging] .kp-knob::after {
+  clip-path: var(--full);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-dragging] .kp-knob::after {
+    clip-path: var(--full);
+  }
+}
+
+/* A switch: --h high */
+.kp-sw {
+  --h: 26px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--h) * 1.9);
+  height: var(--h);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.13);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 2px 5px rgb(0 0 0 / 0.55);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 260ms,
+    box-shadow 260ms;
+}
+.kp-sw-run {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc((var(--h) - 6px) * 1.5);
+  height: calc(var(--h) - 6px);
+}
+.kp-sw[data-on="true"] {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+.kp-sw[data-on="true"] > .kp-sw-run {
+  translate: calc(var(--h) * 0.4 + 3px) 0;
+}
+.kp-sw[data-on="true"] .kp-knob::after {
+  background: linear-gradient(180deg, #3a3a3a, #050505);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -3px 5px -2px rgb(255 255 255 / 0.18);
+}
+/* On a tile that turned white the groove is black */
+.sw[aria-checked="true"] .kp-sw {
+  background: #000;
+  box-shadow: none;
+}
+.sw[aria-checked="true"] .kp-knob::after {
+  background: linear-gradient(180deg, #fff, #cfcfcf);
+}
+
+/* A slider: --x along the groove (0 to 1), --long how far speed pulls the knob out */
+.kp-slider {
+  --knob: 34px;
+  position: relative;
+  container-type: inline-size;
+  height: 36px;
+  border-radius: 12px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kp-slider[data-dragging] {
+  cursor: grabbing;
+}
+.kp-slider[data-off] {
+  cursor: default;
+}
+.kp-slider > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.kp-slider:has(> input:focus-visible):not([data-dragging]) {
+  outline: 2px solid #fff;
+}
+.kp-groove {
+  position: absolute;
+  inset: 11px 0;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.09);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 2px 5px rgb(0 0 0 / 0.5);
+}
+.kp-slider-run {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: var(--knob);
+  height: 24px;
+  transform: translateX(calc(var(--x) * (100cqw - var(--knob)))) scale(var(--long, 1), calc(1.5 - var(--long, 1) / 2));
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  transition:
+    background-color 160ms,
+    color 160ms,
+    border-color 160ms;
+}
+/* Every button gives like a drop (kropla/Yield): swells, leans after the finger, springs back. Here only the light
+   under the finger, and nothing else may ease its size meanwhile. */
+@property --glow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+[data-soft] {
+  transition-property: background-color, color, border-color, box-shadow, opacity, --glow !important;
+}
+[data-soft]:is(.btn, .icon-btn, .ed-icon, .ed-add, .ed-remove, .ed-preview, .kroak-icon, .kroak-act) {
+  background-image: radial-gradient(circle 70px at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / var(--glow)), transparent);
+}
+[data-soft].btn-light {
+  background-image: radial-gradient(circle 70px at var(--gx, 50%) var(--gy, 50%), rgb(0 0 0 / var(--glow)), transparent);
+}
+[data-soft="held"] {
+  --glow: 0.26;
+}
+
+.btn {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- windows (lib/pop.ts pours them out of their button and back) ---------- */
+dialog::backdrop {
+  transition: opacity 280ms;
+}
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+dialog[data-closing] {
+  pointer-events: none;
+}
+dialog[data-closing]::backdrop {
+  opacity: 0;
+}
+
+/* ---------- from page to page ---------- */
+/* The browser swaps pictures of the pages, and a pane in a picture has nothing behind it. So what floats is a picture of
+   its own meanwhile, and the glass is under it. */
+html:active-view-transition {
+  .hm-bar > .hm-drop {
+    view-transition-name: glass-bar;
+  }
+  .hm-side {
+    view-transition-name: glass-side;
+  }
+  .hm-me {
+    view-transition-name: glass-me;
+  }
+  .hm-find {
+    view-transition-name: glass-find;
+  }
+  .kroak-launcher:not([data-hidden="true"]) {
+    view-transition-name: glass-ask;
+  }
+  .hm-drop:not(.hm-menu),
+  .hm-find,
+  .kroak-launcher {
+    view-transition-class: glass;
+  }
+}
+::view-transition-group(*.glass) {
+  border-radius: 28px;
+  -webkit-backdrop-filter: blur(11px) saturate(1.3);
+  backdrop-filter: blur(11px) saturate(1.3);
+  animation-duration: 0s;
+}
+html:has(.kp[data-bends])::view-transition-group(*.glass) {
+  backdrop-filter: blur(calc(1.4px * (1 - 0.85 * var(--melt, 0)) + 9px * var(--frost, 0)));
+}
+html:is([data-glass="off"], [data-contrast])::view-transition-group(*.glass) {
+  backdrop-filter: none;
+}
+::view-transition-old(*.glass),
+::view-transition-new(*.glass) {
+  animation-duration: 0s;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-swap) {
+  animation: page-out 130ms ease both;
+}
+::view-transition-new(.page-swap) {
+  animation: page-in 380ms var(--pour) 40ms both;
+}
+::view-transition-group(.page-swap) {
+  animation-duration: 0s;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .kp-drop {
+    display: none;
+  }
+  .btn,
+  .kp-menu,
+  .kp-menu-list,
+  .kp-select > svg,
+  .kp-mark,
+  .kp-knob,
+  .kp-knob::after,
+  .kp-lift,
+  :is(.kp-knob, .kp-lift) > .kp > *,
+  [role="switch"] * {
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --pane: #101010;
+    --pane-thick: #0c0c0c;
+  }
+  [data-over="white"] > .kp {
+    --pane: #f2f2f2;
+  }
+  .kp-drop {
+    display: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --pane: #000;
+    --pane-thick: #000;
+  }
+  .kp-rim {
+    background: #fff;
+  }
+}

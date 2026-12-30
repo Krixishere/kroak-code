@@ -1,0 +1,1596 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* Design language from tastecode (apps/web/src/styles/tokens.css):
+   neutral greyscale, hairlines, colour only for meaning, sentence-case labels. */
+:root {
+  --bg: #0c0c0c;
+  --bg-rail: #0f0f0f;
+  --surface: #151515;
+  --surface-2: #1a1a1a;
+  --surface-3: #222222;
+  --line: #222222;
+  --line-strong: #2e2e2e;
+  --chrome-border: #262626;
+  --text: #ededed;
+  --text-2: #adadad;
+  --text-3: #8a8a8a;
+  --error: #ff6b6b;
+
+  --t-xs: 12.5px;
+  --t-sm: 13.5px;
+  --t-md: 14.5px;
+  --t-lg: 16px;
+  --t-xl: 20px;
+  --t-2xl: 26px;
+
+  --r-sm: 5px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-card: 16px;
+  --r-composer: 20px;
+  --r-pill: 999px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-rail: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-popup: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --dur-hover: 120ms;
+  --dur-fast: 180ms;
+  --dur-slow: 260ms;
+
+  --control-hover: rgb(255 255 255 / 0.05);
+  --chrome-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-flyout: 0 16px 40px -16px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.3);
+  --shadow-modal: 0 20px 56px -24px rgb(0 0 0 / 0.52);
+  --composer-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -14px rgb(0 0 0 / 0.65);
+
+  --gutter: clamp(20px, 4vw, 40px);
+  --max: 1180px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-rail: var(--bg-rail);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --font-sans: var(--font-mona);
+  --font-mono: var(--font-geist-mono);
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Nothing may pan the page sideways, on any screen. clip (not hidden) keeps the sticky header working. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    color-scheme: dark;
+    background: var(--bg);
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+    font-size: var(--t-md);
+    line-height: 1.55;
+  }
+  ::selection {
+    background: var(--text);
+    color: var(--bg);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(237 237 237 / 0.6);
+    outline-offset: 2px;
+    border-radius: var(--r-md);
+  }
+}
+
+/* Custom classes live in the components layer, so Tailwind utilities (hidden, md:flex…) still win. */
+@layer components {
+
+  /* Sentence-case label (tastecode's .section) — no letter-spaced uppercase */
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-3);
+    font-size: var(--t-xs);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+
+  .heading {
+    font-size: clamp(2.25rem, 5vw, 4rem);
+    font-weight: 400;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px 3px 7px;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: var(--t-xs);
+    line-height: 1.4;
+  }
+
+  .kbd-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Buttons (colour-only feedback, like tastecode) ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-md);
+    font-size: var(--t-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out),
+      border-color var(--dur-hover) var(--ease-out),
+      box-shadow var(--dur-hover) var(--ease-out);
+  }
+  .btn:disabled {
+    opacity: 0.28;
+  }
+  .btn-lg {
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: var(--t-md);
+    border-radius: 10px;
+  }
+  .btn-light {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .btn-outline {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--chrome-border);
+    box-shadow: none;
+  }
+  .btn-ghost {
+    background: none;
+    color: var(--text-2);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-light:hover {
+      background: #fff;
+    }
+    .btn-outline:hover {
+      border-color: color-mix(in srgb, var(--text-3) 55%, var(--chrome-border));
+    }
+    .btn-ghost:hover {
+      color: var(--text);
+      background: var(--surface-3);
+    }
+  }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--r-md);
+    color: var(--text-3);
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  }
+
+  /* ---------- Header ---------- */
+
+  /* Popup motion (tastecode popup-motion.css) */
+  .menu {
+    padding: 3px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    background: rgb(21 21 21 / 0.92);
+    box-shadow: var(--shadow-flyout);
+    transform-origin: top right;
+    transition:
+      transform 160ms var(--ease-popup),
+      opacity 160ms var(--ease-popup);
+  }
+  .menu[data-open="false"] {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+    pointer-events: none;
+    transition-duration: 110ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  /* ---------- Progressive blur (top + bottom of viewport) ---------- */
+
+  /* ---------- Hero ---------- */
+  /* The dithered wave rises from the bottom, behind the name */
+  /* Still used behind the admin sign-in card */
+  @keyframes hero-word {
+    from {
+      opacity: 0;
+      transform: translateY(0.45em);
+      filter: blur(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+  /* The name: huge, flush left, sitting on the bottom edge */
+  .letter {
+    display: inline-block;
+    opacity: 0;
+    animation: letter-in 1100ms var(--ease-out) forwards;
+    animation-delay: calc(var(--i) * 60ms + 200ms);
+  }
+  @keyframes letter-in {
+    from {
+      opacity: 0;
+      filter: blur(16px);
+      transform: translateY(18%);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0);
+    }
+  }
+  .fade-up {
+    animation: fade-up 800ms var(--ease-out) backwards;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      transform: translateY(10px);
+    }
+  }
+
+  /* Composer (tastecode .composer__prompt) */
+  .composer {
+    border-radius: var(--r-composer);
+    border: 1px solid var(--chrome-border);
+    background: rgb(21 21 21 / 0.88);
+    box-shadow: var(--composer-shadow);
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  .composer:focus-within {
+    border-color: #4a4a4a;
+  }
+  .composer textarea {
+    width: 100%;
+    background: none;
+    border: 0;
+    outline: none;
+    resize: none;
+    color: var(--text);
+    font-size: var(--t-lg);
+    line-height: 1.45;
+  }
+  .composer textarea::placeholder {
+    color: #6f6f6f;
+  }
+  .orb {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--bg);
+    box-shadow: none;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
+  }
+  .orb:disabled {
+    background: var(--surface-3);
+    color: var(--text-3);
+    box-shadow: none;
+  }
+
+  /* ---------- Status dot ---------- */
+  .dot {
+    position: relative;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--text);
+  }
+  .dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--text);
+    animation: ping 2s var(--ease-out) infinite;
+  }
+  @keyframes ping {
+    from {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    to {
+      transform: scale(3);
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Scroll reveal ---------- */
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+    transition:
+      opacity 800ms var(--ease-out),
+      transform 800ms var(--ease-out),
+      filter 800ms var(--ease-out);
+    transition-delay: var(--d, 0ms);
+  }
+  [data-reveal][data-in="true"] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  /* ---------- Marquee ---------- */
+
+  /* ---------- Scroll-lit text ---------- */
+
+  /* ---------- Panels & rows (tastecode rail rows) ---------- */
+  .panel {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line);
+    background: var(--bg-rail);
+  }
+  .row {
+    position: relative;
+    border-radius: var(--r-lg);
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+  .row::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 50%;
+    width: 3px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: var(--r-pill);
+    background: var(--text-2);
+    opacity: 0;
+    transform: scaleY(0.4);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-slow) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .row:hover {
+      background: var(--surface);
+    }
+    .row:hover::before {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+  }
+
+  /* ---------- Service cards (spotlight follows the cursor) ---------- */
+  .card {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line);
+    background: var(--bg-rail);
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: none;
+    transition: opacity var(--dur-slow) ease;
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover {
+      border-color: var(--line-strong);
+    }
+    .card:hover::before {
+      opacity: 1;
+    }
+  }
+
+  /* ---------- Admin inputs (tastecode select / inline rename) ---------- */
+  .field {
+    width: 100%;
+    border-radius: var(--r-md);
+    border: 1px solid var(--chrome-border);
+    background: var(--bg);
+    box-shadow: none;
+    padding: 8px 10px;
+    font-size: var(--t-md);
+    color: var(--text);
+    transition:
+      border-color var(--dur-hover) var(--ease-out),
+      box-shadow var(--dur-hover) var(--ease-out);
+  }
+  .field::placeholder {
+    color: var(--text-3);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--text);
+    box-shadow: 0 0 0 1px var(--text);
+  }
+  textarea.field {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  /* ---------- Reduced motion: keep fades, drop movement ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .letter {
+      animation: fade 300ms ease forwards;
+      animation-delay: 0ms;
+    }
+    .fade-up {
+      animation: none;
+    }
+    [data-reveal] {
+      transform: none;
+      filter: none;
+      transition: opacity 300ms ease;
+    }
+    .menu {
+      transition: opacity 100ms ease;
+      transform: none !important;
+    }
+    .dot::after {
+      animation: none;
+    }
+  }
+  @keyframes fade {
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Tokens the wordmark footer and the AI prompt input (shadcn naming) read */
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-muted-foreground: var(--text-2);
+  --color-primary: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-border: var(--line);
+  --color-muted: var(--surface-2);
+  --color-accent: var(--surface-3);
+  --color-ring: var(--text-3);
+  --color-card: var(--card);
+  --color-lumesec: var(--lumesec);
+  --color-lumesec-foreground: var(--lumesec-foreground);
+  --color-lumesec-soft: var(--lumesec-soft);
+  --color-lumesec-shine: var(--lumesec-shine);
+  --color-lumesec-glint: var(--lumesec-glint);
+  --color-lumesec-success: var(--lumesec-success);
+  --color-lumesec-warning: var(--lumesec-warning);
+  --color-lumesec-info: var(--lumesec-info);
+}
+
+/* Effort slider (Kroak's Thinking) colours: a violet accent and a white glint */
+:root {
+  --card: #1d1d1d;
+  --muted-foreground: #8a8a8a;
+  --lumesec: #585858;
+  --lumesec-foreground: #fafafa;
+  --lumesec-soft: #9a9a9a;
+  --lumesec-shine: #3d3d3d;
+  --lumesec-glint: #c5c5c5;
+  --lumesec-success: #8b8b8b;
+  --lumesec-warning: #909090;
+  --lumesec-info: #4b4b4b;
+}
+.dark {
+  --lumesec: #777777;
+  --lumesec-foreground: #fafafa;
+  --lumesec-soft: #9a9a9a;
+  --lumesec-shine: #ffffff;
+  --lumesec-glint: #ffffff;
+  --lumesec-success: #adadad;
+  --lumesec-warning: #bcbcbc;
+  --lumesec-info: #adadad;
+}
+
+/* The last 24 hours */
+@keyframes sb-bar-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* The account menu, above the account (or beside the folded rail) */
+@keyframes sb-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+/* Not clip-path: a fully clipped canvas reads as off screen to the Dither, which then stops drawing */
+@keyframes hero-wave-in {
+  from {
+    opacity: 0;
+    transform: translateY(14%);
+    filter: blur(14px);
+  }
+  to {
+    opacity: 0.55;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Words: each sits in a clipped slot and rises into it */
+@keyframes hero-word-rise {
+  to {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+/* ---------- Admin logs (logs/LogsView.tsx) ----------
+   The last day in four numbers, 14 days as bars, then the events by day: each row opens in place. */
+.logs {
+  display: grid;
+  gap: 14px;
+}
+
+/* Activity chart */
+@keyframes logs-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* On a phone a header button (e.g. Sign out everywhere) drops below the title instead of squeezing it to a word per line */
+.ed-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--t-xs);
+  color: var(--text-3);
+}
+/* the model browser */
+.ai-models {
+  display: grid;
+  gap: 6px;
+}
+
+/* ---------- Markdown: replies, posts, pages, files (components/site/Markdown.tsx) ---------- */
+.md {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  line-height: 1.6;
+}
+.md-block {
+  animation: md-in 520ms var(--spring-soft, ease) both;
+  animation-delay: calc(min(var(--i), 12) * 70ms);
+}
+@keyframes md-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(6px);
+  }
+}
+.md strong,
+.md-h {
+  font-weight: 650;
+  color: #fff;
+}
+.md em {
+  font-style: italic;
+}
+.md del {
+  opacity: 0.6;
+}
+.md small {
+  font-size: 0.86em;
+}
+.md mark {
+  padding: 0 0.22em;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.88);
+  color: #000;
+}
+.md mark strong {
+  color: inherit;
+}
+.md :is(sub, sup) {
+  font-size: 0.75em;
+  line-height: 0;
+}
+.md :is(code, kbd) {
+  padding: 1px 5px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.08);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.88em;
+}
+.md kbd {
+  border-color: rgb(255 255 255 / 0.2);
+  border-bottom-width: 2px;
+  background: none;
+  white-space: nowrap;
+}
+.md a {
+  color: #e4e4e4;
+  text-decoration: underline;
+  text-decoration-color: rgb(228 228 228 / 0.35);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 200ms var(--ease-out);
+}
+.md a:hover {
+  text-decoration-color: currentColor;
+}
+.md-h {
+  scroll-margin-top: 90px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+.md > .md-h:not(:first-child) {
+  margin-top: 0.45em;
+}
+.md-h[data-level="1"] {
+  font-size: 1.36em;
+}
+.md-h[data-level="2"] {
+  font-size: 1.2em;
+}
+.md-h[data-level="3"] {
+  font-size: 1.08em;
+}
+.md-h:is([data-level="5"], [data-level="6"]) {
+  color: var(--text-2);
+  font-size: 0.94em;
+}
+.md-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding-left: 1.6em;
+}
+.md-list[data-loose] {
+  gap: 10px;
+}
+.md-list .md-list {
+  margin-top: 4px;
+}
+.md-list > li > :is(.md-p, .md-box, .md-table, .md-quote, .md-sum, .md-more) + *,
+.md-list > li > * + :is(.md-p, .md-box, .md-table, .md-quote, .md-sum, .md-more),
+.md-list > li > :is(.md-box, .md-table, .md-quote, .md-sum, .md-more) {
+  margin-top: 8px;
+}
+ul.md-list {
+  list-style: none;
+  padding-left: 0;
+}
+ul.md-list > li {
+  position: relative;
+  padding-left: 16px;
+}
+ul.md-list > li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0.68em;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: #c7c7c7;
+}
+/* One level down the square is empty, and below that it is a line */
+ul.md-list ul.md-list > li::before {
+  border: 1px solid #a9a9a9;
+  background: none;
+}
+ul.md-list ul.md-list ul.md-list > li::before {
+  top: 0.78em;
+  height: 1px;
+  border: 0;
+  background: #a9a9a9;
+}
+ol.md-list {
+  list-style: decimal;
+}
+ol.md-list ol.md-list {
+  list-style: lower-alpha;
+}
+ol.md-list ol.md-list ol.md-list {
+  list-style: lower-roman;
+}
+ol.md-list > li::marker {
+  color: #c7c7c7;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.85em;
+}
+.md-list > li[data-tick] {
+  position: relative;
+  padding-left: 24px;
+  list-style: none;
+}
+ol.md-list > li[data-tick] {
+  padding-left: 4px;
+}
+.md .md-list > li[data-tick]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.3em;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #8a8a8a;
+  border-radius: 4px;
+  background: none;
+}
+ol.md-list > li[data-tick]::before {
+  left: -20px !important;
+}
+.md .md-list > li[data-tick="true"]::before {
+  border-color: #fff;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.6 6.3l2.3 2.3 4.6-5'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+.md-quote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 12px;
+  border-left: 2px solid #c7c7c7;
+  border-radius: 0 10px 10px 0;
+  background: rgb(199 199 199 / 0.06);
+}
+/* What must not be missed has a colour, the rest is told by its word */
+.md-quote[data-kind="warning"] {
+  --kind: #e8b64c;
+}
+.md-quote[data-kind="caution"] {
+  --kind: #ff6b5e;
+}
+.md-quote[data-kind] {
+  border-color: var(--kind, #fff);
+}
+.md .md-kind {
+  color: var(--kind, #fff);
+}
+.md-rule {
+  width: 100%;
+  margin: 0.5em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.md-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
+}
+.md-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93em;
+  font-variant-numeric: tabular-nums;
+}
+.md-table :is(th, td) {
+  min-width: 72px;
+  max-width: 340px;
+  padding: 8px 14px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.md-table th {
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+.md-table td {
+  border-top: 1px solid var(--line);
+}
+.md-table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--line);
+}
+.md-code {
+  overflow-x: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.35);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+.md-code code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1em;
+}
+.md-box {
+  position: relative;
+  min-width: 0;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.35);
+}
+.md-box-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding-left: 12px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.md-box-top .icon-btn {
+  width: 34px;
+  height: 34px;
+}
+.md-box .md-code {
+  padding-top: 0;
+  border: 0;
+  background: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
+}
+.md-box[data-bare] .md-box-top {
+  position: absolute;
+  inset: 2px 2px auto auto;
+  padding: 0;
+}
+.md-box[data-bare] .md-code {
+  padding: 10px 42px 10px 12px;
+}
+.hl-c {
+  color: #7f7f7f;
+}
+.hl-s {
+  color: #a4a4a4;
+}
+.hl-k,
+.hl-t {
+  color: #fff;
+  font-weight: 650;
+}
+.hl-f {
+  color: #fff;
+}
+.hl-n {
+  color: #e6e6e6;
+}
+.hl-p {
+  color: #8a8a8a;
+}
+.md-more {
+  min-width: 0;
+  border-block: 1px solid var(--line);
+}
+.md-more + .md-more {
+  margin-top: -10px;
+}
+.md-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  color: #fff;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+.md-more > summary::-webkit-details-marker {
+  display: none;
+}
+.md-more > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 0 1px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(-45deg);
+  transition: transform 220ms var(--ease-out);
+}
+.md-more[open] > summary::before {
+  transform: rotate(45deg);
+}
+.md-more > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  padding: 2px 0 14px 19px;
+}
+.md-terms dt {
+  font-weight: 600;
+  color: #fff;
+}
+.md-terms dd {
+  padding-left: 1.2em;
+}
+.md-terms dd + dt {
+  margin-top: 8px;
+}
+.md-sum {
+  overflow: auto hidden;
+  padding: 6px 0;
+  scrollbar-width: thin;
+}
+.md math {
+  font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math, serif;
+  font-size: 1.1em;
+}
+.md mtd {
+  padding: 0.35ex 0.45em;
+}
+.md-lined mtd:nth-child(odd) {
+  text-align: right;
+}
+.md-lined mtd:nth-child(even),
+.md-cases mtd {
+  text-align: left;
+}
+.md .md-lined mtd {
+  padding-inline: 0.14em;
+}
+.md-ref a {
+  padding: 0 0.2em;
+  text-decoration: none;
+}
+.md-notes {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 10px 0 0 1.6em;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 0.88em;
+  list-style: decimal;
+}
+.md-notes > li {
+  outline: none;
+}
+.md-notes > li:focus,
+.md-ref a:focus {
+  color: #fff;
+}
+.md-notes a[aria-label] {
+  text-decoration: none;
+}
+.md-img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  vertical-align: middle;
+}
+.md-chip {
+  display: inline;
+  color: var(--text-2);
+  text-align: left;
+}
+button.md-chip {
+  color: #e4e4e4;
+  text-decoration: underline dotted rgb(228 228 228 / 0.5);
+  text-underline-offset: 3px;
+}
+.md-chip small {
+  color: var(--text-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-block {
+    animation: none;
+  }
+  .md-more > summary::before {
+    transition: none;
+  }
+}
+
+/* ---------- Admin: Security ---------- */
+@keyframes sec-fill {
+  from {
+    width: 0;
+  }
+}
+
+/* ---------- Security, v2: a score at the top, two columns under it ---------- */
+@keyframes sec-ring-in {
+  from {
+    stroke-dashoffset: 327;
+  }
+}
+
+/* Activity: 14 days of attempts, then the timeline */
+@keyframes sec-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Security → Profile: a big round picture you click or drop an image on, the name beside it */
+@keyframes prof-in {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+    filter: blur(6px);
+  }
+}
+
+/* "Confirm with your passkey" (PasskeyPrompt): a small centered window over a dimmed panel */
+@keyframes pk-prompt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+/* =====================================================================
+   Admin overview (app/admin/(dashboard)/page.tsx): alerts, linked stats,
+   the 14-day bars, the security card.
+   ===================================================================== */
+@keyframes ov-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* ---------- Admin: the Ctrl/⌘ K palette ---------- */
+@keyframes cmdk-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}/* =====================================================================
+   Motion system — springs that start from where things are, symmetric
+   enter/exit paths, blur to bridge state changes, scale on press.
+   ===================================================================== */
+:root {
+  --spring: cubic-bezier(0.32, 0.72, 0, 1); /* critically damped feel (iOS sheet) */
+  --spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer components {
+  /* Respond on press, everywhere */
+  .btn,
+  .icon-btn,
+  .orb {
+    transition-property: background-color, color, border-color, box-shadow, transform, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  .spin {
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* A view swapping in: blur bridges the two states */
+  @keyframes view-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+      filter: blur(8px);
+    }
+  }
+
+  /* Children arriving one after another */
+  .stagger {
+    animation: view-in 560ms var(--spring) both;
+    animation-delay: calc(min(var(--i, 0), 12) * 45ms + 60ms);
+  }
+  @keyframes fade-in-blur {
+    from {
+      opacity: 0;
+      filter: blur(5px);
+    }
+  }
+
+  /* Pages in the dashboard */
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+      filter: blur(6px);
+    }
+  }
+
+  /* Height that follows its content */
+  .auto-height {
+    overflow: hidden;
+    transition: height 460ms var(--spring);
+  }
+  /* The content is animating its own height: follow it exactly instead of trailing behind */
+  .auto-height[data-tracking="true"] {
+    transition: none;
+  }
+
+  /* Open / close by height without measuring: grid rows 0fr <-> 1fr */
+  .collapse-y {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 420ms var(--spring),
+      opacity 220ms var(--ease-out);
+  }
+  .collapse-y[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .collapse-y > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Something you just added grows in; something removed collapses away */
+  .item {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows 360ms var(--spring),
+      opacity 200ms var(--ease-out),
+      filter 200ms var(--ease-out);
+  }
+  .item > * {
+    min-height: 0;
+  }
+  .item[data-new="true"] {
+    animation: item-in 560ms var(--spring) both;
+  }
+  .item[data-leaving="true"] {
+    grid-template-rows: 0fr;
+    -webkit-mask-size: 12px 12px;
+    mask-size: 12px 12px;
+    animation: dither-in 300ms linear reverse forwards;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  @keyframes item-in {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      filter: blur(6px);
+    }
+  }
+
+  /* Streaming text: each new piece resolves from a blur */
+
+  /* ---------- Login ----------
+     The card materialises out of a blur; its mark assembles cell by cell; the title's words rise from under their
+     baseline; then the ways in arrive one after another. A soft light follows the pointer across the card and
+     catches its rim. */
+  /* The pointer's light: a wash on the glass and a brighter line where it meets the rim */
+
+  /* Things arriving after the card, one by one */
+
+  /* The mark: a tile, then its dither cells pop in */
+
+  /* Discord and GitHub: their own marks on tiles; the brand's colour washes in from the pointer side */
+  /* Just the line icon: no tile behind it, at rest or on hover */
+
+  /* The profile: it flies in, a light ring turns once around it, the provider badge pops on */
+  @keyframes avatar-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.6);
+      filter: blur(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+  @property --ring-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+  @keyframes badge-in {
+    from {
+      opacity: 0;
+      transform: scale(0.3) rotate(-30deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* ---------- Count-up numbers keep their width ---------- */
+  .count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stagger,
+    .item[data-new="true"] {
+      animation: fade 240ms ease both;
+    }
+    .auto-height,
+    .collapse-y,
+    .item {
+      transition-duration: 0ms;
+    }
+  }
+}
+
+/* The sliding rail highlight replaces each item's own active background */
+
+/* The site-wide toast (GlobalToast): a strip at the bottom centre; the toast rises into it.
+   The strip lets clicks through, only the toast itself catches them. Above the chat panel (z 70). */
+.global-toast {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 100;
+  width: min(380px, calc(100vw - 28px));
+  height: 64px;
+  pointer-events: none;
+}
+.global-toast toast-message {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* The site-wide tooltip (TooltipLayer): a small dark label that grows out of the side nearest its element */
+.tip {
+  position: fixed;
+  z-index: 200;
+  inset: auto;
+  width: fit-content;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  max-width: 260px;
+  padding: 6px 11px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: #f5f5f5;
+  background: rgb(20 20 20 / 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 0;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
+  pointer-events: none;
+  text-wrap: balance;
+  transform-origin: 50% 100%;
+  animation: tip-in 380ms var(--kropla) both;
+}
+.tip[data-side="bottom"] {
+  transform-origin: 50% 0%;
+  animation-name: tip-in-below;
+}
+/* Already warm (another tooltip just closed): no entrance, it simply moves */
+.tip[data-instant="true"] {
+  animation: none;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.7);
+  }
+}
+@keyframes tip-in-below {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    animation: none;
+  }
+}
+
+/* Touch: holding something with a tooltip shows the tip, not the phone's link menu or text selection */
+@media (hover: none) {
+  [data-tip],
+  [data-tip-title],
+  button[aria-label],
+  a[aria-label] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* A bar inside a tooltip (the chat's usage this hour) */
+.tip-meter {
+  display: block;
+  margin-top: 6px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.1);
+}
+.tip-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #c7c7c7, #c1c1c1);
+}
+.tip-meter[data-tone="high"] > span {
+  background: linear-gradient(90deg, #cbcbcb, #b1b1b1);
+}
+.tip-meter[data-tone="full"] > span {
+  background: linear-gradient(90deg, #ff8a8a, #ff5a5f);
+}
+
+/* =====================================================================
+   Space & glass: the look shared by the profile page and the admin.
+
+   Everything floats over the moving field (site/Scene) as glass, at one of three depths:
+     near  real frosted glass (a backdrop blur). Only a few panes get it: the bar at the top, the card beside
+           the name, contact, Kroak. A backdrop blur is redone on every frame the field moves, so it stays rare.
+     mid   tinted glass, no blur: the field shows through, darkened. The default for cards.
+     far   thin glass, mostly see-through: lists of small things.
+   Depth decides the fill, the rim, the radius and the shadow, so nearer things read as more important.
+   A soft highlight follows the pointer across a pane (--mx / --my, set by SiteEffects).
+   ===================================================================== */
+:root {
+  --void: #070707;
+  --nebula: #7b7b7b;
+  --haze: #bfbfbf;
+  --starlight: #ededed;
+  --dust: #a5a5a5;
+  --faint: #7c7c7c;
+  --signal: #dbdbdb;
+
+  --glass-near: rgb(19 19 19 / 0.56);
+  --glass-mid: rgb(13 13 13 / 0.74);
+  --glass-far: rgb(15 15 15 / 0.42);
+  --rim: rgb(191 191 191 / 0.13);
+  --rim-strong: rgb(191 191 191 / 0.24);
+  --rim-light: inset 0 1px 0 rgb(255 255 255 / 0.09);
+
+  /* The old greys, moved into the same violet night so admin and site match */
+  --bg: var(--void);
+  --bg-rail: #0b0b0b;
+  --surface: #131313;
+  --surface-2: #1a1a1a;
+  --surface-3: #242424;
+  --line: #212121;
+  --line-strong: #323232;
+  --chrome-border: #292929;
+  --text: var(--starlight);
+  --text-2: #bbbbbb;
+  --text-3: #8d8d8d;
+}
+
+::selection {
+  background: var(--haze);
+  color: var(--void);
+}
+:focus-visible {
+  outline-color: rgb(191 191 191 / 0.75);
+}
+
+[data-depth="near"] {
+  --pane-fill: var(--glass-near);
+  --pane-r: 28px;
+  border-color: var(--rim-strong);
+  box-shadow:
+    none;
+}
+[data-depth="far"] {
+  --pane-fill: var(--glass-far);
+  --pane-r: 16px;
+  box-shadow: none;
+}
+
+/* ---------- the bar at the top ---------- */
+@keyframes sx-drop {
+  from {
+    opacity: 0;
+    translate: -50% -24px;
+  }
+}
+
+/* The one big thing: the name, set wide, each letter condensing out of the field in turn. */
+@keyframes sx-condense {
+  from {
+    opacity: 0;
+    filter: blur(18px);
+    transform: translateY(0.18em) scale(1.04);
+  }
+}
+@keyframes sx-glass-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+
+/* controls */
+.btn-outline {
+  border-color: var(--rim-strong);
+  background: rgb(255 255 255 / 0.04);
+}
+.btn-outline:hover {
+  background: rgb(191 191 191 / 0.1);
+}
+
+/* =====================================================================
+   Assets (components/admin/Assets.tsx): the library, the file sheet, the picker
+   ===================================================================== */
+.as {
+  display: grid;
+  gap: 16px;
+}
+
+/* a project without a picture: its constellation */
+.sx-stars {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(120% 90% at 70% 10%, rgb(103 103 103 / 0.3), transparent 60%), #0a0a0a;
+}
+.sx-stars-lines line {
+  stroke: rgb(191 191 191 / 0.42);
+  stroke-width: 0.9;
+  stroke-dasharray: 1;
+}
+.sx-star-core {
+  fill: #f2f2f2;
+}
+.sx-star-halo {
+  fill: #9d9d9d;
+  opacity: 0.16;
+  transition: opacity 500ms var(--ease-out);
+}
+.sx-star[data-lead] .sx-star-core {
+  fill: var(--signal);
+}
+.sx-star[data-lead] .sx-star-halo {
+  fill: var(--signal);
+  opacity: 0.24;
+}
+.sx-star {
+  transition: scale 620ms cubic-bezier(0.32, 1.5, 0.5, 1) calc(var(--i) * 28ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-star,
+  .sx-star-halo {
+    transition: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* how far down the page, as a thread of light along the bar */
+    @keyframes sx-thread {
+      from {
+        opacity: 0;
+        transform: scaleX(0);
+      }
+      6% {
+        opacity: 1;
+      }
+    }
+    /* the heading widens into place: the typeface has a width axis, so let it use it */
+    @keyframes sx-widen {
+      from {
+        opacity: 0;
+        font-variation-settings: "wdth" 75;
+      }
+    }
+    @keyframes sx-near {
+      from {
+        opacity: 0;
+        translate: 0 54px;
+        scale: 0.955;
+      }
+    }
+    @keyframes sx-pop {
+      from {
+        opacity: 0;
+        translate: 0 14px;
+        scale: 0.86;
+      }
+    }
+
+    /* pictures sit deeper than their frame and slide a little slower */
+    @keyframes sx-deeper {
+      from {
+        transform: translateY(-4%) scale(1.09);
+      }
+      to {
+        transform: translateY(4%) scale(1.09);
+      }
+    }
+    .sx-stars {
+      view-timeline: --sky block;
+    }
+    .sx-stars-lines line {
+      animation: sx-trace linear both;
+      animation-timeline: --sky;
+      animation-range: cover calc(20% + var(--i) * 3.2%) cover calc(30% + var(--i) * 3.2%);
+    }
+    @keyframes sx-trace {
+      from {
+        stroke-dashoffset: 1;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @media (min-width: 960px) {
+      /* leaving: the name falls behind */
+      @keyframes sx-behind {
+        to {
+          opacity: 0;
+          transform: translateY(16vh) scale(0.86);
+        }
+      }
+    }
+  }
+}
+
+/* ---- admin: the shape of a page while it loads ---- */
+@keyframes adm-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}

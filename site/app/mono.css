@@ -1,0 +1,170 @@
+/* =====================================================================
+   Black and white.
+
+   Two colours: black and white. What lies between is either plain grey text or dots (dither.css), in the pattern
+   the krix mark is made of. There is no accent colour: the accent is turning inside out. The thing you're on, the
+   main button and the chosen option are the other colour. Red is kept for one meaning: something is wrong or will
+   be gone for good.
+   What the page is made of is flat. What floats over it is glass (kropla.css).
+   ===================================================================== */
+:root {
+  --bg: #000;
+  --bg-rail: #000;
+  --surface: #0e0e0e;
+  --surface-2: #171717;
+  --surface-3: #242424;
+  --line: #1f1f1f;
+  --line-strong: #343434;
+  --chrome-border: #242424;
+  --text: #fff;
+  --text-2: #b8b8b8;
+  --text-3: #8e8e8e;
+  --error: #ff6464;
+
+  --void: #000;
+  --nebula: #fff;
+  --haze: #fff;
+  --starlight: #fff;
+  --dust: #a3a3a3;
+  --faint: #8e8e8e;
+  --signal: #fff;
+  --glass-near: #0e0e0e;
+  --glass-mid: #0e0e0e;
+  --glass-far: #0a0a0a;
+  --rim: #1f1f1f;
+  --rim-strong: #343434;
+  --rim-light: 0 0 #0000;
+
+  --shadow-flyout: 0 0 0 1px var(--line-strong), 0 24px 60px -20px #000;
+  --shadow-modal: 0 0 0 1px var(--line-strong), 0 40px 90px -30px #000;
+  --composer-shadow: none;
+  --chrome-inset-shadow: 0 0 #0000;
+}
+
+::selection {
+  background: #fff;
+  color: #000;
+}
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ---------- white: the whole site turned inside out ----------
+   One filter on the page instead of a second set of colours. The hue turn keeps red red; pictures are turned back. */
+html[data-invert] {
+  filter: invert(1) hue-rotate(180deg);
+  background: #000;
+}
+html[data-invert] :is(img, video, iframe) {
+  filter: invert(1) hue-rotate(180deg);
+}
+/* Dot by dot from one to the other */
+html[data-flipping]::view-transition-old(root) {
+  animation: none;
+}
+html[data-flipping]::view-transition-new(root) {
+  -webkit-mask-size: 24px 24px;
+  mask-size: 24px 24px;
+  animation: dither-in 520ms linear both;
+  mix-blend-mode: normal;
+}
+/* ---------- controls ---------- */
+.btn {
+  border-radius: 9px;
+}
+.btn-light {
+  background: #fff;
+  color: #000;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .btn-light:hover:not(:disabled) {
+    background: #d9d9d9;
+  }
+}
+.field {
+  border-color: var(--line-strong);
+  background: #000;
+}
+.field:focus,
+.field:focus-visible {
+  border-color: #fff;
+  outline: none;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+/* ---------- buttons that show what they're doing (components/ui/Buttons.tsx) ---------- */
+.act,
+.hold {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.act-size {
+  display: grid;
+  visibility: hidden;
+}
+.act-size > span {
+  grid-area: 1 / 1;
+  padding-inline: 10px;
+}
+.act-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition:
+    translate 220ms var(--ease-out),
+    opacity 160ms;
+}
+@starting-style {
+  .act-text {
+    opacity: 0;
+    translate: 0 9px;
+  }
+}
+.act[data-phase="busy"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.24;
+  -webkit-mask: var(--dither-3) 0 0 / 12px 12px;
+  mask: var(--dither-3) 0 0 / 12px 12px;
+  animation: act-run 700ms linear infinite;
+}
+@keyframes act-run {
+  to {
+    -webkit-mask-position: 12px 0;
+    mask-position: 12px 0;
+  }
+}
+.act[data-phase="fail"] {
+  background: var(--error);
+  color: #000;
+}
+.hold {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--error);
+  color: #000;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 220ms var(--ease-out);
+}
+.hold[data-state="holding"] .hold-fill {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 900ms linear;
+}
+.hold[data-state="done"] .hold-fill {
+  clip-path: inset(0 0 0 0);
+}

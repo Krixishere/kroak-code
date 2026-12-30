@@ -1,0 +1,1388 @@
+/* Kroak: the launcher, the panel and what is said in it (see mono.css for the idea).
+   kroak-: the panel; ks-: what it looks up; kc-: a card with something to decide; kw-: cards under an answer. */
+
+/* ---------- the button, bottom right: glass, and the panel grows out of it ---------- */
+.kroak-launcher {
+  position: fixed;
+  z-index: 60;
+  right: 20px;
+  bottom: 20px;
+  height: 50px;
+  border-radius: 99px;
+  isolation: isolate;
+  color: #fff;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  transition:
+    transform 420ms var(--glide),
+    visibility 0s;
+}
+.kroak-launcher-in {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 0 20px 0 15px;
+}
+/* Open: the button has become the panel */
+.kroak-launcher[data-hidden="true"] {
+  visibility: hidden;
+  transform: scale(1.5);
+  transition:
+    transform 200ms var(--glide),
+    visibility 0s 70ms;
+}
+.kroak-glyph {
+  --eye: #000;
+  display: block;
+  transition: transform 520ms var(--kropla);
+}
+
+/* ---------- the panel ---------- */
+.kroak-panel {
+  --pane: rgb(8 8 8 / 0.8);
+  --text-3: #a2a2a2;
+  position: fixed;
+  z-index: 70;
+  right: 12px;
+  bottom: 12px;
+  width: min(420px, calc(100vw - 24px));
+  height: min(720px, calc(100dvh - 24px));
+  /* clip, not hidden: a hidden box can still be scrolled by focus or scrollIntoView */
+  overflow: clip;
+  isolation: isolate;
+  container-type: inline-size;
+  border-radius: 28px;
+  color: #fff;
+  transform-origin: calc(100% - 66px) calc(100% - 32px);
+  transition: transform 560ms var(--kropla);
+}
+/* Closed: back into the button, then gone, so the parked panel never widens a phone's page */
+.kroak-panel[data-state="closed"] {
+  pointer-events: none;
+  visibility: hidden;
+  transform: scale(0.26, 0.07);
+  transition:
+    transform 260ms var(--glide),
+    visibility 0s linear 170ms;
+}
+.kroak-panel[data-state="open"] {
+  transform: none;
+}
+.kroak-panel[data-dragging="true"] {
+  transition: none;
+  cursor: grabbing;
+}
+/* What is said comes into focus once the glass has its shape. (Opacity on the panel itself would switch its glass off.) */
+.kroak-inner {
+  transition:
+    opacity 240ms 110ms,
+    filter 320ms 90ms var(--ease-out);
+}
+.kroak-panel[data-state="closed"] .kroak-inner {
+  opacity: 0;
+  filter: blur(10px);
+  transition: opacity 90ms;
+}
+.kroak-inner,
+.kroak-chat {
+  position: absolute;
+  inset: 0;
+}
+.kroak-chat {
+  display: flex;
+  flex-direction: column;
+}
+/* Dots rising from the floor behind the greeting; gone once the talk starts */
+.kroak-ground {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  color: #262626;
+  transition:
+    opacity 320ms var(--ease-out),
+    translate 420ms var(--ease-out);
+}
+.kroak-ground > .dither-edge {
+  --cell: 4px;
+}
+.kroak-chat[data-mode="chat"] .kroak-ground {
+  opacity: 0;
+  translate: 0 40%;
+}
+
+/* ---------- the frog: big at first, then he hops into the header ---------- */
+.kroak-frog {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: 168px;
+  height: 168px;
+  transform-origin: 0 0;
+  transform: translate(12px, calc(56px - var(--intro-scroll, 0px))) scale(0.82);
+  transition: transform 520ms cubic-bezier(0.32, 0.72, 0, 1);
+  filter: grayscale(1) brightness(1.22);
+  pointer-events: none;
+}
+.kroak-chat[data-scrolling="true"] .kroak-frog {
+  transition: none;
+}
+.kroak-chat[data-mode="chat"] .kroak-frog {
+  transform: translate(10px, 8px) scale(0.28);
+}
+.kroak-panel:not([data-state="open"]) .kroak-frog {
+  opacity: 0;
+}
+
+.kroak-head {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 62px;
+  padding: 0 12px 0 20px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: padding 420ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.kroak-chat[data-mode="chat"] .kroak-head {
+  padding-left: 66px;
+}
+/* The talk passes under the header out of focus instead of hitting a line */
+.kroak-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -18px;
+  background: linear-gradient(rgb(8 8 8 / 0.75), transparent);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  -webkit-mask: linear-gradient(#000 62%, transparent);
+  mask: linear-gradient(#000 62%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.kroak-chat[data-mode="chat"] .kroak-head::before {
+  opacity: 1;
+}
+.kroak-name {
+  font-size: var(--t-md);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.kroak-status {
+  color: var(--text-3);
+  font-size: var(--t-xs);
+  line-height: 1.35;
+}
+.kroak-status-text {
+  display: inline-block;
+}
+.kroak-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: var(--text-2);
+  transition: transform 140ms var(--ease-out);
+}
+
+/* ---------- what is said ---------- */
+.kroak-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 82px 20px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.kroak-scroll::-webkit-scrollbar {
+  display: none;
+}
+.kroak-intro {
+  padding-top: 116px;
+}
+.kroak-hello {
+  margin-bottom: 8px;
+  font-size: clamp(1.9rem, 9.4cqw, 2.5rem);
+  font-weight: 700;
+  font-stretch: 116%;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.kroak-greeting {
+  max-width: 34ch;
+  color: var(--text-2);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* Things to ask: rows you read down, not a cloud of pills */
+.kroak-suggestions {
+  margin-top: 24px;
+  border-top: 1px solid var(--line-strong);
+}
+.kroak-suggestion {
+  display: block;
+  width: 100%;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: var(--t-md);
+  font-weight: 550;
+  text-align: left;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    padding 200ms var(--ease-out);
+}
+.kroak-notes {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.kroak-note {
+  display: flex;
+  gap: 9px;
+}
+.kroak-note-privacy {
+  display: block;
+}
+.kroak-note-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.kroak-note-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-2);
+}
+.kroak-note-head .kroak-note-icon {
+  margin-top: 0;
+}
+.kroak-note-chevron {
+  flex: none;
+  transition: rotate 200ms var(--ease-out);
+}
+.kroak-note-head[aria-expanded="true"] .kroak-note-chevron {
+  rotate: 180deg;
+}
+.kroak-note-body {
+  padding: 6px 0 0 24px;
+}
+
+.kroak-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.kroak-row {
+  transform-origin: left bottom;
+}
+.kroak-row-user {
+  display: flex;
+  justify-content: flex-end;
+  transform-origin: right bottom;
+}
+.kroak-user {
+  max-width: 85%;
+  padding: 9px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: #fff;
+  color: #000;
+  font-size: var(--t-md);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.kroak-reply {
+  display: grid;
+  gap: 0.7em;
+  font-size: var(--t-md);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.kroak-live .md-block {
+  animation: kroak-in 200ms var(--ease-out) both;
+}
+@keyframes kroak-in {
+  from {
+    opacity: 0;
+  }
+}
+/* A block cursor where the next word lands */
+.kroak-live:not([data-thinking]) .md > .md-block:last-child:is(.md-p, .md-h)::after,
+.kroak-live:not([data-thinking]) .md > .md-list:last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 3px;
+  background: #fff;
+  vertical-align: -0.14em;
+}
+.kroak-live > .kt {
+  margin-top: 12px;
+}
+.kroak-drafting {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.kroak-row[data-still] .md-block {
+  animation: none;
+}
+
+/* ---------- looking things up ---------- */
+.ks {
+  display: grid;
+  gap: 7px;
+}
+.ks-row {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  animation: kroak-in 180ms var(--ease-out) both;
+}
+.ks-row[data-state="run"] {
+  color: #fff;
+}
+.ks-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ks-note {
+  flex: none;
+  margin-left: auto;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Dots while it looks, full once it has it, hollow when it didn't work */
+.ks-mark {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+}
+.ks-row[data-state="run"] .ks-mark {
+  -webkit-mask-size: 12px 12px;
+  mask-size: 12px 12px;
+  animation: ks-look 640ms linear infinite alternate;
+}
+.ks-row[data-state="fail"] .ks-mark {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+@keyframes ks-look {
+  0% {
+    -webkit-mask-image: var(--dither-1);
+    mask-image: var(--dither-1);
+  }
+  25% {
+    -webkit-mask-image: var(--dither-3);
+    mask-image: var(--dither-3);
+  }
+  50% {
+    -webkit-mask-image: var(--dither-5);
+    mask-image: var(--dither-5);
+  }
+  75% {
+    -webkit-mask-image: var(--dither-7);
+    mask-image: var(--dither-7);
+  }
+  100% {
+    -webkit-mask-image: var(--dither-9);
+    mask-image: var(--dither-9);
+  }
+}
+.ks + .kroak-live,
+.ks + .kroak-reply,
+.ks + .kt,
+.ks-fold + .kroak-reply,
+.ks-fold + .kw,
+.ks + .kw {
+  margin-top: 12px;
+}
+
+/* ---------- thinking: a field of lights (site/Matrix), what it is doing, and its thoughts as they form ---------- */
+.kt {
+  animation: kroak-in 240ms var(--ease-out) both;
+}
+.kt-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 28px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: var(--t-md);
+  line-height: 1.3;
+}
+button.kt-now:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.kt-now > svg {
+  flex: none;
+  margin-left: -2px;
+  color: var(--text-3);
+  transition: rotate 320ms var(--pour);
+}
+.kt-now[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.matrix {
+  flex: none;
+}
+/* Light runs along the words */
+.kt-label {
+  position: relative;
+  color: rgb(255 255 255 / 0.62);
+  white-space: nowrap;
+  animation: kt-turn 320ms var(--ease-out) both;
+}
+.kt-label::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  color: color-mix(in srgb, var(--tint, #fff) 70%, #fff);
+  -webkit-mask: linear-gradient(90deg, #0000 34%, #000 46% 54%, #0000 66%) 0 0 / 300% 100% no-repeat;
+  mask: linear-gradient(90deg, #0000 34%, #000 46% 54%, #0000 66%) 0 0 / 300% 100% no-repeat;
+  animation: kt-shine 2s linear infinite;
+}
+@keyframes kt-turn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes kt-shine {
+  from {
+    -webkit-mask-position: 84% 0;
+    mask-position: 84% 0;
+  }
+  to {
+    -webkit-mask-position: 16% 0;
+    mask-position: 16% 0;
+  }
+}
+.kt-words {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.kt-facts {
+  display: flex;
+  gap: 10px;
+  min-height: 17px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kroak-tally {
+  margin-left: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* The last few lines, older ones fading out at the top; pressed open it is a list to read back in */
+.kt-thought {
+  max-height: 92px;
+  margin-top: 6px;
+  padding-top: 12px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#0000, #000 44px);
+  mask-image: linear-gradient(#0000, #000 44px);
+  transition: max-height 420ms var(--pour);
+}
+.kt[data-open] .kt-thought {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(#0000, #000 14px);
+  mask-image: linear-gradient(#0000, #000 14px);
+}
+.kt-steps {
+  display: grid;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.kt-steps > li {
+  position: relative;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.kt-steps > li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: currentColor;
+}
+.kt-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 19px;
+  bottom: -11px;
+  left: 2.5px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.kt-steps > li:last-child {
+  color: var(--text-2);
+}
+.kt-steps b {
+  display: block;
+  color: #fff;
+  font-weight: 560;
+}
+.kroak-thought-body .kt-steps > li {
+  color: inherit;
+}
+.ks-head,
+.kroak-thought-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.ks-head svg:last-child,
+.kroak-thought-chevron {
+  transition: rotate 200ms var(--ease-out);
+}
+.ks-head[aria-expanded="true"] svg:last-child,
+.kroak-thought-head[aria-expanded="true"] .kroak-thought-chevron {
+  rotate: 180deg;
+}
+.ks-fold .ks {
+  margin: 9px 0 0 5px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line-strong);
+}
+.kroak-thought {
+  margin-bottom: 10px;
+}
+.kroak-thought-body {
+  margin-top: 10px;
+  color: var(--text-3);
+}
+
+/* ---------- cards ---------- */
+.kw {
+  display: grid;
+  gap: 10px;
+}
+.kroak-reply + .kw,
+.kroak-live + .kw {
+  margin-top: 14px;
+}
+.kc {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+  transition: opacity 200ms;
+}
+@starting-style {
+  .kc {
+    opacity: 0;
+  }
+}
+.kc[data-state="skipped"],
+.kc[data-state="undone"] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.kc-title {
+  font-size: var(--t-md);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.kc[data-state="skipped"] .kc-title,
+.kc[data-state="undone"] .kc-title {
+  color: var(--text-2);
+}
+.kc-sub {
+  margin-top: 2px;
+  color: var(--text-2);
+}
+.kc-rows {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.kc-rows dt {
+  color: var(--text-3);
+  font-size: var(--t-xs);
+}
+.kc-rows dd {
+  display: grid;
+  gap: 2px;
+  margin: 1px 0 0;
+  max-height: 11em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.kc-rows del {
+  color: var(--text-3);
+}
+.kc-rows ins {
+  font-weight: 550;
+  text-decoration: none;
+}
+/* A page Kroak built, to look through before it is applied */
+.kc-look {
+  /* The page inside is wider than the card; it must not push the card open */
+  contain: inline-size;
+  height: 340px;
+  margin-top: 14px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  scrollbar-width: none;
+}
+.kc-look:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.kc[data-state="done"] .kc-look {
+  height: 180px;
+}
+.kc-look .pg {
+  padding-bottom: 32px;
+}
+.kc-look .pg-head {
+  padding-top: 40px;
+}
+.kc-look .pg-edge {
+  --cell: calc(4px / var(--pe-z));
+}
+.kc-caution {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 3px solid var(--error);
+}
+.kc-error {
+  margin-top: 12px;
+  color: var(--error);
+}
+.kc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.kc-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: var(--t-sm);
+}
+.kc-btn.act {
+  padding-inline: 4px;
+}
+.kc-btn.act:not(:has(.act-size)) {
+  padding-inline: 14px;
+}
+.kc-quiet {
+  background: none;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.kc-stamp {
+  margin-right: auto;
+  font-weight: 650;
+}
+.kc[data-state="done"] .kc-stamp {
+  padding: 2px 9px;
+  border-radius: 5px;
+  background: #fff;
+  color: #000;
+}
+
+.kw-projects {
+  border-top: 1px solid var(--line-strong);
+}
+.kw-project {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.kw-pic {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+}
+/* No picture: a patch of dots */
+.kw-pic:not(:has(img)) {
+  -webkit-mask: var(--dither-4) 0 0 / 16px 16px;
+  mask: var(--dither-4) 0 0 / 16px 16px;
+}
+.kw-projects li:nth-child(2) .kw-pic:not(:has(img)) {
+  -webkit-mask-image: var(--dither-6);
+  mask-image: var(--dither-6);
+}
+.kw-projects li:nth-child(3) .kw-pic:not(:has(img)) {
+  -webkit-mask-image: var(--dither-2);
+  mask-image: var(--dither-2);
+}
+.kw-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+  transition: filter 200ms;
+}
+.kw-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+}
+.kw-text b {
+  font-size: var(--t-md);
+  font-weight: 650;
+}
+.kw-text span {
+  color: var(--text-2);
+}
+.kw-mail {
+  margin-top: 12px;
+  max-height: 14em;
+  overflow: auto;
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+.kw-section {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px 0 11px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px #fff;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  transition: transform 140ms var(--ease-out);
+}
+
+/* ---------- an answer that didn't arrive ---------- */
+.kroak-error {
+  display: flex;
+  gap: 11px;
+  padding-left: 14px;
+  border-left: 3px solid var(--line-strong);
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+.kroak-error[data-tone="red"] {
+  border-color: var(--error);
+}
+.kroak-error-icon {
+  flex: none;
+  padding-top: 2px;
+  color: #fff;
+}
+.kroak-error-title {
+  display: block;
+  color: #fff;
+  font-size: var(--t-md);
+  font-weight: 650;
+}
+.kroak-error-text {
+  display: block;
+}
+.kroak-error-copy.kroak-error-copy {
+  margin-left: 8px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: #fff;
+}
+.kroak-error-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  transition: transform 140ms var(--ease-out);
+}
+
+/* ---------- tools of a reply: there when you point at it, always on touch screens ---------- */
+.kroak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 0 0 -8px;
+  transition: opacity 160ms;
+}
+.kroak-act {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--text-3);
+  transition: transform 140ms var(--ease-out);
+}
+.kroak-act[data-on="true"] {
+  color: #fff;
+}
+.kroak-act:disabled:not([data-on="true"]) {
+  opacity: 0.35;
+}
+.kroak-swap {
+  display: grid;
+}
+.kroak-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kroak-followup {
+  width: auto;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  animation: kroak-in 200ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* ---------- three dots: the key of a menu ---------- */
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  transition: transform 360ms var(--kropla);
+}
+.dots > i {
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: currentColor;
+}
+/* Open: they stand up in the direction the menu goes */
+[aria-expanded="true"] > .dots {
+  transform: rotate(90deg);
+}
+.kroak-icon[aria-expanded="true"],
+.kroak-act[aria-expanded="true"] {
+  background: #fff;
+  color: #000;
+}
+.dm {
+  --text-3: #a2a2a2;
+  position: fixed;
+  z-index: 95;
+  isolation: isolate;
+  display: grid;
+  width: 216px;
+  padding: 6px;
+  border-radius: 20px;
+  color: #fff;
+  outline: none;
+}
+.dm-head {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.dm-head small {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+/* Rounded in step with the menu: its corner less the space around the rows */
+.dm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  text-align: left;
+  outline: none;
+}
+.dm-row > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.dm-row > span {
+  animation: kv-word 160ms var(--ease-out);
+}
+.dm > .dm-row:disabled {
+  opacity: calc(0.4 * var(--seen));
+}
+.dm-row:focus-visible {
+  background: rgb(255 255 255 / 0.12);
+}
+.dm-row[data-armed] {
+  background: #fff !important;
+  color: #000;
+}
+.dm-row[data-armed] > svg {
+  color: #000;
+}
+/* A bar in pixels: 20 of them, filled from the left */
+.pixels {
+  display: block;
+  width: 100%;
+  height: 6px;
+  background: rgb(255 255 255 / 0.18);
+  /* The last gap may round into a sliver of a 21st pixel */
+  clip-path: inset(0 1px 0 0);
+  -webkit-mask: linear-gradient(90deg, #000 72%, transparent 0) 0 0 / 5% 100% round;
+  mask: linear-gradient(90deg, #000 72%, transparent 0) 0 0 / 5% 100% round;
+}
+.pixels > i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: 0 50%;
+  transition: transform 320ms var(--glide);
+}
+
+/* ---------- a model, beside the list ---------- */
+.mc {
+  --text-3: #a2a2a2;
+  display: grid;
+  gap: 16px;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.mc-top {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 12px;
+  animation: kv-word 180ms var(--ease-out);
+}
+.mc-logo {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.1);
+}
+.mc-name {
+  align-self: end;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.mc-maker {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.mc-blurb {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.mc-price {
+  display: grid;
+  gap: 8px;
+}
+.mc-price p {
+  display: flex;
+  justify-content: space-between;
+}
+.mc-price p > span,
+.mc-price small,
+.mc-used {
+  color: var(--text-3);
+}
+.mc-price b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mc-price small,
+.mc-used {
+  font-size: 12px;
+}
+.mc-can {
+  display: grid;
+  gap: 8px;
+}
+.mc-can li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mc-can li[data-no] {
+  color: var(--text-3);
+}
+/* No room for the card (a phone): the list carries the short version */
+.model-line {
+  display: none;
+}
+[data-narrow] .model-line {
+  display: block;
+  margin-top: 2px;
+  color: #a2a2a2;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* ---------- writing to it ---------- */
+.kroak-dock {
+  position: relative;
+  z-index: 2;
+  padding: 0 12px 12px;
+}
+.kroak-stop {
+  position: absolute;
+  z-index: 3;
+  top: -42px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px 0 11px;
+  border-radius: 99px;
+  background: #fff;
+  color: #000;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  translate: -50% 0;
+}
+.kroak-fineprint {
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: center;
+}
+.kroak-field {
+  position: relative;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  transition: box-shadow 160ms;
+}
+.kroak-field:focus-within,
+.kroak-field[data-voice="true"] {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+/* One grid at rest and while writing, so nothing jumps between layouts:
+     [ text ............ ][ button ]
+     [ model chip (unfolds)        ]
+   The toolbar wrapper steps aside (display: contents) so its two groups sit in the grid. */
+.kroak-field .kroak-composer {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  column-gap: 8px;
+  padding: 11px 10px 10px 16px !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    padding 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+.kroak-field .kroak-composer > .min-h-7 {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+}
+.kroak-field .kroak-composer > .border-t {
+  display: contents !important;
+}
+.kroak-field .kroak-composer > .border-t > div:last-child {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+}
+.kroak-field .kroak-composer > .border-t > div:first-child {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+  overflow: hidden;
+  transition: opacity 180ms var(--ease-out) !important;
+}
+.kroak-field .kroak-composer > .border-t > div:first-child > * {
+  margin-top: 8px;
+}
+.kroak-field .kroak-composer textarea {
+  caret-color: #fff;
+  font-size: 15px !important;
+  outline: none; /* the whole field shows the focus */
+}
+/* 16px keeps a phone from zooming in on the field */
+@media (pointer: coarse) {
+  .kroak-field .kroak-composer textarea {
+    font-size: 16px !important;
+  }
+}
+/* While you speak: the same field, one line taller. The text box keeps its place under the words (no display: none),
+   so what was said is measured right afterwards. */
+.kroak-field .kroak-composer .min-h-7 {
+  min-height: 28px;
+  transition: min-height 320ms var(--glide);
+}
+.kroak-field[data-voice="true"] .kroak-composer .min-h-7 {
+  min-height: 52px;
+  opacity: 0;
+  pointer-events: none;
+}
+.kroak-field[data-voice="true"] .kroak-composer > .border-t > div:last-child {
+  align-self: center;
+}
+.kroak-field[data-voice="true"] .kroak-composer div[aria-hidden="true"].h-9 {
+  display: none !important;
+}
+/* The pixels already show it is listening: no rings in the key */
+.kroak-field .kroak-composer button[aria-label="Stop recording"] > span[aria-hidden] {
+  display: none;
+}
+.kroak-field-voice {
+  position: absolute;
+  z-index: 1;
+  inset: 0 60px 0 17px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  pointer-events: none;
+}
+.kv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.kv-line {
+  overflow: hidden;
+  color: #fff;
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.kv-line[data-past="true"] {
+  -webkit-mask: linear-gradient(90deg, transparent, #000 40px);
+  mask: linear-gradient(90deg, transparent, #000 40px);
+}
+.kv-line > span {
+  display: inline-block;
+  transition: transform 280ms var(--ease-out);
+}
+.kv-hint {
+  color: var(--text-3);
+}
+.kv-words > span {
+  animation: kv-word 200ms var(--ease-out) both;
+}
+@keyframes kv-word {
+  from {
+    opacity: 0;
+  }
+}
+.kv-under {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kv-meter {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+}
+.kv-time {
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* At rest: one line; the model row is folded away */
+.kroak-field[data-compact="true"] .kroak-composer {
+  grid-template-rows: auto 0fr;
+  padding: 6px 6px 6px 16px !important;
+}
+.kroak-field[data-compact="true"] .kroak-composer > .border-t > div:first-child {
+  opacity: 0;
+  pointer-events: none;
+}
+.kroak-field .kroak-composer button:is([aria-label="Send message"], [aria-label="Sending"], [aria-label="Sent"], [aria-label="Stop recording"]) {
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #000 !important;
+  box-shadow: none !important;
+}
+.kroak-field .kroak-composer button:is([aria-label="Start dictation"], [aria-label="Processing voice"]) {
+  border-radius: 11px !important;
+  background: var(--surface-3) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.kroak-field .kroak-composer button[aria-label^="Model:"] {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: var(--surface-2) !important;
+}
+
+@media (hover: hover) {
+  .dm-row:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.12);
+  }
+  .kroak-icon[aria-expanded="true"]:hover,
+  .kroak-act[aria-expanded="true"]:hover:not(:disabled) {
+    background: #fff;
+    color: #000;
+  }
+  .kroak-row .kroak-actions {
+    opacity: 0;
+  }
+  .kroak-row:hover .kroak-actions,
+  .kroak-actions:has([aria-expanded="true"]),
+  .kroak-actions:focus-within {
+    opacity: 1;
+  }
+  .kroak-launcher:hover .kroak-glyph {
+    transform: translateY(-2px) rotate(-10deg);
+  }
+  .kroak-icon:hover,
+  .kroak-act:hover:not(:disabled) {
+    background: var(--surface-3);
+    color: #fff;
+  }
+  .kroak-suggestion:hover {
+    background: #fff;
+    color: #000;
+    padding-left: 12px;
+  }
+  .kroak-followup:hover {
+    padding-left: 13px;
+  }
+  .ks-head:hover,
+  .kroak-thought-head:hover,
+  .kroak-note-head:hover {
+    color: #fff;
+  }
+  .kw-project:is(a):hover {
+    background: #fff;
+    color: #000;
+  }
+  .kw-project:is(a):hover .kw-text span {
+    color: #444;
+  }
+  .kw-project:is(a):hover .kw-pic:not(:has(img)) {
+    background: #000;
+  }
+  .kw-project:is(a):hover img {
+    filter: none;
+  }
+  .kw-section:hover {
+    background: #fff;
+    color: #000;
+  }
+  .kc-quiet:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1px #fff;
+  }
+}
+
+@media (max-width: 520px) {
+  .kroak-panel {
+    inset: 0;
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    background: #000;
+  }
+  /* It covers the whole phone: nothing to see through it, so no glass to draw */
+  .kroak-panel > .kp {
+    display: none;
+  }
+  .kroak-dock {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kroak-panel,
+  .kroak-launcher,
+  .kroak-glyph,
+  .kroak-inner,
+  .kroak-frog,
+  .kroak-head,
+  .kroak-ground,
+  .kroak-suggestion {
+    transition-duration: 0ms !important;
+  }
+  .dots,
+  .pixels > i,
+  .kv-line > span,
+  .kroak-field .kroak-composer .min-h-7 {
+    transition-duration: 0ms;
+  }
+  .kt-label::after {
+    display: none;
+  }
+  .ks-row[data-state="run"] .ks-mark {
+    -webkit-mask-image: var(--dither-5);
+    mask-image: var(--dither-5);
+    animation: none;
+  }
+}

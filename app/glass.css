@@ -1,0 +1,18 @@
+/*
+ * macOS 26 brings a glass of its own, and a page may be made of it (system.rs opens that door). Every pane, slider,
+ * switch and menu here stands on a .kp, so that one layer becomes the system's material and the drawn one steps aside.
+ * Engines without it, on macOS 15 and on Windows, never read this.
+ */
+@supports (-apple-visual-effect: -apple-system-glass-material) {
+  .kp {
+    -apple-visual-effect: -apple-system-glass-material;
+    border-radius: inherit;
+  }
+  .kp > :is(.kp-fog, .kp-lens, .kp-rim) {
+    display: none;
+  }
+  /* What one drags or picks up is clear, as the knobs of the system are. */
+  .kp-drop > .kp {
+    -apple-visual-effect: -apple-system-glass-material-clear;
+  }
+}

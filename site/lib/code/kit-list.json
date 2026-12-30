@@ -1,0 +1,243 @@
+{
+ "core": {
+  "names": [
+   "sucrase"
+  ],
+  "needs": []
+ },
+ "small": {
+  "names": [
+   "clsx",
+   "classnames",
+   "tailwind-merge",
+   "class-variance-authority",
+   "nanoid",
+   "immer",
+   "uuid"
+  ],
+  "needs": []
+ },
+ "react": {
+  "names": [
+   "react",
+   "react/jsx-runtime",
+   "react/jsx-dev-runtime",
+   "react-dom",
+   "react-dom/client",
+   "scheduler"
+  ],
+  "needs": []
+ },
+ "preact": {
+  "names": [
+   "preact",
+   "preact/hooks",
+   "preact/jsx-runtime",
+   "preact/compat",
+   "@preact/signals"
+  ],
+  "needs": []
+ },
+ "vue": {
+  "names": [
+   "vue",
+   "@vue/compiler-sfc",
+   "vue-router",
+   "pinia"
+  ],
+  "needs": []
+ },
+ "svelte": {
+  "names": [
+   "svelte",
+   "svelte/compiler",
+   "svelte/internal/client",
+   "svelte/internal/disclose-version",
+   "svelte/internal/init-operations",
+   "svelte/internal/flags/legacy",
+   "svelte/internal/flags/async",
+   "svelte/store",
+   "svelte/transition",
+   "svelte/motion",
+   "svelte/animate",
+   "svelte/easing",
+   "svelte/reactivity",
+   "svelte/events",
+   "svelte/legacy"
+  ],
+  "needs": []
+ },
+ "router": {
+  "names": [
+   "react-router",
+   "react-router-dom"
+  ],
+  "needs": [
+   "react"
+  ]
+ },
+ "state": {
+  "names": [
+   "zustand",
+   "zustand/middleware",
+   "jotai",
+   "swr",
+   "@tanstack/react-query",
+   "react-hook-form",
+   "@hookform/resolvers/zod",
+   "sonner",
+   "next-themes"
+  ],
+  "needs": [
+   "react"
+  ]
+ },
+ "radix": {
+  "names": [
+   "radix-ui",
+   "@radix-ui/react-accessible-icon",
+   "@radix-ui/react-accordion",
+   "@radix-ui/react-alert-dialog",
+   "@radix-ui/react-arrow",
+   "@radix-ui/react-aspect-ratio",
+   "@radix-ui/react-avatar",
+   "@radix-ui/react-checkbox",
+   "@radix-ui/react-collapsible",
+   "@radix-ui/react-collection",
+   "@radix-ui/react-compose-refs",
+   "@radix-ui/react-context",
+   "@radix-ui/react-context-menu",
+   "@radix-ui/react-dialog",
+   "@radix-ui/react-direction",
+   "@radix-ui/react-dismissable-layer",
+   "@radix-ui/react-dropdown-menu",
+   "@radix-ui/react-focus-guards",
+   "@radix-ui/react-focus-scope",
+   "@radix-ui/react-form",
+   "@radix-ui/react-hover-card",
+   "@radix-ui/react-id",
+   "@radix-ui/react-label",
+   "@radix-ui/react-menu",
+   "@radix-ui/react-menubar",
+   "@radix-ui/react-navigation-menu",
+   "@radix-ui/react-one-time-password-field",
+   "@radix-ui/react-password-toggle-field",
+   "@radix-ui/react-popover",
+   "@radix-ui/react-popper",
+   "@radix-ui/react-portal",
+   "@radix-ui/react-presence",
+   "@radix-ui/react-primitive",
+   "@radix-ui/react-progress",
+   "@radix-ui/react-radio-group",
+   "@radix-ui/react-roving-focus",
+   "@radix-ui/react-scroll-area",
+   "@radix-ui/react-select",
+   "@radix-ui/react-separator",
+   "@radix-ui/react-slider",
+   "@radix-ui/react-slot",
+   "@radix-ui/react-switch",
+   "@radix-ui/react-tabs",
+   "@radix-ui/react-toast",
+   "@radix-ui/react-toggle",
+   "@radix-ui/react-toggle-group",
+   "@radix-ui/react-toolbar",
+   "@radix-ui/react-tooltip",
+   "@radix-ui/react-use-callback-ref",
+   "@radix-ui/react-use-controllable-state",
+   "@radix-ui/react-use-effect-event",
+   "@radix-ui/react-use-escape-keydown",
+   "@radix-ui/react-use-is-hydrated",
+   "@radix-ui/react-use-layout-effect",
+   "@radix-ui/react-use-size",
+   "@radix-ui/react-visually-hidden"
+  ],
+  "needs": [
+   "react"
+  ]
+ },
+ "icons": {
+  "names": [
+   "lucide-react"
+  ],
+  "needs": [
+   "react"
+  ]
+ },
+ "motion": {
+  "names": [
+   "framer-motion",
+   "motion",
+   "motion/react"
+  ],
+  "needs": [
+   "react"
+  ]
+ },
+ "charts": {
+  "names": [
+   "recharts"
+  ],
+  "needs": [
+   "react"
+  ]
+ },
+ "hono": {
+  "names": [
+   "hono",
+   "hono/html",
+   "hono/cors",
+   "hono/logger",
+   "hono/cookie",
+   "hono/jsx",
+   "hono/jsx/jsx-runtime",
+   "hono/http-exception",
+   "hono/pretty-json",
+   "hono/secure-headers"
+  ],
+  "needs": []
+ },
+ "zod": {
+  "names": [
+   "zod"
+  ],
+  "needs": []
+ },
+ "dates": {
+  "names": [
+   "date-fns",
+   "dayjs"
+  ],
+  "needs": []
+ },
+ "three": {
+  "names": [
+   "three",
+   "three/addons/controls/OrbitControls.js"
+  ],
+  "needs": []
+ },
+ "fiber": {
+  "names": [
+   "@react-three/fiber"
+  ],
+  "needs": [
+   "react",
+   "three"
+  ]
+ },
+ "styled": {
+  "names": [
+   "styled-components"
+  ],
+  "needs": [
+   "react"
+  ]
+ },
+ "gsap": {
+  "names": [
+   "gsap",
+   "gsap/ScrollTrigger"
+  ],
+  "needs": []
+ }
+}

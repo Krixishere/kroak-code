@@ -1,0 +1,85 @@
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+// What the Rust side does for the page. Keys and tokens only ever go in: there is no call that gives one back.
+
+export type ChatGptUser = { name: string; email: string; /** The plan may be used, not only the name. */ plan: boolean };
+export type System = { os: "macos" | "windows" | "linux"; version: string; };
+export type Update = { version: string; notes: string };
+
+export const native = {
+  system: () => invoke<System>("system"),
+  /** Keeps a key. From then on `stand` in a header of a request to `host` becomes the key itself. */
+  keep: (name: string, stand: string, host: string, value: string) => invoke<void>("secret_keep", { name, stand, host, value }),
+  drop: (name: string) => invoke<void>("secret_drop", { name }),
+
+  chatgpt: () => invoke<ChatGptUser | null>("chatgpt"),
+  signIn: (another: boolean, consent: boolean) => invoke<ChatGptUser>("chatgpt_sign_in", { another, consent }),
+  stopSignIn: () => invoke<void>("chatgpt_stop"),
+  /** False: this computer forgot it, but ChatGPT didn't confirm it. */
+  signOut: () => invoke<boolean>("chatgpt_sign_out"),
+
+  open: (url: string) => invoke<void>("open_link", { url }),
+  /** Asks where to, and says whether it was saved. */
+  save: (name: string, bytes: Uint8Array) => invoke<boolean>("save_file", bytes, { headers: { name: encodeURIComponent(name) } }),
+  /** Straight into the Pictures folder. Gives the name it got. */
+  savePicture: (name: string, bytes: Uint8Array) => invoke<string>("save_picture", bytes, { headers: { name: encodeURIComponent(name) } }),
+
+  /** Looks for a newer version and fetches it. Null: this is the newest. */
+  update: () => invoke<Update | null>("update_get"),
+  /** Puts the fetched version in and starts it. */
+  restart: () => invoke<void>("update_use"),
+  onProgress: (f: (share: number) => void) => listen<number>("update", (e) => f(e.payload)),
+};
+
+type Head = { status: number; headers: [string, string][] };
+type Piece = { head: Head } | { end: true } | { error: string } | ArrayBuffer;
+let count = 0;
+
+/** One request, made by the Rust side and read as it comes in. */
+export function send(url: string, init: { method: string; headers: [string, string][]; body?: string; body64?: string; signal?: AbortSignal | null }): Promise<Response> {
+  const { signal, ...rest } = init;
+  return new Promise((resolve, reject) => {
+    const id = ++count;
+    let to: ReadableStreamDefaultController<Uint8Array> | undefined;
+    let over = false;
+    const stop = () => void invoke("http_stop", { id }).catch(() => {});
+    const leave = () => {
+      if (over) return;
+      stop();
+      fail(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    };
+    const finish = () => {
+      over = true;
+      signal?.removeEventListener("abort", leave);
+    };
+    const fail = (e: unknown) => {
+      if (over) return;
+      finish();
+      if (to) to.error(e);
+      else reject(e);
+    };
+    const on = new Channel<Piece>((piece) => {
+      if (over) return;
+      if (piece instanceof ArrayBuffer) to?.enqueue(new Uint8Array(piece));
+      else if ("head" in piece) {
+        const { status, headers } = piece.head;
+        const body = new ReadableStream<Uint8Array>({
+          start: (c) => void (to = c),
+          cancel: () => {
+            if (over) return;
+            finish();
+            stop();
+          },
+        });
+        resolve(new Response([204, 205, 304].includes(status) ? null : body, { status, headers }));
+      } else if ("end" in piece) {
+        finish();
+        to?.close();
+      } else fail(new TypeError(piece.error));
+    });
+    if (signal?.aborted) return fail(signal.reason);
+    signal?.addEventListener("abort", leave);
+    invoke("http", { id, url, ...rest, on }).catch((e) => fail(new TypeError(String(e))));
+  });
+}

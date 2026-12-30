@@ -1,0 +1,76 @@
+import "@/app/globals.css";
+import "@/app/dither.css";
+import "@/app/mono.css";
+import "@/app/kropla.css";
+import "@/app/feedback.css";
+import "@/app/kroak.css";
+import "@/app/settings.css";
+import "@/app/admin/admin.css";
+import "@/app/admin/(dashboard)/shell.css";
+import "@/app/admin/(dashboard)/pages.css";
+import "@/app/admin/(dashboard)/glass.css";
+import "@/app/admin/(dashboard)/code/code.css";
+import "@/app/admin/(dashboard)/code/project.css";
+import "@fontsource-variable/mona-sans/wdth.css";
+import "@fontsource-variable/geist-mono/wght.css";
+import "./app.css";
+import "./glass.css";
+
+import { StrictMode, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import SiteEffects from "@/components/site/SiteEffects";
+import Yield from "@/components/kropla/Yield";
+import GlobalToast from "@/components/ui/GlobalToast";
+import TooltipLayer from "@/components/ui/TooltipLayer";
+import Studio from "@/components/code/Studio";
+import { UpdateNote } from "@/components/code/Updates";
+import { PlanWelcome } from "@/components/code/Accounts";
+import { accounts, wakeChatGpt } from "@/lib/accounts";
+import { studioProps } from "@/lib/code/studio-props";
+import { native } from "@/lib/native";
+import { patchFetch } from "@/lib/net";
+import { patchLinks } from "@/lib/links";
+import { putSaved } from "@/lib/settings";
+
+type Props = Awaited<ReturnType<typeof studioProps>>;
+
+function App({ first }: { first: Props }) {
+  const [props, setProps] = useState(first);
+  const { now } = accounts.use();
+  useEffect(() => {
+    let on = true;
+    void studioProps().then((p) => on && setProps(p));
+    return () => void (on = false);
+  }, [now]);
+  return (
+    <>
+      <div className="ap-bar" data-tauri-drag-region />
+      <div className="min-h-screen bg-bg">
+        <SiteEffects />
+        <div className="sh-page">
+          <main className="sh-main">
+            <Studio {...props} />
+          </main>
+        </div>
+      </div>
+      <PlanWelcome />
+      <UpdateNote />
+      <GlobalToast />
+      <TooltipLayer />
+      <Yield />
+    </>
+  );
+}
+
+putSaved();
+patchFetch();
+patchLinks();
+void native.system().then((s) => (document.documentElement.dataset.os = s.os));
+void wakeChatGpt();
+void studioProps().then((first) =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App first={first} />
+    </StrictMode>,
+  ),
+);

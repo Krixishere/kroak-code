@@ -1,0 +1,123 @@
+# Builds the app for Windows and macOS, starts each one and takes its picture. Once the version in package.json is new and
+# the signing key is there, it also publishes a release, and every installed app updates itself from it.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/release.yml, "scripts/smoke.*", scripts/latest.mjs]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: windows-2025, name: windows, args: "--bundles nsis" }
+          - { on: macos-26, name: macos, args: "--bundles app,dmg --target universal-apple-darwin" }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ matrix.name }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: ${{ matrix.name }}-
+      - if: matrix.name == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      # Without the key it still builds, only nothing that an installed app would accept as an update.
+      - shell: bash
+        run: |
+          rm -rf src-tauri/target/release/bundle src-tauri/target/universal-apple-darwin/release/bundle
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx tauri build ${{ matrix.args }}
+          else
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY isn't set: no release will come of this."
+            npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          fi
+      - name: Gather
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          mkdir out
+          if [ ${{ matrix.name }} = windows ]; then
+            b=src-tauri/target/release/bundle/nsis
+            cp "$b/"*-setup.exe "out/Kroak-Code-$v-windows.exe"
+            [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || cp "$b/"*-setup.exe.sig "out/Kroak-Code-$v-windows.exe.sig"
+          else
+            b=src-tauri/target/universal-apple-darwin/release/bundle
+            cp "$b/dmg/"*.dmg "out/Kroak-Code-$v-macos.dmg"
+            if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+              cp "$b/macos/"*.app.tar.gz "out/Kroak-Code-$v-macos.app.tar.gz"
+              cp "$b/macos/"*.app.tar.gz.sig "out/Kroak-Code-$v-macos.app.tar.gz.sig"
+            fi
+          fi
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out
+          retention-days: 14
+      - name: Start it on macOS
+        if: matrix.name == 'macos'
+        timeout-minutes: 5
+        run: bash scripts/smoke.sh out/*.dmg
+      - name: Start it on Windows
+        if: matrix.name == 'windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/smoke.ps1 (Get-Item out/*.exe).FullName
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.name }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGNED: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: new
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          if [ "$SIGNED" != true ]; then echo "The signing key isn't set, so nothing is published."
+          elif gh release view "v$v" > /dev/null 2>&1; then echo "Version $v is out already."
+          else echo "go=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.new.outputs.go == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "{windows,macos}"
+          path: out
+          merge-multiple: true
+      - if: steps.new.outputs.go == 'true'
+        run: |
+          node scripts/latest.mjs out "$GITHUB_REPOSITORY"
+          rm out/*.sig
+          gh release create "v${{ steps.new.outputs.v }}" out/* --target "$GITHUB_SHA" --title "Kroak Code ${{ steps.new.outputs.v }}" --generate-notes

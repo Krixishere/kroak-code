@@ -1,0 +1,108 @@
+/* What a visitor set for themselves (lib/settings, written on <html>), for the whole site. The same things a system can
+   ask for stand beside them as media queries in the other sheets. */
+
+/* ---------- glass: --melt 1 runs like water, --frost 1 is frozen, both 0 as drawn ---------- */
+html[data-feel="ice"] {
+  --kropla: var(--glide);
+}
+/* Frozen, the light in the rim doesn't fall apart any more */
+html[data-feel="ice"] .kp > .kp-dots {
+  display: none;
+}
+html[data-glass="off"],
+html[data-contrast] {
+  --pane: #101010;
+  --pane-thick: #0c0c0c;
+}
+html:is([data-glass="off"], [data-contrast]) .kp > :is(.kp-lens, .kp-fog) {
+  background: #101010;
+  backdrop-filter: none;
+}
+html:is([data-glass="off"], [data-contrast]) [data-over="white"] > .kp > :is(.kp-lens, .kp-fog) {
+  background: #f2f2f2;
+}
+html:is([data-glass="off"], [data-contrast]) .kp > .kp-dots {
+  display: none;
+}
+html:is([data-glass="off"], [data-contrast]) .frost {
+  backdrop-filter: none;
+}
+html:is([data-glass="off"], [data-contrast]) .kp-drop {
+  display: none;
+}
+
+/* ---------- contrast ---------- */
+html[data-contrast] {
+  --ink: 1;
+  --text-2: #fff;
+  --text-3: #e4e4e4;
+  --pane: #000;
+  --pane-thick: #000;
+}
+html[data-contrast] .kp > :is(.kp-lens, .kp-fog) {
+  background: #000;
+}
+html[data-contrast] [data-over="white"] > .kp > :is(.kp-lens, .kp-fog) {
+  background: #fff;
+}
+html[data-contrast] .kp > .kp-rim {
+  background: #fff;
+}
+html[data-contrast] [data-over="white"] > .kp > .kp-rim {
+  opacity: 1;
+}
+html[data-contrast] .hm-field {
+  opacity: 0.1;
+}
+html[data-contrast] :focus-visible {
+  /* White beside black: one of them shows on any sheet */
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #000;
+}
+
+/* ---------- motion ---------- */
+html[data-calm] *,
+html[data-calm] *::before,
+html[data-calm] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+html[data-calm]::view-transition-group(*),
+html[data-calm]::view-transition-old(*),
+html[data-calm]::view-transition-new(*) {
+  animation: none !important;
+}
+html[data-calm] .kp-drop {
+  display: none;
+}
+
+/* ---------- text ---------- */
+/* The big name stays as it is: it already fills the page */
+:is(.hm-intro, .hm-part, .hm-foot, .lp, .nf > div, .kroak-scroll, .hm-menu-body) {
+  html[data-text="1"] & {
+    zoom: 1.1;
+  }
+  html[data-text="2"] & {
+    zoom: 1.2;
+  }
+}
+html[data-loose] :is(p, li, dd, dt, small, button, a, label) {
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+}
+html[data-loose] :is(p, dd):not(.kbd-num, .hm-headline, .wg *) {
+  line-height: 1.75;
+}
+html[data-loose] .hm-headline {
+  line-height: 1.35;
+}
+html[data-links] :is(.hm, .lp, .nf, .kroak-scroll) a[href]:not(.btn, .hm-mail) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}

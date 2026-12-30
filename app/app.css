@@ -1,0 +1,213 @@
+/* What the app adds to the look of the site. */
+:root {
+  --font-mona: "Mona Sans Variable";
+  --font-geist-mono: "Geist Mono Variable";
+}
+
+/* The window's own bar lies over the page on a Mac: this strip moves the window, and what is at the top makes room. */
+.ap-bar {
+  display: none;
+}
+html[data-os="macos"] {
+  .ap-bar {
+    display: block;
+    position: fixed;
+    z-index: 40;
+    inset: 0 0 auto;
+    height: 14px;
+  }
+  .cd-left > header {
+    padding-top: 40px;
+  }
+  .cd-open {
+    top: 44px;
+  }
+  .cd-top {
+    padding-left: 84px;
+  }
+}
+
+/* An app isn't a text to read: only what somebody wrote can be selected. */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+:is(input, textarea, [contenteditable], pre, code, .cd-you, .cd-it, .cd-error) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ap-gpt {
+  background: #000;
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.28);
+}
+.ap-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ap-key {
+  > .cd-btns,
+  > form {
+    padding-bottom: 18px;
+  }
+  > form {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    > label {
+      width: 100%;
+    }
+  }
+  b {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: inherit;
+  }
+}
+/* A line of its own under the tools, however narrow the box is */
+.cd-box-row:has(.ap-plan) {
+  flex-wrap: wrap;
+}
+.ap-plan {
+  order: 1;
+  flex: 1 0 100%;
+  padding: 0 10px 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ap-welcome {
+  width: min(440px, calc(100vw - 24px));
+  height: auto;
+}
+.ap-welcome > div {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 36px 28px 28px;
+  text-align: center;
+  h2 {
+    font-size: 22px;
+    font-weight: 680;
+    letter-spacing: -0.015em;
+  }
+  p {
+    max-width: 40ch;
+    color: var(--text-2);
+  }
+}
+.ap-news {
+  position: fixed;
+  z-index: 60;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  transition: translate 0.4s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.2s;
+  @starting-style {
+    translate: 0 16px;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-news {
+    transition: opacity 0.2s;
+  }
+}
+
+.ap-toast {
+  /* A popover, so that it stands over an open window too */
+  position: fixed;
+  inset: auto 0 22px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--text);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 20px;
+  scale: 0.96;
+  transition: opacity 0.16s, translate 0.2s ease-out, scale 0.2s ease-out;
+  &[data-on="true"] {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition: opacity 0.18s, translate 0.45s cubic-bezier(0.2, 1, 0.3, 1), scale 0.45s cubic-bezier(0.2, 1, 0.3, 1);
+    > div {
+      pointer-events: auto;
+    }
+  }
+  > div {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(560px, calc(100vw - 32px));
+    padding: 10px 18px 10px 10px;
+    border-radius: 24px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  svg {
+    flex: none;
+    width: 26px;
+    padding: 4px;
+    border-radius: 50%;
+    background: #fff;
+    color: #000;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    &[data-type="error"] {
+      background: #ff5c61;
+      color: #fff;
+    }
+  }
+  path {
+    stroke-dasharray: 1;
+    animation: ap-draw 0.32s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  button {
+    margin-left: 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@keyframes ap-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-toast,
+  .ap-toast[data-on="true"] {
+    translate: none;
+    scale: none;
+    transition: opacity 0.2s;
+  }
+  .ap-toast path {
+    animation: none;
+  }
+}
