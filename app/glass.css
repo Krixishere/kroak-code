@@ -7,6 +7,8 @@
   .kp {
     -apple-visual-effect: -apple-system-glass-material;
     border-radius: inherit;
+    /* The site fades the layers inside, which aren't there now. */
+    opacity: var(--seen);
   }
   .kp > :is(.kp-fog, .kp-lens, .kp-rim) {
     display: none;

@@ -29,6 +29,7 @@
   },
   "plugins": {
     "updater": {
+      "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ5RDg4NDlFMEQwMTBDNDEKUldSQkRBRU5ub1RZU2RkbVZQMzRFamJUdm54bTZBYmIzS3JCVi9YSE1JRVhMdVIrT1Q5NkZMTWIK",
       "endpoints": ["https://github.com/Krixishere/kroak-code/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }

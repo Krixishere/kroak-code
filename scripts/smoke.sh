@@ -13,6 +13,13 @@ codesign -d --entitlements - "$app" 2>&1 | grep audio-input
 lipo -archs "$bin"
 du -sh "$app"
 
+# GitHub's Macs show no transparency, and glass would be a flat grey there.
+echo "Reduced transparency: $(defaults read com.apple.universalaccess reduceTransparency 2> /dev/null || echo unset)"
+defaults write com.apple.universalaccess reduceTransparency -bool false || sudo defaults write com.apple.universalaccess reduceTransparency -bool false || true
+echo "Now: $(defaults read com.apple.universalaccess reduceTransparency 2> /dev/null || echo unset)"
+killall cfprefsd Dock ControlCenter 2> /dev/null || true
+sleep 3
+
 KROAK_MACOS=14 "$bin" &
 old=$!
 sleep 4
@@ -20,6 +27,8 @@ kill -0 $old # The message waits for its button.
 screencapture -x pictures/too-old.png || true
 kill $old
 wait $old 2> /dev/null || true
+# The system shows it for us and would leave it standing.
+killall UserNotificationCenter 2> /dev/null || true
 
 KROAK_LOG=1 "$bin" 2> pictures/log.txt &
 now=$!
