@@ -41,11 +41,13 @@ function socialComponent(slug: string): ComponentType<LogoProps> | null {
   return social.get(slug) ?? null;
 }
 
+const isX = (l: string) => l === "x" || l.includes("twitter") || /^(?:https?:\/\/)?(?:www\.)?x\.com(?:\/|$)/.test(l);
+
 /** A social network's mark from its name or URL ("GitHub", "x.com/krix"…). LinkedIn's own mark isn't freely licensed, so it uses Tabler's. */
 export function socialLogo(label: string): ComponentType<LogoProps> {
   const l = label.toLowerCase();
   if (l.includes("linkedin")) return IconBrandLinkedin as ComponentType<LogoProps>;
-  if (l === "x" || l.includes("twitter") || l.includes("x.com")) return socialComponent("x") ?? (IconWorld as ComponentType<LogoProps>);
+  if (isX(l)) return socialComponent("x") ?? (IconWorld as ComponentType<LogoProps>);
   for (const slug of Object.keys(SOCIAL_LOGOS)) {
     if (slug !== "x" && l.includes(slug)) return socialComponent(slug) ?? (IconWorld as ComponentType<LogoProps>);
   }
@@ -99,7 +101,7 @@ export function socialBrand(label: string): Brand {
       fg: "#ffffff",
     };
   const slug =
-    l === "x" || l.includes("twitter") || l.includes("x.com") ? "x" : Object.keys(SOCIAL_LOGOS).find((s) => s !== "x" && l.includes(s));
+    isX(l) ? "x" : Object.keys(SOCIAL_LOGOS).find((s) => s !== "x" && l.includes(s));
   const logo = slug ? SOCIAL_LOGOS[slug] : undefined;
   if (!slug || !logo) return { slug: "web", Logo: IconWorld as ComponentType<LogoProps>, bg: "#262626", fg: "#e6e6e6" };
   const light = lightness(logo.hex);

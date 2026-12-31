@@ -276,7 +276,7 @@
 
   const mods = new Map();
   /** Which files say "use client" or "use server" at their top. */
-  const says = (p) => /^(?:\s|\/\/.*|\/\*[\s\S]*?\*\/)*["']use (client|server)["']/.exec(files[p])?.[1];
+  const says = (p) => /^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/)*["']use (client|server)["']/.exec(files[p])?.[1];
   let act = (f) => f;
   function need(path, how = "") {
     const key = path + how;
@@ -356,7 +356,7 @@
   function sveltePart(path, text) {
     const { compile } = pack("svelte/compiler");
     // Tailwind reads styles itself; Svelte would stumble over its words.
-    text = text.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/g, (all, css) => (TAILWIND.test(css) ? (useStyle(path, css), "") : /lang=["']s[ac]ss/.test(all) ? `<style>${sass(css)}</style>` : all));
+    text = text.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/g, (all, css) => (TAILWIND.test(css) ? (useStyle(path, css), "\n") : /lang=["']s[ac]ss/.test(all) ? `<style>${sass(css)}</style>` : all));
     try {
       const r = compile(text, { filename: path, generate: "client", css: "external", dev: false });
       if (r.css?.code) putStyle(path, cssUrls(r.css.code, path));

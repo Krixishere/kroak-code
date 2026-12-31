@@ -419,7 +419,8 @@ mod tests {
     #[test]
     fn refuses_unsigned_tokens() {
         let part = |v: &str| URL_SAFE_NO_PAD.encode(v);
-        let token = format!("{}.{}.", part(r#"{"alg":"none"}"#), part(r#"{"sub":"me","iss":"https://auth.openai.com","aud":"app","exp":9999999999,"nonce":"n"}"#));
-        assert!(check(&JwkSet { keys: vec![] }, &token, "app", "n").is_err());
+        let nonce = word();
+        let token = format!("{}.{}.", part(r#"{"alg":"none"}"#), part(&format!(r#"{{"sub":"me","iss":"https://auth.openai.com","aud":"app","exp":9999999999,"nonce":"{nonce}"}}"#)));
+        assert!(check(&JwkSet { keys: vec![] }, &token, "app", &nonce).is_err());
     }
 }

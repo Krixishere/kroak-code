@@ -245,8 +245,8 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
             )}
           </p>
         )}
-        {been.map((t) => (
-          <section key={t} className="cd-page-of" data-tab={t} aria-label={tr(TABS.find((x) => x.id === t)!.label)} hidden={t !== tab}>
+        {TABS.filter((t) => been.includes(t.id)).map(({ id: t, label }) => (
+          <section key={t} className="cd-page-of" data-tab={t} aria-label={tr(label)} hidden={t !== tab}>
             {pages[t]()}
           </section>
         ))}

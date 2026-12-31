@@ -193,7 +193,7 @@
   const axiosOf = (base = {}) => {
     const go = async (c) => {
       c = { ...base, ...c, headers: { ...base.headers, ...c.headers } };
-      const url = new URL((c.baseURL && !/^https?:/.test(c.url) ? c.baseURL.replace(/\/$/, "") + "/" : "") + String(c.url ?? "").replace(c.baseURL ? /^\// : /^$/, ""), R.at.url);
+      const url = new URL((c.baseURL && !/^https?:/.test(c.url) ? c.baseURL.replace(/\/$/, "") + "/" : "") + String(c.url ?? "").slice(c.baseURL && /^\//.test(c.url) ? 1 : 0), R.at.url);
       for (const [k, v] of Object.entries(c.params ?? {})) if (v != null) url.searchParams.set(k, v);
       const json = R.isObject(c.data) && !(c.data instanceof FormData) && !(c.data instanceof Blob);
       const res = await window.fetch(url.href, { method: (c.method ?? "get").toUpperCase(), headers: { ...(json && { "content-type": "application/json" }), ...c.headers }, body: json ? JSON.stringify(c.data) : c.data, signal: c.signal });

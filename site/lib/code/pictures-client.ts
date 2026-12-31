@@ -1,3 +1,4 @@
+import { without } from "../without";
 import { ask } from "./ask";
 import { readAnswer } from "./project";
 import type { PictureRequest } from "./shared";
@@ -100,8 +101,7 @@ export async function makeDrawing(prompt: string, model: string, think: boolean,
 const tidyUrl = (svg: string) => svg.replace(/\s+/g, " ").replace(/"/g, "'").replace(/%/g, "%25").replace(/#/g, "%23").replace(/</g, "%3C").replace(/>/g, "%3E");
 export const asCss = (svg: string) => `background: url("data:image/svg+xml,${tidyUrl(svg)}") center / contain no-repeat;`;
 export function asReact(svg: string): string {
-  const jsx = svg
-    .replace(/<\?xml[^>]*>\s*|<!--[\s\S]*?-->/g, "")
+  const jsx = without(svg, /<\?xml[^>]*>\s*|<!--[\s\S]*?-->/g)
     .replace(/\sclass=/g, " className=")
     .replace(/\s([a-z]+)[-:]([a-z]+)(?:-([a-z]+))?=/g, (all, a: string, b: string, c?: string) => (a === "aria" || a === "data" ? all : ` ${a}${b[0].toUpperCase()}${b.slice(1)}${c ? c[0].toUpperCase() + c.slice(1) : ""}=`))
     .replace(/\sstyle="([^"]*)"/g, (_a, css: string) => {

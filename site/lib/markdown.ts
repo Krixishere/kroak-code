@@ -3,6 +3,7 @@
  * (==marks==, formulas, :emoji:, definition lists) and the handful of HTML tags people write in it. Only the tags in
  * TAGS become anything, and what draws the tree makes elements, never HTML: nothing in a text can run.
  */
+import { without } from "./without";
 
 export type Inline =
   | { t: "text"; v: string }
@@ -221,7 +222,7 @@ function inline(src: string, ctx: Ctx, deep = 0): Inline[] {
             const inner = src.slice(past, m.index);
             put(
               name === "code"
-                ? { t: "code", v: plainOf(inner.replace(/<[^>]*>/g, "")) }
+                ? { t: "code", v: plainOf(without(inner, /<[^>]*>/g)) }
                 : name === "a"
                   ? { t: "link", href: attr(tag[0], "href"), title: attr(tag[0], "title") || undefined, of: unlinked(inline(inner, ctx, deep + 1)) }
                   : { t: TAGS[name], of: inline(inner, ctx, deep + 1) },
@@ -550,10 +551,9 @@ function heading(level: number, src: string, ctx: Ctx): Block {
 
 /** What a README is laid out with in HTML: its tables, lists and headings become Markdown, the boxes around them go. */
 const fromHtml = (s: string) =>
-  s
-    .replace(/<!--[\s\S]*?-->/g, "")
+  without(s, /<!--[\s\S]*?-->/g)
     .replace(/<table\b[^>]*>([\s\S]*?)<\/table>/gi, (_a, body: string) => {
-      const rows = [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)(?=<\/tr>|<tr\b|$)/gi)].map((r) => [...r[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)(?=<\/t[dh]>|<t[dh]\b|$)/gi)].map((c) => c[1].replace(/\s+/g, " ").replace(/\|/g, "\\|").trim())).filter((r) => r.length);
+      const rows = [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)(?=<\/tr>|<tr\b|$)/gi)].map((r) => [...r[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)(?=<\/t[dh]>|<t[dh]\b|$)/gi)].map((c) => c[1].replace(/\s+/g, " ").replace(/\\?\|/g, "\\|").trim())).filter((r) => r.length);
       return rows.length ? `\n\n| ${rows[0].join(" | ")} |\n|${rows[0].map(() => "---|").join("")}\n${rows.slice(1).map((r) => `| ${r.join(" | ")} |\n`).join("")}\n` : "";
     })
     .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_a, n: string, t: string) => `\n\n${"#".repeat(Number(n))} ${t.replace(/\s+/g, " ").trim()}\n\n`)
