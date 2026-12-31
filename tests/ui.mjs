@@ -49,6 +49,23 @@ await step("nothing is connected at first", async () => {
   await app.sees("Nothing is connected yet");
   assert.equal(seen.length, 0, "a fresh app asks nobody anything");
 });
+await step("the sign never stands behind words", async () => {
+  const stands = () =>
+    app.run(() => {
+      const [w, h] = [document.querySelector(".cd-waves"), document.querySelector(".cd-start").firstElementChild].map((e) => e?.getBoundingClientRect());
+      return w ? { sign: document.querySelector(".cd-waves").dataset.sign === "true", room: (h.top - w.top) / w.height } : null;
+    });
+  for (const tall of [820, 760, 700, 900, 1000]) {
+    await app.size(1280, tall);
+    await app.until(() => document.querySelector(".cd-waves")?.dataset.ready === "true");
+    await new Promise((r) => setTimeout(r, 1800));
+    const now = await stands();
+    await picture(`start-${tall}`);
+    assert(!now.sign || now.room > 0.21, `at ${tall}: ${JSON.stringify(now)}`);
+    if (tall === 1000) assert(now.sign, "there is room at 1000");
+  }
+  await app.size(1280, 820);
+});
 await step("a denied sign-in says so", async () => {
   play.denies = true;
   await app.press("Continue with ChatGPT");
