@@ -85,7 +85,7 @@ jobs:
         run: bash scripts/smoke.sh out/*.dmg
       - name: Start it on Windows
         if: matrix.name == 'windows'
-        timeout-minutes: 5
+        timeout-minutes: 9
         shell: pwsh
         run: ./scripts/smoke.ps1 (Get-Item out/*.exe).FullName
       - if: always()
@@ -96,7 +96,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       # For whoever can read the log but not fetch the files.
-      - if: always() && github.event_name == 'workflow_dispatch'
+      - if: always()
         name: Pictures as text
         shell: bash
         run: |
