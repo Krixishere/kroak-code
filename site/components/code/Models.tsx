@@ -11,7 +11,7 @@ import { limitsOf, tokens } from "@/lib/model-limits";
 import { providerOf, type Provider } from "@/lib/code/provider";
 import { PICTURE_MODELS } from "@/lib/code/shared";
 import { chooseCodeModel, prefs } from "@/lib/code/store";
-import { locale, many, tr } from "@/lib/code/i18n";
+import { locale, many, manyOf, tr } from "@/lib/code/i18n";
 import { price } from "./bits";
 import { useGuest } from "./place";
 
@@ -39,11 +39,11 @@ export default function Models({ models, siteModel, claude, oneprovider, onConne
       {models.length > 0 && (
         <ul className="cd-models-sum">
           <li>
-            <IconLayers size={18} strokeWidth={1.75} /> <b>{models.length}</b> {tr("models")}
+            <IconLayers size={18} strokeWidth={1.75} /> <b>{models.length}</b> {manyOf(models.length, "model")}
           </li>
           {providers.size > 0 && (
             <li>
-              <IconCloud size={18} strokeWidth={1.75} /> <b>{providers.size}</b> {providers.size === 1 ? tr("provider") : tr("providers")}
+              <IconCloud size={18} strokeWidth={1.75} /> <b>{providers.size}</b> {manyOf(providers.size, "provider")}
             </li>
           )}
           <li>

@@ -1,7 +1,7 @@
 import { lang, LANG_COOKIE, say as saySite, tr as trSite, type Lang } from "@site/lib/code/i18n";
 import { APP } from "./words";
 
-export { lang, LANG_COOKIE, locale, many, speak } from "@site/lib/code/i18n";
+export { lang, LANG_COOKIE, locale, many, manyOf, speak } from "@site/lib/code/i18n";
 export type { Lang, Thing } from "@site/lib/code/i18n";
 
 /** The words of the site, except where the app has its own. */

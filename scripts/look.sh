@@ -32,15 +32,16 @@ for part in start build settings held tip folded; do
   screencapture -x -R 60,40,1400,920 "pictures/$part.png" || screencapture -x "pictures/$part.png" || true
 done
 # The bar at the top, and what it opens. A click on a menu waits until the menu closes, so it goes on its own.
-menu() { osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now') to click menu bar item "'"$1"'" of menu bar 1' & sleep 4; }
+menu() { osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now') to click menu bar item '"$1"' of menu bar 1' & sleep 4; }
 osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now') to get name of every menu item of menu 1 of every menu bar item of menu bar 1' | tee pictures/menus.txt || true
-for name in "Kroak Code" View Help; do
-  menu "$name"
-  screencapture -x -R 0,0,1100,560 "pictures/menu-${name// /-}.png" || true
+# By number: a build that isn't packed goes by the name of its file. 1 is the apple.
+for n in 2 5 7; do
+  menu $n
+  screencapture -x -R 0,0,1100,560 "pictures/menu-$n.png" || true
   osascript -e 'tell application "System Events" to key code 53' || true
   sleep 1
 done
-osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now') to click menu item "About Kroak Code" of menu 1 of menu bar item "Kroak Code" of menu bar 1' || true
+osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now') to click menu item "About Kroak Code" of menu 1 of menu bar item 2 of menu bar 1' || true
 sleep 4
 screencapture -x -R 60,40,1400,920 pictures/about.png || true
 for part in models google; do

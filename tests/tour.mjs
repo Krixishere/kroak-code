@@ -47,7 +47,7 @@ const parts = {
     const key = [...document.querySelectorAll(".cd-left .cd-key")].find((e) => e.ariaExpanded !== "true");
     setTimeout(() => key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })), 1500);
   })(); 1`,
-  models: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); await press("Show the sidebar").catch(() => {}); await press("Models", ".cd-left"); })(); 1`,
+  models: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelector(".cd-left > header > .cd-key").click(); await wait(800); await press("Models", ".cd-left"); })(); 1`,
   google: `(async () => {${tools} await press("Settings"); await press("Accounts", "dialog"); await press("Continue with Google", "dialog"); })(); 1`,
   folded: `(async () => {${tools} document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
 };

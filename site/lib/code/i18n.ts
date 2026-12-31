@@ -22,6 +22,8 @@ export function tr(text: string, ...with_: (string | number)[]): string {
 export type Thing = keyof typeof PL_COUNTS;
 const pl = new Intl.PluralRules("pl");
 /** "1 file", "3 files", "5 plików". */
+/** The word alone, for a number that stands by itself: 3 → "models". */
+export const manyOf = (n: number, one: Thing) => many(n, one).slice(String(n).length + 1);
 export function many(n: number, one: Thing): string {
   if (now === "pl") {
     const [a, b, c] = PL_COUNTS[one];
