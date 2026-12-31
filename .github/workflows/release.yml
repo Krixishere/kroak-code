@@ -26,12 +26,12 @@ jobs:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -69,7 +69,7 @@ jobs:
             fi
           fi
           ls -la out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: out
@@ -84,7 +84,7 @@ jobs:
         shell: pwsh
         run: ./scripts/smoke.ps1 (Get-Item out/*.exe).FullName
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pictures-${{ matrix.name }}
           path: pictures
@@ -101,7 +101,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       SIGNED: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: new
         run: |
           v=$(node -p "require('./package.json').version")
@@ -110,7 +110,7 @@ jobs:
           elif gh release view "v$v" > /dev/null 2>&1; then echo "Version $v is out already."
           else echo "go=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.new.outputs.go == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: "{windows,macos}"
           path: out
