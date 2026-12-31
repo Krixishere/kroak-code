@@ -7,15 +7,13 @@ import { chats, exportChats, openChat, pinChat, removeChat, rename, site, type C
 import { download, fileName } from "@/lib/code/project";
 import { toast } from "@/lib/toast";
 import { appearSoon, vanish } from "@/lib/vanish";
-import { tint } from "@/components/site/Matrix";
-import { doing } from "./Busy";
 import { Item, Menu, Rename, when, Working } from "./bits";
 import { many, say, tr } from "@/lib/code/i18n";
 import { siteOf } from "@/lib/code/site";
 
 /** What came of it, as an icon: a page, drawings, other code, or only words so far. */
 function Mark({ chat: c, live }: { chat: Chat; live?: Live }) {
-  if (live) return <Working colour={tint(doing(live, 0, "")[1])} />;
+  if (live) return <Working />;
   const has = (r: RegExp) => c.files.some((f) => r.test(f.path));
   const Kind = !c.files.length ? IconMessage : has(/\.html?$/) || siteOf(c.files) ? IconAppWindow : c.files.every((f) => /\.(svg|png|jpe?g|webp|gif)$/.test(f.path)) ? IconShapes : IconFileCode;
   return <Kind size={17} strokeWidth={1.75} />;

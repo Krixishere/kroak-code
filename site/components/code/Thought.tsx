@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { IconChevronDown } from "@/components/keyline";
+import { IconChevronDown, IconListDetails } from "@/components/keyline";
 import { Thoughts } from "@/components/site/KroakSteps";
 import { CopyButton } from "@/components/ui/Feedback";
-import { CLAUDE } from "@/lib/ai-models";
+import { CLAUDE, isPassedOn } from "@/lib/ai-models";
 import { locale, say, tr } from "@/lib/code/i18n";
 import type { Asked } from "@/lib/code/shared";
 import { prefs } from "@/lib/code/store";
 import { sayCredits } from "@/lib/tally";
+import { Menu } from "./bits";
 
 type Behind = {
   /** Every request it took, and the name of the one still running. */
@@ -57,7 +58,7 @@ const Id = ({ of, id }: { of: string; id: string }) => (
 );
 
 /** What stands behind an answer: the requests it took, what each of them cost, and the ids to look them up by. */
-export function Behind(b: Behind) {
+function Behind(b: Behind) {
   const { numbers } = prefs.use();
   const { asked = [], now, model, name, chat, answer } = b;
   const facts = (a: Asked) => [
@@ -107,24 +108,47 @@ export function Behind(b: Behind) {
   );
 }
 
-/** How an answer came to be, folded into a line: its thoughts, and what stands behind it. */
-export function Thought({ text, mused, ms, shown = false, ...behind }: Behind & { text?: string; /** Until its first word, and all of it. */ mused?: number; ms?: number; /** The thoughts stand open from the start. */ shown?: boolean }) {
+/** The same, behind a small button under the answer. */
+export const Details = (b: Behind) => (
+  <Menu label={tr("Details of the answer")} icon={<IconListDetails size={15} strokeWidth={1.75} />} role="dialog" wide>
+    <Behind {...b} />
+  </Menu>
+);
+
+/**
+ * How long it thought, in a line. Its thoughts fold out of it; without any there is nothing to press, and where the
+ * service keeps them to itself the line says so.
+ */
+export function Thought({ text, mused, ms, shown = false, think, shares, asked, model }: Pick<Behind, "asked" | "model"> & { text?: string; /** Until its first word, and all of it. */ mused?: number; ms?: number; /** The thoughts stand open from the start. */ shown?: boolean; /** It can think, and was asked to. */ think?: boolean; /** Another answer of this model came with its thoughts. */ shares?: boolean }) {
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const open = chosen ?? (shown && Boolean(text));
-  const hidden = behind.asked?.reduce((n, a) => n + (a.thought ?? 0), 0) ?? 0;
-  const mind = Boolean(text) || hidden > 0;
+  const open = chosen ?? shown;
+  /** It did think: the tokens for it were counted. */
+  const hidden = asked?.some((a) => a.thought);
+  const mind = Boolean(text) || hidden;
   const time = mind ? (mused ?? ms) : ms;
+  const kept = !text && (hidden || (think && !shares && model !== undefined && isPassedOn(model)));
+  const line = time ? tr(mind ? "Thought for {0}" : "Answered in {0}", took(time)) : mind ? tr("Thoughts") : "";
+  if (!text)
+    return line || kept ? (
+      <p className="cd-thought cd-thought-line">
+        <i className="cd-thought-dots" aria-hidden="true" />
+        <span>
+          {line}
+          {line && kept && ". "}
+          {kept && tr(hidden ? "This provider doesn’t show the thoughts" : "This provider doesn’t say what the model thinks")}
+        </span>
+      </p>
+    ) : null;
   return (
     <div className="cd-thought" data-open={open}>
-      <button type="button" aria-expanded={open} onClick={() => setChosen(!open)}>
+      <button type="button" className="cd-thought-line" aria-expanded={open} onClick={() => setChosen(!open)}>
         <i className="cd-thought-dots" aria-hidden="true" />
-        <span>{time ? tr(mind ? "Thought for {0}" : "Answered in {0}", took(time)) : mind ? tr("Thoughts") : tr("Details")}</span>
+        <span>{line}</span>
         <IconChevronDown size={14} />
       </button>
       <div className="collapse-y" data-open={open} inert={!open}>
         <div>
-          {text ? <Thoughts text={text} /> : <p className="cd-thought-none">{hidden ? tr("It thought before it answered, but doesn’t show what.") : tr("It sent no thoughts along.")}</p>}
-          <Behind {...behind} />
+          <Thoughts text={text} />
         </div>
       </div>
     </div>

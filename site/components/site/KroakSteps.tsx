@@ -7,18 +7,8 @@ import { Copy } from "@/components/ui/Buttons";
 import { calm } from "@/lib/settings";
 import type { Stream } from "./LiveReply";
 import { creditsFor, sayTally, tokensIn } from "@/lib/tally";
-import Matrix, { tint, type Pattern } from "./Matrix";
+import Working from "@/components/ui/Working";
 
-/** The dots for what it is doing: they change with the words next to them. */
-const PATTERNS: Record<string, Pattern> = {
-  Thinking: "embers",
-  "Thinking it through": "swing",
-  "Looking it up": "scan",
-  "Putting it together": "spiral",
-  "Still on it": "orbit",
-  "This one takes a while": "roam",
-  Writing: "wave",
-};
 
 /** What Kroak is busy with before the words come, and for how long. `numbers`: its tokens and credits too, for the admin. */
 export function Waiting({ text, stream, numbers, onGrow }: { text: string; stream: RefObject<Stream>; numbers: boolean; onGrow: () => void }) {
@@ -32,18 +22,17 @@ export function Waiting({ text, stream, numbers, onGrow }: { text: string; strea
     const id = setInterval(look, 160);
     return () => clearInterval(id);
   }, [stream, numbers]);
-  return <Thinking text={text} pattern={PATTERNS[text] ?? "embers"} onGrow={onGrow} {...now} />;
+  return <Thinking text={text} onGrow={onGrow} {...now} />;
 }
 
-/** A field of lights, what it is doing, how far it has come, and its thoughts as they form. */
-export function Thinking({ text, pattern, thought = "", facts, more, onGrow }: { text: string; pattern: Pattern; thought?: string; /** "4 s", "312 tokens", "0.02 credits". */ facts: string[]; /** What else is behind it, shown when it is opened. */ more?: React.ReactNode; onGrow?: () => void }) {
+/** Drops that go round, what it is doing, how far it has come, and its thoughts as they form. */
+export function Thinking({ text, thought = "", facts, onGrow }: { text: string; thought?: string; /** "4 s", "312 tokens", "0.02 credits". */ facts: string[]; onGrow?: () => void }) {
   const [open, setOpen] = useState(false);
   const grow = useRef(onGrow);
   useEffect(() => {
     grow.current = onGrow;
   });
   const any = Boolean(thought.trim());
-  const opens = any || Boolean(more);
   useEffect(() => {
     grow.current?.();
   }, [any, open]);
@@ -56,7 +45,7 @@ export function Thinking({ text, pattern, thought = "", facts, more, onGrow }: {
 
   const now = (
     <>
-      <Matrix pattern={pattern} />
+      <Working size={28} />
       <span className="kt-words">
         <span key={text} className="kt-label" data-text={text}>
           {text}
@@ -67,12 +56,12 @@ export function Thinking({ text, pattern, thought = "", facts, more, onGrow }: {
           ))}
         </span>
       </span>
-      {opens && <IconChevronDown size={14} strokeWidth={2} />}
+      {any && <IconChevronDown size={14} strokeWidth={2} />}
     </>
   );
   return (
-    <div className="kt" data-open={open || undefined} style={{ "--tint": tint(pattern) } as React.CSSProperties}>
-      {opens ? (
+    <div className="kt" data-open={open || undefined}>
+      {any ? (
         <button type="button" className="kt-now" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {now}
         </button>
@@ -86,11 +75,6 @@ export function Thinking({ text, pattern, thought = "", facts, more, onGrow }: {
           </div>
         </div>
       </div>
-      {more && (
-        <div className="collapse-y" data-open={open} inert={!open}>
-          <div>{open && more}</div>
-        </div>
-      )}
     </div>
   );
 }

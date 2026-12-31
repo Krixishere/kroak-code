@@ -9,7 +9,7 @@ import { download, fileName, isPicture, zip } from "@/lib/code/project";
 import { shows, siteOf } from "@/lib/code/site";
 import type { CodeFile } from "@/lib/code/shared";
 import { Answer } from "./Answer";
-import { Thought } from "./Thought";
+import { Details, Thought } from "./Thought";
 import { Working } from "./bits";
 import Busy from "./Busy";
 import Device, { DeviceMenu } from "./Device";
@@ -37,7 +37,12 @@ export function Talk({ state, onOpen }: { state?: State; onOpen?: (path: string)
   if (!state || state.is === "wait" || state.is === "skip") return <p className="cd-quiet">{!state ? tr("It hasn’t run yet.") : state.is === "wait" ? tr("It waits for the agents before it.") : tr("Left out, because an agent before it failed.")}</p>;
   return (
     <>
-      {(state.is === "run" ? state.text : state.thought || state.asked?.length) && <Thought text={state.thought} ms={state.ms} asked={state.asked} now={state.id} model={state.model} />}
+      {(state.is === "run" ? state.text : state.thought || state.asked?.length) && (
+        <div className="cd-agent-line">
+          <Thought text={state.thought} ms={state.ms} think={state.think} asked={state.asked} model={state.model} />
+          {state.is !== "run" && <Details asked={state.asked} model={state.model} />}
+        </div>
+      )}
       {state.error && (
         <p className="cd-error" role="alert">
           <IconAlertCircle size={16} /> {say(state.error)}
@@ -51,7 +56,7 @@ export function Talk({ state, onOpen }: { state?: State; onOpen?: (path: string)
       {state.steps && state.steps.length > 0 && <Steps list={state.steps} />}
       {state.text && <Answer text={state.text} live={state.is === "run"} onOpen={onOpen} />}
       {state.is === "done" && state.cut && <p className="cd-quiet">{tr("It ran out of room, so the end may be missing.")}</p>}
-      {state.is === "run" && <Busy {...state} since={state.since ?? 0} first={tr("Reading the task")} />}
+      {state.is === "run" && <Busy {...state} since={state.since ?? 0} first={tr("Reading the task")} thinks />}
     </>
   );
 }

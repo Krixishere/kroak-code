@@ -16,7 +16,7 @@ export type Result = { text: string; at: number; ms: number; tokens: number; /**
 /** `from: "task"` is the card with the task. */
 export type Wire = { from: string; to: string };
 export type Flow = { id: string; name: string; at: number; task: string; tx: number; ty: number; agents: Agent[]; wires: Wire[] };
-export type State = { is: "wait" | "run" | "done" | "fail" | "skip"; text: string; thought: string; since?: number; read?: number; cost?: Cost; steps?: Step[]; again?: boolean; /** What it ran on, and every request it took. */ model?: string; id?: string; asked?: Asked[]; ms?: number; error?: string; /** For tomdacat's support, when it was paid for and never came. */ details?: string; cut?: boolean };
+export type State = { is: "wait" | "run" | "done" | "fail" | "skip"; text: string; thought: string; /** It was asked to think. */ think?: boolean; since?: number; read?: number; cost?: Cost; steps?: Step[]; again?: boolean; /** What it ran on, and every request it took. */ model?: string; id?: string; asked?: Asked[]; ms?: number; error?: string; /** For tomdacat's support, when it was paid for and never came. */ details?: string; cut?: boolean };
 
 export const CARD = { w: 248, h: 142 };
 const GAP = { x: 92, y: 34 };
@@ -228,7 +228,7 @@ export async function runFlow(siteModel: string, from?: string) {
   const now = new Map<string, Promise<void>>();
   const one = async (a: Agent) => {
     const since = Date.now();
-    set(a.id, { is: "run", since });
+    set(a.id, { is: "run", since, think: a.think });
     const said = after(a.id).map((id) => `## From ${f.agents.find((x) => x.id === id)!.name}\n${results.get(id)}`);
     let due = 0;
     try {

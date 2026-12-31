@@ -958,7 +958,7 @@ li[data-on="true"] > .cd-row > .icon-btn {
   font-size: var(--say, 15px);
   line-height: 1.62;
 }
-.cd-thought > button {
+.cd-thought-line {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -968,12 +968,12 @@ li[data-on="true"] > .cd-row > .icon-btn {
   font-size: 13px;
   text-align: left;
 }
-.cd-thought > button > span {
+.cd-thought-line > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cd-thought > button svg {
+.cd-thought-line svg {
   flex: none;
   transition: transform 220ms var(--ease-out);
 }
@@ -983,17 +983,30 @@ li[data-on="true"] > .cd-row > .icon-btn {
 .cd-thought > button:hover {
   color: #fff;
 }
-/* The lights of the thinking, at rest */
+/* The drops of the thinking (ui/Working), at rest */
 .cd-thought-dots {
   flex: none;
   width: 14px;
   height: 14px;
-  background: radial-gradient(circle, currentColor 1.5px, transparent 1.9px) 0 0 / 4.67px 4.67px;
+  background: currentColor;
+  clip-path: path("M9.65 7.00a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0M7.70 10.38a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0M3.80 10.38a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0M1.85 7.00a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0M3.80 3.62a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0M7.70 3.62a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0");
 }
-.cd-thought-none {
-  padding: 8px 0 2px;
-  color: var(--text-3);
-  font-size: 13px;
+.cd-agent-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.cd-agent-line > .cd-thought[data-open] {
+  flex: 1;
+  min-width: 0;
+}
+.cd-menu:has(.cd-behind) {
+  width: min(460px, calc(100vw - 16px));
+  max-width: none;
+}
+.cd-menu .cd-behind {
+  padding: 8px 10px;
 }
 /* What stands behind an answer: its requests, what they took, and the ids to copy */
 .cd-behind {

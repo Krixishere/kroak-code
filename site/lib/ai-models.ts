@@ -56,6 +56,8 @@ export const CLAUDE = "anthropic:";
 export const isClaude = (id: string) => id.startsWith(CLAUDE);
 export const ONEPROVIDER = "oneprovider:";
 export const isOneProvider = (id: string) => id.startsWith(ONEPROVIDER);
+/** Answered by somebody who passes models of others on: such a service may keep to itself what a model thinks. */
+export const isPassedOn = (id: string) => /^(?:oneprovider|shared):/.test(id);
 const modelName = (id: string) => id.toLowerCase().split("/").at(-1) ?? id.toLowerCase();
 export const isOneProviderClaude = (id: string) => isOneProvider(id) && /^claude-/i.test(modelName(id.slice(ONEPROVIDER.length)));
 export const isOneProviderClaudeThinking = (id: string) => isOneProviderClaude(id) && /^claude-(?:haiku|sonnet|opus|fable)-5(?:-|$)/i.test(modelName(id.slice(ONEPROVIDER.length)));

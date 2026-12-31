@@ -28,7 +28,7 @@ export const patches = {
     { find: `return "now";`, put: `return tr("now");` },
     { find: `import { fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isShared, sharedPrice } from "@/lib/shared-models";\nimport { fitEffort, isClaude,` },
   ],
-  "components/code/Busy.tsx": [{ find: `[tr("Asking {0}", asked.server), "roam"]`, put: `[asked.at ? tr("Asking {0}", asked.server) : tr("On the computer"), "roam"]` }],
+  "components/code/Busy.tsx": [{ find: `return tr("Asking {0}", asked.server);`, put: `return asked.at ? tr("Asking {0}", asked.server) : tr("On the computer");` }],
   "components/code/Chat.tsx": [
     { find: `onKit={onKit}>\n`, put: `onKit={onKit}>\n        <ComputerPick onMore={onComputer} />\n` },
     { find: `onOpenFile, onKit }: {`, put: `onOpenFile, onKit, onComputer }: { onComputer: () => void;` },

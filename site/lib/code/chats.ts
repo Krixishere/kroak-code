@@ -21,6 +21,8 @@ export type Message = {
   /** How long it thought before the first word, and the whole of it. */
   mused?: number;
   ms?: number;
+  /** It was asked to think. Left out: an older answer, or it wasn't. */
+  think?: boolean;
   model?: string;
   tokens?: number;
   /** Of those, the ones it wrote. */
@@ -55,7 +57,7 @@ export type Message = {
 export type Version = { id: string; at: number; label: string; files: CodeFile[] };
 export type Chat = { id: string; title: string; /** The folder its files lie in. It is only a name: paths start inside it. */ folder?: string; at: number; pinned?: boolean; messages: Message[]; files: CodeFile[]; versions: Version[] };
 /** An answer on its way. */
-export type Live = { text: string; thought: string; since: number; mused?: number; /** Tokens that went in, and the price. */ read?: number; cost?: Cost; steps?: Step[]; views?: View[]; /** It has thought enough and was told to write. */ again?: boolean; /** What it runs on, and the requests: the one being answered and those before it. */ model?: string; id?: string; asked?: Asked[] };
+export type Live = { text: string; thought: string; since: number; mused?: number; think?: boolean; /** Tokens that went in, and the price. */ read?: number; cost?: Cost; steps?: Step[]; views?: View[]; /** It has thought enough and was told to write. */ again?: boolean; /** What it runs on, and the requests: the one being answered and those before it. */ model?: string; id?: string; asked?: Asked[] };
 
 export const chats = makeState<{ ready: boolean; list: Chat[]; open: string | null; live: Record<string, Live>; /** The test that runs, and the answer it is of. */ testing: Record<string, { of: string; check: Check }> }>({ ready: false, list: [], open: null, live: {}, testing: {} });
 /** Models that can look at a picture. The page knows, and says so. */
@@ -296,6 +298,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   const ctrl = new AbortController();
   stops.set(id, ctrl);
   const since = Date.now();
+  const think = p.think !== "off" || undefined;
   const before = more ? more.content + (seen ? "\n\n" : "") : "";
   const setLive = (l: Live | null) =>
     chats.set((s) => {
@@ -304,7 +307,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
       else delete live[id];
       return { live };
     });
-  setLive({ text: before, thought: more?.thought ?? "", since, views: more?.views });
+  setLive({ text: before, thought: more?.thought ?? "", since, think, views: more?.views });
 
   /** Pictures it takes: each of the project as the lines above it leave it, one after the other. */
   let views = more?.views ?? [];
@@ -355,7 +358,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   const add = (steps?: Step[]) => (more?.steps || steps ? [...(more?.steps ?? []), ...(steps ?? []).map((s) => ({ ...s, id: `${since}-${s.id}` }))] : undefined);
   try {
     const a = await ask(
-      { kind: "code", model: p.model || siteModel, think: p.think !== "off", effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, attached: attached(chat), ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },
+      { kind: "code", model: p.model || siteModel, think: think === true, effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, attached: attached(chat), ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },
       ctrl.signal,
       (now) => {
         if (now.text.trim()) mused ??= Date.now() - since;
@@ -368,7 +371,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
             setPrefs({ panel: true });
           }
           peek(before + now.text, false);
-          setLive({ text: before + now.text, thought: now.thought, since, views, mused, read: now.read, cost: now.cost, steps: add(now.steps), again: now.again, model: now.model, id: now.id, asked: now.asked });
+          setLive({ text: before + now.text, thought: now.thought, since, think, views, mused, read: now.read, cost: now.cost, steps: add(now.steps), again: now.again, model: now.model, id: now.id, asked: now.asked });
         };
         if (Date.now() >= due) show();
         else late ??= setTimeout(show, 50);
@@ -403,7 +406,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
     const base = baseFor(c, more);
     const { files, done } = settle(c, base, parts);
     const moved = done.some((d) => d.act !== "missed" && d.act !== "same");
-    const msg: Message = { id: more?.id ?? uid(), role: "assistant", content: text, mused, ms: (more?.ms ?? 0) + Date.now() - since, views: views.length ? views : undefined, done: done.length ? done : undefined, ...result };
+    const msg: Message = { id: more?.id ?? uid(), role: "assistant", content: text, think, mused, ms: (more?.ms ?? 0) + Date.now() - since, views: views.length ? views : undefined, done: done.length ? done : undefined, ...result };
     out = msg;
     return {
       at: Date.now(),

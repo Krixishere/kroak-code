@@ -4,97 +4,112 @@ import { useEffect, useRef } from "react";
 import { calm } from "@/lib/settings";
 
 /*
- * Three drops: something is on its way. They don't repeat one move for minutes: they rise in turn, the row swings
- * round to stand on its end, they circle, twinkle, chase each other, and flow from one into the next.
+ * Something is on its way: six flat drops go round. Every other one shoots through the middle and melts into the drop
+ * across from it, three big ones come apart again, and in the end all of them fall into one and burst out of it.
+ *
+ * Numbers are in frames of 1/25 s and on a field from -64 to 64.
  */
-type Drop = [x: number, y: number, light: number];
+type Key = [frame: number, value: number];
+const LOOP = 214;
+/** Where the two rounds of jumps begin, with the drop that goes first. */
+const JUMPS = [
+  [-1.3, 0],
+  [105.8, 3],
+];
+const FLIGHT = 6;
+const APART = 18;
+/** How far from the middle they go round. */
+const REACH: Key[] = [[0, 33], [6, 33], [18, 36], [36, 36], [60, 32], [80, 28.5], [92, 30], [107, 33], [125, 36], [140, 35], [152, 33], [164, 31], [168, 22], [180, 24], [184, 34], [192, 30], [LOOP, 33]];
+/** 1: all of them are one drop in the middle. */
+const ONE: Key[] = [[0, 0], [163.5, 0], [168, 1], [180.2, 1], [183.2, 0], [LOOP, 0]];
+/** How big that drop is. */
+const CORE: Key[] = [[0, 20], [167, 20], [176, 15.5], [181, 23], [LOOP, 23]];
+
 const TAU = Math.PI * 2;
 const smooth = (k: number) => k * k * (3 - 2 * k);
 const clip = (k: number) => Math.min(1, Math.max(0, k));
-const noise = (a: number, b: number) => {
-  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return v - Math.floor(v);
+const at = (keys: Key[], f: number) => {
+  const i = Math.max(1, keys.findIndex(([x]) => x >= f));
+  const [[a, from], [b, to]] = [keys[i - 1], keys[i]];
+  return from + (to - from) * smooth(clip((f - a) / (b - a)));
 };
-/** Where drop `i` is at `t` seconds, on a field from -1 to 1. */
-const MOVES: ((i: number, t: number) => Drop)[] = [
-  // one after the other
-  (i, t) => {
-    const up = Math.max(0, Math.sin(t * 5.4 - i * 0.85));
-    return [(i - 1) * 0.66, -up * 0.5, 0.4 + 0.6 * up];
-  },
-  // the row turns by a quarter, waits, turns on
-  (i, t) => {
-    const k = t * 1.1;
-    const a = (Math.floor(k) + smooth(clip((k % 1) * 1.7))) * (TAU / 4);
-    return [(i - 1) * 0.66 * Math.cos(a), (i - 1) * 0.66 * Math.sin(a), i === 1 ? 1 : 0.62];
-  },
-  // round and round, breathing
-  (i, t) => {
-    const a = t * 3.4 + (i * TAU) / 3;
-    const r = 0.56 + 0.14 * Math.sin(t * 2.6);
-    return [Math.cos(a) * r, Math.sin(a) * r, 0.7 + 0.3 * Math.sin(a)];
-  },
-  // little lights that come and go, a bit out of line
-  (i, t) => {
-    const s = t * 4.2 + i * 0.37;
-    const k = s % 1;
-    const lit = noise(i, Math.floor(s)) > 0.4 ? Math.sin(k * Math.PI) : 0;
-    return [(i - 1) * 0.66, (noise(i, 7) - 0.5) * 0.5, 0.22 + 0.78 * lit];
-  },
-  // one ahead, two behind it
-  (i, t) => {
-    const a = t * 4.6 - i * 0.72;
-    return [Math.cos(a) * 0.62, Math.sin(a) * 0.62, 1 - i * 0.3];
-  },
-];
-const EACH = 2.3;
-const BLEND = 0.5;
 
-export default function Working({ size = 18, colour }: { size?: number; /** The text's colour, if not given. */ colour?: string }) {
+type Drop = { x: number; y: number; r: number; /** Its long side: which way and how long. */ cos: number; sin: number; long: number };
+/** The six drops at a frame. */
+function drops(f: number): Drop[] {
+  /** How far each one is on its way to the other side. */
+  const over = [0, 0, 0, 0, 0, 0];
+  for (const [start, first] of JUMPS)
+    for (let n = 0; n < 3; n++) {
+      const t = (f - start - n * FLIGHT + LOOP) % LOOP;
+      if (t > 0 && t < APART + FLIGHT) over[(first + n * 2) % 6] = smooth(clip(t / FLIGHT)) - smooth(clip((t - APART) / FLIGHT));
+    }
+  const one = at(ONE, f);
+  const reach = at(REACH, f);
+  return over.map((gone, i) => {
+    /** How much of the drop across has melted into this one, or this one into that. */
+    const both = smooth(clip((Math.max(gone, over[(i + 3) % 6]) - 0.6) / 0.4));
+    const a = (i / 6 - f / LOOP) * TAU;
+    const out = (reach + 7 * both) * (1 - 2 * gone) * (1 - one);
+    const wobble = Math.sin((f / LOOP) * TAU * 2 + i * 2.1) * (1 - one);
+    const lie = a + Math.PI / 2 + wobble * 0.5;
+    return {
+      x: Math.cos(a) * out,
+      y: Math.sin(a) * out,
+      r: 10 * (1 + 0.36 * both) * (1 - one) + at(CORE, f) * one,
+      cos: Math.cos(lie),
+      sin: Math.sin(lie),
+      long: 1 + (0.09 + 0.07 * wobble) * (1 - one),
+    };
+  });
+}
+
+/** How softly they run into each other. */
+const MELT = 1.7;
+/** Paints them as one shape: where two come close, a neck grows between them. */
+function paint(px: Uint8ClampedArray, w: number, all: Drop[]) {
+  const unit = 128 / w;
+  for (let y = 0, i = 3; y < w; y++)
+    for (let x = 0; x < w; x++, i += 4) {
+      let near = 0;
+      for (const d of all) {
+        const dx = (x + 0.5) * unit - 64 - d.x;
+        const dy = (y + 0.5) * unit - 64 - d.y;
+        const u = (dx * d.cos + dy * d.sin) / d.long;
+        const v = (dy * d.cos - dx * d.sin) * d.long;
+        const gap = Math.sqrt(u * u + v * v) - d.r;
+        if (gap < 14) near += Math.exp(-gap / MELT);
+      }
+      px[i] = near ? 255 * clip(0.5 + (MELT * Math.log(near)) / unit) : 0;
+    }
+}
+
+export default function Working({ size = 18 }: { size?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const paint = useRef(colour);
-  useEffect(() => {
-    paint.current = colour;
-  }, [colour]);
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");
     if (!el || !ctx) return;
-    const k = Math.min(3, devicePixelRatio || 1);
-    el.width = el.height = Math.round(size * k);
-    const own = getComputedStyle(el).color;
-    const still = calm();
-    const start = performance.now();
-    // Several on one page don't dance in step.
-    const seed = Math.floor(Math.random() * 1000);
-    let move = 0;
-    let before = 0;
-    let turn = 0;
-    let raf = 0;
-    const draw = (now: number) => {
-      const t = Math.max(0, now - start) / 1000;
-      const n = Math.floor(t / EACH);
-      if (n !== turn) {
-        turn = n;
-        before = move;
-        move = (move + 1 + Math.floor(noise(seed, n) * (MOVES.length - 1))) % MOVES.length;
-      }
-      const b = turn ? smooth(clip((t - turn * EACH) / BLEND)) : 1;
-      ctx.setTransform(k, 0, 0, k, 0, 0);
-      ctx.clearRect(0, 0, size, size);
-      ctx.fillStyle = paint.current ?? own;
-      for (let i = 0; i < 3; i++) {
-        const to = still ? ([(i - 1) * 0.66, 0, 0.7] as Drop) : MOVES[move](i, t);
-        const from = b < 1 ? MOVES[before](i, t) : to;
-        const [x, y, light] = to.map((v, j) => from[j] + (v - from[j]) * b);
-        ctx.globalAlpha = light;
-        ctx.beginPath();
-        ctx.arc((size / 2) * (1 + x * 0.86), (size / 2) * (1 + y * 0.86), size * (0.088 + 0.026 * light), 0, TAU);
-        ctx.fill();
-      }
-      if (!still) raf = requestAnimationFrame(draw);
+    const w = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
+    el.width = el.height = w;
+    const image = ctx.createImageData(w, w);
+    const show = (f: number) => {
+      paint(image.data, w, drops(f));
+      ctx.putImageData(image, 0, 0);
+      ctx.fillRect(0, 0, w, w);
     };
-    raf = requestAnimationFrame(draw);
+    ctx.globalCompositeOperation = "source-in";
+    /** The colour of the words around it. It can change under the pointer. */
+    const dye = () => (ctx.fillStyle = getComputedStyle(el).color);
+    dye();
+    if (calm()) return show(LOOP - 40);
+    const start = performance.now();
+    let n = 0;
+    let raf = requestAnimationFrame(function draw(now) {
+      if (++n % 20 === 0) dye();
+      show((Math.max(0, now - start) / 40 + 40) % LOOP);
+      raf = requestAnimationFrame(draw);
+    });
     return () => cancelAnimationFrame(raf);
   }, [size]);
   return <canvas ref={canvas} className="cd-working" style={{ width: size, height: size }} aria-hidden="true" />;

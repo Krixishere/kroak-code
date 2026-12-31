@@ -19,7 +19,7 @@ import { calm } from "@/lib/settings";
 import { sayTally, sayTokens } from "@/lib/tally";
 import { toast } from "@/lib/toast";
 import { Answer } from "./Answer";
-import { Thought } from "./Thought";
+import { Details, Thought } from "./Thought";
 import { Item, Menu, ModelPick, Rename, ThinkPick } from "./bits";
 import { PlanNote, USAGE } from "./Accounts";
 import { ComputerPick } from "./Computer";
@@ -63,6 +63,9 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
   const model = p.model || siteModel;
   const info = models.find((m) => m.id === model);
   const showThoughts = p.thoughts || (isOneProvider(model) && p.think !== "off");
+  const can = (id?: string) => models.find((x) => x.id === id)?.thinking;
+  /** This model has shown its thoughts here before: without any, it just didn't think. */
+  const shares = (id?: string) => chat?.messages.some((m) => m.model === id && m.thought);
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   /** The end is out of sight. */
@@ -247,7 +250,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                 );
               return (
                 <li key={m.id} className="cd-it" data-last={last || undefined}>
-                  <Thought text={m.thought} mused={m.mused} ms={m.ms} shown={showThoughts} asked={m.asked} model={m.model} name={models.find((x) => x.id === m.model)?.label} chat={chat.id} answer={m.id} />
+                  <Thought text={m.thought} mused={m.mused} ms={m.ms} shown={showThoughts} think={m.think && can(m.model)} shares={shares(m.model)} asked={m.asked} model={m.model} />
                   {m.steps && <Steps list={m.steps} />}
                   <Answer text={m.content} views={m.views} done={m.done} folder={folderOf(chat)} shown={last || now?.of === m.id} test={stands(check, now?.of === m.id)} onOpen={onOpenFile} />
                   {check && <Checks check={check} busy={busy} running={now?.of === m.id} onFix={m.id === tried && !busy ? (text) => go(text) : undefined} />}
@@ -284,6 +287,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                         <IconEye size={15} strokeWidth={1.75} />
                       </button>
                     )}
+                    <Details asked={m.asked} model={m.model} name={models.find((x) => x.id === m.model)?.label} chat={chat.id} answer={m.id} />
                     <span>
                       {m.stopped ? `${tr("Stopped.")} ` : ""}
                       {models.find((x) => x.id === m.model)?.label ?? m.model}
@@ -304,10 +308,10 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
             })}
             {live && (
               <li className="cd-it" aria-busy="true">
-                {live.text && <Thought text={live.thought} mused={live.mused} shown={showThoughts} asked={live.asked} now={live.id} model={live.model} name={models.find((x) => x.id === live.model)?.label} chat={chat?.id} />}
+                {live.text && <Thought text={live.thought} mused={live.mused} shown={showThoughts} think={live.think && can(live.model)} shares={shares(live.model)} asked={live.asked} model={live.model} />}
                 {live.steps && <Steps list={live.steps} />}
                 {live.text && <Flowing text={live.text} views={live.views} on={p.flow} folder={chat?.files.length ? folderOf(chat) : chat?.folder} test={p.check === "always" || p.check === "test" ? "wait" : undefined} onOpen={onOpenFile} onGrow={toEnd} />}
-                <Busy {...live} first={tr("Reading the project")} name={models.find((x) => x.id === live.model)?.label} chat={chat?.id} />
+                <Busy {...live} first={tr("Reading the project")} thinks={can(live.model ?? model)} />
               </li>
             )}
           </ol>

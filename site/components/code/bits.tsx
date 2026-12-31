@@ -100,8 +100,8 @@ export function Menu({ label, icon, className = "icon-btn", children, text, role
       const w = m.offsetWidth;
       const h = m.offsetHeight;
       const up = r.bottom + h + 16 > innerHeight && r.top > innerHeight - r.bottom;
-      // Under its button, to the side where there is room; the tools of the box stand on the left.
-      const right = Boolean(at.closest(".cd-box"));
+      // Under its button, to the side where there is room; the tools of the box and of an answer stand on the left.
+      const right = Boolean(at.closest(".cd-box, .cd-it > footer"));
       m.style.left = `${Math.max(8, Math.min(right ? r.left : r.right - w, innerWidth - w - 8))}px`;
       m.dataset.right = String(right);
       m.style.top = `${up ? Math.max(8, r.top - h - 8) : r.bottom + 8}px`;
