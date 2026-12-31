@@ -2,6 +2,18 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.3
+
+- A new sign that Kroak is at work: six drops that go round, melt into one and burst apart again.
+- Some providers don’t pass on what a model thinks. The app now says so, and there is no arrow that opens nothing.
+- The request IDs and tokens of an answer have their own button below it.
+
+### Po polsku
+
+- Nowy znak, że Kroak pracuje: sześć kropel, które krążą, zlewają się w jedną i znów się rozpryskują.
+- Niektórzy dostawcy nie przekazują myśli modelu. Aplikacja mówi o tym wprost i nie pokazuje strzałki, pod którą nic nie ma.
+- ID żądań i tokeny odpowiedzi mają pod nią własny przycisk.
+
 ## 0.2.2
 
 - Add photos and files to the conversation: with the clip, by dropping them anywhere on it, or by pasting. The AI reads PDF, Word, Excel, PowerPoint, text and code, and looks at photos and scanned pages.
