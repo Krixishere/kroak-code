@@ -195,6 +195,12 @@ export function createWaves(canvas: HTMLCanvasElement, look: WavesLook): Waves |
   const step = (t: number) => {
     frame = 0;
     if (gone) return;
+    // Under a window nobody looks at them, and glass over something that moves has to be made anew for every picture.
+    if (open === 1 && document.querySelector("dialog[open]")) {
+      before = 0;
+      setTimeout(next, 250);
+      return;
+    }
     const lively = rings.length > 0 || open < 1;
     // The swell alone is slow enough for half the pictures.
     if (!lively && before && t - before < (now.light ? 45 : 28)) return next();

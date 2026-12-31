@@ -32,6 +32,16 @@ const parts = {
     await press("Send");
   })().catch((e) => document.title = String(e)); 1`,
   settings: `(async () => {${tools} await press("Settings"); })(); document.title`,
+  // The drop of the row, picked up and held between two words
+  held: `(() => {
+    Element.prototype.setPointerCapture = () => {};
+    const [, one, two] = document.querySelectorAll("dialog.cd-prefs .kp-seg:first-of-type > button");
+    const [a, b] = [one, two].map((e) => e.getBoundingClientRect());
+    const send = (name, x, buttons) => one.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, buttons, pointerId: 1, clientX: x, clientY: a.top + a.height / 2 }));
+    send("pointerdown", a.left + a.width / 2, 1);
+    setTimeout(() => send("pointermove", (a.right + b.left) / 2, 1), 600);
+    setTimeout(() => send("pointerup", a.left + a.width / 2, 0), 9000);
+  })(); 1`,
   folded: `(async () => {${tools} await press("Close", "dialog"); await wait(500); document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
 };
 const what = process.argv[2];

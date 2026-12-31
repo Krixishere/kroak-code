@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { calm, glassy, loop, Spring, swallowClick } from "@/lib/kropla";
+import { calm, canBend, glassy, loop, Spring, swallowClick } from "@/lib/kropla";
 
 /** The four sides of the drop; the side in front hurries, the one behind lags, so it stretches as it travels. */
 const FAST = 0.26;
 const SLOW = 0.37;
 /** Under a finger it keeps up. */
 const HELD = 0.85;
+/** A link and where it lies, and how much larger it is just now. */
+type Word = { el: HTMLElement; at: number[]; size: number };
 export type MoveTo = (l: number, t: number, r: number, b: number) => void;
 
 /** How far it swells past the link while held, in px: as glass it lifts off the row, plain it stays inside it. */
@@ -16,6 +18,10 @@ const SWELL = 2;
 /** On its own way to a link that was pressed it lifts a little less, and is glass for at least this long (ms). */
 const HOP = 6;
 const FLIGHT = 280;
+/** Where the glass can't bend what is under it, the words themselves grow by this share as it passes over them. */
+const LARGER = 0.16;
+/** The white has drained out of the drop after this long (ms): until it lands there is nothing of it to draw. */
+const DRAINED = 220;
 /** Once it lands the glass closes over this long, and goes wherever the drop goes until then (ms). */
 const CLOSING = 400;
 /** A press that lasts this long picks the drop up, moved or not (ms). */
@@ -32,7 +38,7 @@ export function useKroplaMark({ active, links, drag = false, onMove }: { active:
   const box = useRef<HTMLElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
   const lift = useRef<HTMLSpanElement>(null);
-  const live = useRef<{ s: Spring[]; grow: Spring; run: ReturnType<typeof loop>; lower: () => void; on: boolean; held: boolean; hop: number; landed: number; pressed: number; walls: number[] } | null>(null);
+  const live = useRef<{ s: Spring[]; grow: Spring; run: ReturnType<typeof loop>; lower: () => void; on: boolean; held: boolean; hop: number; landed: number; raised: number; pressed: number; walls: number[]; words: Word[] } | null>(null);
 
   const moved = useRef(onMove);
   useLayoutEffect(() => {
@@ -46,14 +52,15 @@ export function useKroplaMark({ active, links, drag = false, onMove }: { active:
     /** Lands on the row again. */
     const lower = () => {
       grow.go(0, 0.32);
-      if (live.current) Object.assign(live.current, { hop: 0, landed: performance.now() });
+      if (live.current) Object.assign(live.current, { hop: 0, raised: 0, landed: performance.now() });
       if (box.current) delete box.current.dataset.lift;
       run.wake();
     };
     const run = loop((dt) => {
       const go = [...s, grow].map((q) => q.step(dt)).some(Boolean);
       const el = pill.current;
-      if (el) {
+      const raised = live.current?.raised;
+      if (el && !(raised && performance.now() - raised > DRAINED)) {
         // However hard it is thrown, it never leaves the row: at the end it flattens against the wall.
         const [x0, y0, x1, y1] = live.current?.walls ?? [-Infinity, -Infinity, Infinity, Infinity];
         const l = Math.max(x0, s[0].x);
@@ -81,13 +88,22 @@ export function useKroplaMark({ active, links, drag = false, onMove }: { active:
         const sy = Math.max(0.4, (s[3].x - s[1].x + (grow.x - flat) * 2) / h);
         up.style.transform = `translate(${(s[0].x + s[2].x - w) / 2}px, ${(s[1].x + s[3].x - h) / 2}px) scale(${sx}, ${sy})`;
       }
+      const larger = up && !canBend() ? (LARGER * Math.max(0, grow.x)) / HOP : 0;
+      for (const word of live.current?.words ?? []) {
+        const [l, t, r, b] = word.at;
+        const over = larger && Math.max(0, Math.min(r, s[2].x) - Math.max(l, s[0].x)) * Math.max(0, Math.min(b, s[3].x) - Math.max(t, s[1].x));
+        const size = Math.round((1 + (larger * over) / Math.max(1, (r - l) * (b - t))) * 500) / 500;
+        if (size === word.size) continue;
+        word.size = size;
+        word.el.style.transform = size === 1 ? "" : `scale(${size})`;
+      }
       // Pressed, not held: it is glass only on its way there.
       const hop = live.current?.hop;
       if (hop && performance.now() - hop > FLIGHT && s.every((q) => Math.abs(q.to - q.x) < 1.5)) lower();
       moved.current?.(s[0].x - grow.x, s[1].x - grow.x, s[2].x + grow.x, s[3].x + grow.x);
       return go || Boolean(hop);
     });
-    return (live.current = { s, grow, run, lower, on: false, held: false, hop: 0, landed: -CLOSING, pressed: 0, walls: [-Infinity, -Infinity, Infinity, Infinity] });
+    return (live.current = { s, grow, run, lower, on: false, held: false, hop: 0, landed: -CLOSING, raised: 0, pressed: 0, walls: [-Infinity, -Infinity, Infinity, Infinity], words: [] });
   }, []);
 
   /** Lifts the drop off the row, `by` px larger on every side. */
@@ -96,7 +112,10 @@ export function useKroplaMark({ active, links, drag = false, onMove }: { active:
     const el = box.current;
     if (!d || !el) return;
     const glass = Boolean(lift.current) && glassy();
-    if (glass) el.dataset.lift = "";
+    if (glass) {
+      el.dataset.lift = "";
+      d.raised ||= performance.now();
+    }
     d.grow.go(glass ? by : SWELL, seconds);
     d.run.wake();
   }, []);
@@ -145,6 +164,11 @@ export function useKroplaMark({ active, links, drag = false, onMove }: { active:
       Math.max(...row.map((a) => a.offsetLeft + a.offsetWidth)),
       Math.max(...row.map((a) => a.offsetTop + a.offsetHeight)),
     ];
+    d.words = row.map((el) => ({
+      el,
+      at: [el.offsetLeft, el.offsetTop, el.offsetLeft + el.offsetWidth, el.offsetTop + el.offsetHeight],
+      size: d.words.find((x) => x.el === el)?.size ?? 1,
+    }));
     const { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = link;
     const now = !d.on || calm();
     if (drag && !now && performance.now() - d.pressed < 500 && Math.abs(l - d.s[0].to) + Math.abs(t - d.s[1].to) > 8) hop();

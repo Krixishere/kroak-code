@@ -4,19 +4,17 @@
  * Engines without it, on macOS 15 and on Windows, never read this.
  */
 @supports (-apple-visual-effect: -apple-system-glass-material) {
-  .kp {
+  :not(.kp-knob, .kp-lift) > .kp {
     -apple-visual-effect: -apple-system-glass-material;
     border-radius: inherit;
     /* The site fades the layers inside, which aren't there now. */
     opacity: var(--seen);
   }
-  .kp > :is(.kp-fog, .kp-lens, .kp-rim) {
+  :not(.kp-knob, .kp-lift) > .kp > :is(.kp-fog, .kp-lens, .kp-rim) {
     display: none;
   }
-  /* The knob of a slider or switch and the drop of a row, while they are held: clear, as those of the system. */
-  :is(.kp-knob, .kp-lift) > .kp {
-    -apple-visual-effect: -apple-system-glass-material-clear;
-  }
+  /* What moves under a finger, the knob of a slider or switch and the drop of a row, stays the site's: the system blurs the
+     words under its glass, mirrors the white of the drop in it, and is too slow to do that for every frame. */
   /* Buttons, rows of choices and lists. What is white stays white: it is the one thing to press. */
   .btn:not(.btn-light),
   .kp-seg,

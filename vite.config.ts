@@ -21,7 +21,7 @@ const layers = (): Plugin => ({
       const base = [app, site].find((b) => at.startsWith(b + path.sep));
       if (base) to = path.relative(base, at);
     }
-    return to === undefined || /\.css/.test(to) ? undefined : (file(path.join(app, to)) ?? file(path.join(site, to)));
+    return to === undefined || /\.css\?/.test(to) ? undefined : (file(path.join(app, to)) ?? file(path.join(site, to)));
   },
 });
 
