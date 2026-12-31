@@ -424,7 +424,7 @@
   margin-top: 12px;
 }
 
-/* ---------- thinking: drops that go round (ui/Working), what it is doing, and its thoughts as they form ---------- */
+/* ---------- thinking: a field of lights (site/Matrix), what it is doing, and its thoughts as they form ---------- */
 .kt {
   animation: kroak-in 240ms var(--ease-out) both;
 }
@@ -452,8 +452,16 @@ button.kt-now:focus-visible {
 .kt-now[aria-expanded="true"] > svg {
   rotate: 180deg;
 }
-.kt-now > canvas {
+.matrix {
   flex: none;
+}
+/* The frog can be pressed: it has a game to play */
+.kt[data-frog] .matrix {
+  cursor: pointer;
+  transition: scale 160ms var(--ease-out);
+  &:active {
+    scale: 0.92;
+  }
 }
 /* Light runs along the words */
 .kt-label {
@@ -466,7 +474,7 @@ button.kt-now:focus-visible {
   content: attr(data-text) / "";
   position: absolute;
   inset: 0;
-  color: #fff;
+  color: color-mix(in srgb, var(--tint, #fff) 70%, #fff);
   -webkit-mask: linear-gradient(90deg, #0000 34%, #000 46% 54%, #0000 66%) 0 0 / 300% 100% no-repeat;
   mask: linear-gradient(90deg, #0000 34%, #000 46% 54%, #0000 66%) 0 0 / 300% 100% no-repeat;
   animation: kt-shine 2s linear infinite;

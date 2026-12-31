@@ -6,7 +6,7 @@ Kroak Code counts nothing: no analytics, no crash reports. It works without an a
 | --- | --- | --- |
 | Conversations and projects | On your computer | Nobody, until you ask something |
 | Their copies, if you sign in | On krixishere.org, under your account | That site, which runs at Cloudflare. They are sent encrypted and only your sign-in opens them, but the owner of the site could technically read them |
-| Who you are, if you sign in | On krixishere.org and your computer | The same site: your name, and the number of the Google, GitHub, Discord or Claude account you chose. Not your e-mail address, and no access to anything in that account |
+| Who you are, if you sign in | On krixishere.org and your computer | The same site: your name and picture, which you can change or take away in the app, and the number of the Google, GitHub, Discord or Claude account you chose. Not your e-mail address, and no access to anything in that account |
 | A question, with the files, pictures and earlier messages it needs | | The service of the model you picked |
 | What the AI reads on your computer, and what its commands answer | | The same service, if you allowed it |
 | Keys and the sign-ins with ChatGPT and krixishere.org | Encrypted on your computer, the key to them in the Keychain or the Credential Manager | Each only to the service it is from |

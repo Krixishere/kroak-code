@@ -155,6 +155,49 @@ export function labelFromId(id: string): string {
 /** The maker's name for a logo key. */
 export const makerOf = (brand: string) => MAKERS[brand] ?? "tomdacat";
 
+/** Who made a model, whoever serves it: Claude is Anthropic's at its own API, at tomdacat and at OneProvider alike. */
+export type Family = { id: string; name: string; /** What its models are called, where that isn't the name of the maker. */ known?: string; brand: string };
+/** In this order in every list; makers that aren't here come after them, by name. */
+const FAMILIES: (Family & { by: RegExp })[] = [
+  { id: "anthropic", name: "Anthropic", known: "Claude", brand: "claude", by: /claude|anthropic/ },
+  { id: "openai", name: "OpenAI", known: "GPT", brand: "openai", by: /^(?:gpt|chatgpt|codex|o[134](?:-|$))|openai/ },
+  { id: "google", name: "Google", known: "Gemini", brand: "gemini", by: /^(?:gemini|gemma)|google/ },
+  { id: "xai", name: "xAI", known: "Grok", brand: "grok", by: /^grok|\bx-?ai\b/ },
+  { id: "deepseek", name: "DeepSeek", brand: "deepseek", by: /deepseek/ },
+  { id: "alibaba", name: "Alibaba", known: "Qwen", brand: "qwen", by: /^(?:qwen|qwq)|alibaba/ },
+  { id: "zhipu", name: "Zhipu", known: "GLM", brand: "zhipu", by: /^(?:glm|chatglm)|zhipu|\bz-?\.?ai\b/ },
+  { id: "moonshot", name: "Moonshot AI", known: "Kimi", brand: "", by: /^kimi|moonshot/ },
+  { id: "minimax", name: "MiniMax", brand: "", by: /minimax/ },
+  { id: "mistral", name: "Mistral", brand: "", by: /mistral|^(?:mixtral|codestral|devstral|magistral|ministral)/ },
+  { id: "meta", name: "Meta", known: "Llama", brand: "", by: /^llama|\bmeta\b/ },
+  { id: "nvidia", name: "NVIDIA", known: "Nemotron", brand: "nvidia", by: /^nemotron|nvidia/ },
+  { id: "xiaomi", name: "Xiaomi", known: "MiMo", brand: "", by: /^mimo|xiaomi/ },
+];
+const REST: Family = { id: "", name: "Others", brand: "" };
+export function familyOf(m: Pick<ModelInfo, "id" | "maker" | "brand">): Family {
+  // Its own name says more than the service: "oneprovider:anthropic/claude-…" and "claude-…-free" are one family.
+  const name = modelName(m.id.replace(/^[\w-]+:/, ""));
+  const maker = m.maker.toLowerCase();
+  const found = FAMILIES.find((f) => f.by.test(name)) ?? FAMILIES.find((f) => f.brand && f.brand === m.brand) ?? FAMILIES.find((f) => f.by.test(maker));
+  if (found) return found;
+  // A service that names itself as the maker says nothing about who made it.
+  return !maker || /^(?:tomdacat|oneprovider)/.test(maker) ? REST : { id: maker, name: m.maker, brand: m.brand };
+}
+/** The models of each maker together, in the order they had among themselves. */
+export function byFamily<M extends Pick<ModelInfo, "id" | "maker" | "brand">>(models: M[]): (Family & { models: M[] })[] {
+  const all = new Map<string, Family & { models: M[] }>();
+  for (const m of models) {
+    const { id, name, known, brand } = familyOf(m);
+    if (!all.has(id)) all.set(id, { id, name, known, brand, models: [] });
+    all.get(id)!.models.push(m);
+  }
+  const place = (f: Family) => {
+    const i = FAMILIES.findIndex((x) => x.id === f.id);
+    return i >= 0 ? i : f.id ? FAMILIES.length : FAMILIES.length + 1;
+  };
+  return [...all.values()].sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name));
+}
+
 /**
  * The model as listed, with what the admin changed on top. `catalog` is tomdacat's own list (lib/ai-catalog.ts);
  * without it, the few models written into this file are used.

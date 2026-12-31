@@ -73,7 +73,7 @@ The installer for Windows isn't signed yet, and Windows warns you about that. Ho
 
 Raise `version` in `package.json` and push to `main`. GitHub builds both systems, starts them, and publishes the release. It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, the other half of the public key in `src-tauri/tauri.conf.json`. Without that key no installed app will ever take an update again, so keep a copy.
 
-The account lives on krixishere.org: `/code/app` signs somebody in, in the browser, and `/api/app` keeps the packed conversations. `tests/fake.mjs` plays both, so none of it needs a real account.
+The account lives on krixishere.org: `/code/app` signs somebody in, in the browser, and `/api/app` keeps the packed conversations, the name and the picture. `tests/fake.mjs` plays both, so none of it needs a real account.
 
 ## Licence
 

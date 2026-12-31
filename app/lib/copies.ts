@@ -23,7 +23,15 @@ async function call(to: string, init: RequestInit = {}): Promise<Response> {
 const through = async (bytes: BodyInit, by: CompressionStream | DecompressionStream) => new Response(new Response(bytes).body!.pipeThrough(by as ReadableWritablePair<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>));
 export const pack = async (text: string) => new Uint8Array(await (await through(text, new CompressionStream("gzip"))).arrayBuffer());
 
-export const copies = async () => ((await (await call("chats")).json()) as { chats: Copy[] }).chats;
+/** `me`: the version of the name and picture there. */
+export const copies = async () => (await (await call("chats")).json()) as { chats: Copy[]; me?: number };
+/** Checked again here: it goes into the page. */
+const PICTURE = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+export async function fetchMe(): Promise<{ name: string; picture: string; at: number }> {
+  const m = (await (await call("me")).json()) as { name?: unknown; picture?: unknown; at?: unknown };
+  return { name: typeof m.name === "string" ? m.name.slice(0, 60) : "", picture: typeof m.picture === "string" && PICTURE.test(m.picture) ? m.picture : "", at: Number(m.at) || 0 };
+}
+export const putMe = async (name: string, picture: string) => ((await (await call("me", { method: "PUT", body: JSON.stringify({ name, picture }), headers: { "Content-Type": "application/json" } })).json()) as { at: number }).at;
 export const fetchCopy = async (id: string) => (await through(await (await call(`chats/${id}`)).arrayBuffer(), new DecompressionStream("gzip"))).text();
 /** `was`: what lay there when this computer last looked. */
 export const putCopy = (id: string, bytes: Uint8Array<ArrayBuffer>, sum: string, was = "") => call(`chats/${id}`, { method: "PUT", body: bytes, headers: { "x-sum": sum, "x-was": was } });

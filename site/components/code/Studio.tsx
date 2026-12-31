@@ -13,6 +13,7 @@ import { loadPictures } from "@/lib/code/pictures-client";
 import type { Kit as KitType } from "@/lib/code/shared";
 import { loadPrefs, moveIn, prefs, setPrefs } from "@/lib/code/store";
 import Chat from "./Chat";
+import HopWindow from "./HopWindow";
 import Project from "./Project";
 import Settings, { type KeyViews, type Page } from "./Settings";
 import Split from "./Split";
@@ -253,6 +254,7 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
           </section>
         ))}
       </div>
+      <HopWindow />
       <Settings page={settings} onPage={setSettings} models={models} siteModel={siteModel} claude={claude} oneprovider={oneprovider} />
     </div>
   );

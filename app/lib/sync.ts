@@ -4,6 +4,7 @@ import { makeState, shelf, uid } from "@/lib/code/store";
 import { lang, tr } from "@/lib/code/i18n";
 import { Changed, copies, dropAll, dropCopy, Ended, fetchCopy, pack, putCopy } from "./copies";
 import { native, type Member } from "./native";
+import { forgetMe, meOf, syncMe } from "./profile";
 
 /*
  * Conversations on every computer of one person, through their account at krixishere.org. The sum of what was the same on
@@ -96,7 +97,10 @@ function soon(ms: number) {
 // ---------- both sides ----------
 
 async function round() {
-  const there = new Map((await copies()).map((c) => [c.id, c]));
+  const all = await copies();
+  // The name and picture stand on their own: without them the conversations still go across.
+  const named = syncMe(all.me).catch((e) => e);
+  const there = new Map(all.chats.map((c) => [c.id, c]));
   const know = (id: string, sum: string | null) => {
     if (sum) kept.known[id] = sum;
     else delete kept.known[id];
@@ -162,6 +166,8 @@ async function round() {
     if (!still()) return;
     know(chat.id, sum);
   }
+  const wrong = await named;
+  if (wrong) throw wrong;
   account.set({ at: Date.now(), n: chats.get().list.filter((c) => kept.known[c.id]).length, big, error: "" });
 }
 
@@ -202,13 +208,14 @@ export function sync(): Promise<void> {
 
 // ---------- the account ----------
 
-const EVERY = 180_000;
+const EVERY = 60_000;
 function begin(user: Member) {
   // Another account knows nothing of what was brought to the last one.
   if (kept.user !== user.id) {
     kept = { user: user.id, known: {}, gone: [] };
     write();
   }
+  meOf(user.id);
   account.set({ user, error: "" });
   void sync();
 }
@@ -218,12 +225,13 @@ export async function wakeAccount() {
   if (user) begin(user);
   account.set({ awake: true });
   setInterval(() => document.hasFocus() && void sync(), EVERY);
-  addEventListener("focus", () => Date.now() - account.get().at > 30_000 && void sync());
+  addEventListener("focus", () => Date.now() - account.get().at > 8_000 && void sync());
 }
 export const accountIn = async () => begin(await native.accountIn(lang() === "pl"));
 /** The conversations stay, here and in the account. */
 export async function accountOut() {
   account.set({ user: null, error: "", at: 0 });
+  forgetMe();
   await native.accountOut();
 }
 /** Takes everything off the site and ends the sign-in on all computers, so that none of them puts it back. */
@@ -239,6 +247,7 @@ export async function accountWipe() {
   }
   kept = { user: "", known: {}, gone: [] };
   write();
+  forgetMe();
   account.set({ at: 0, error: "" });
   await native.accountOut();
 }

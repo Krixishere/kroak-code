@@ -376,22 +376,22 @@ html[data-invert] .kp-menu {
   .kp-menu:popover-open {
     scale: 0.94 0.7;
   }
-  .kp-menu:popover-open > .kp-menu-list {
+  .kp-menu:popover-open > :is(.kp-menu-list, .kp-menu-tabs) {
     opacity: 0;
     filter: blur(8px);
   }
 }
-.kp-menu > .kp-menu-list {
+.kp-menu > :is(.kp-menu-list, .kp-menu-tabs) {
   transition:
     opacity 160ms,
     filter 240ms var(--ease-out);
 }
-.kp-menu:not(:popover-open) > .kp-menu-list {
+.kp-menu:not(:popover-open) > :is(.kp-menu-list, .kp-menu-tabs) {
   opacity: 0;
   transition-duration: 110ms;
 }
 .kp-menu[data-keyed],
-.kp-menu[data-keyed] > .kp-menu-list {
+.kp-menu[data-keyed] > :is(.kp-menu-list, .kp-menu-tabs) {
   transition: none;
 }
 .kp-menu-list {
@@ -403,7 +403,7 @@ html[data-invert] .kp-menu {
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
-.kp-menu-list > [role="option"] {
+.kp-menu-list [role="option"] {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -415,16 +415,16 @@ html[data-invert] .kp-menu {
   user-select: none;
   -webkit-user-select: none;
 }
-.kp-menu-list > [data-at="true"] {
+.kp-menu-list [data-at="true"] {
   background: rgb(255 255 255 / 0.14);
 }
-.kp-menu-list > [role="option"] > span {
+.kp-menu-list [role="option"] > span {
   flex: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.kp-menu-list > [role="option"] small {
+.kp-menu-list [role="option"] small {
   display: block;
   margin-top: 1px;
   overflow: hidden;
@@ -433,8 +433,68 @@ html[data-invert] .kp-menu {
   line-height: 1.3;
   text-overflow: ellipsis;
 }
-.kp-menu-list > [role="option"]:has(small) {
+.kp-menu-list [role="option"]:has(small) {
   min-height: 54px;
+}
+
+/* One key for each group, over the list */
+.kp-menu-tabs {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px 6px 0;
+  > button {
+    flex: 1 0 auto;
+    min-width: 38px;
+    padding: 0 9px;
+    display: grid;
+    place-items: center;
+    height: 36px;
+    border-radius: 14px;
+    color: rgb(255 255 255 / 0.62);
+    font-size: 13px;
+    font-weight: 640;
+    &[data-at="true"] {
+      background: rgb(255 255 255 / 0.14);
+      color: #fff;
+    }
+    &:active {
+      scale: 0.95;
+    }
+    @media (hover: hover) {
+      &:hover {
+        color: #fff;
+      }
+    }
+  }
+}
+.kp-menu:has(> .kp-menu-tabs) {
+  flex-direction: column;
+}
+/* Whose the ones below are. It stays in view while they pass under it. */
+.kp-menu-group {
+  position: sticky;
+  z-index: 1;
+  top: -6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin: 0 -6px;
+  padding: 4px 20px 0;
+  background: linear-gradient(rgb(16 16 16 / 0.97) 76%, rgb(16 16 16 / 0));
+  color: rgb(255 255 255 / 0.62);
+  font-size: 13px;
+  white-space: nowrap;
+  > b {
+    color: #fff;
+    font-weight: 640;
+  }
+}
+[role="group"] + [role="group"] > .kp-menu-group {
+  margin-top: 6px;
 }
 
 /* A menu with small print in it (the chat's models): the same glass, darker */

@@ -12,7 +12,7 @@ Their copies, if you sign in
 
 Who you are, if you sign in
   Where: On krixishere.org and your computer
-  Who gets it: The same site: your name, and the number of the Google, GitHub, Discord or Claude account you chose. Not your e-mail address, and no access to anything in that account
+  Who gets it: The same site: your name and picture, which you can change or take away in the app, and the number of the Google, GitHub, Discord or Claude account you chose. Not your e-mail address, and no access to anything in that account
 
 A question, with the files, pictures and earlier messages it needs
   Who gets it: The service of the model you picked

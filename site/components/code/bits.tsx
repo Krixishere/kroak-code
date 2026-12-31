@@ -4,13 +4,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Kropla from "@/components/kropla/Kropla";
 import Select from "@/components/kropla/Select";
 import { AiLogo } from "@/components/brand-logos";
+import { AI_LOGOS } from "@/components/brand-logos.data";
 import { IconBookOpen, IconBrain, IconEye } from "@/components/keyline";
 import { isChatGpt } from "@/lib/accounts";
 import { isShared, sharedPrice } from "@/lib/shared-models";
-import { fitEffort, isClaude, isOneProvider, type ModelInfo } from "@/lib/ai-models";
+import { byFamily, fitEffort, isClaude, isOneProvider, type ModelInfo } from "@/lib/ai-models";
 import type { Prefs } from "@/lib/code/store";
 import { limitsOf, tokens } from "@/lib/model-limits";
 import { locale, said, tr } from "@/lib/code/i18n";
+import { providerOf } from "@/lib/code/provider";
 import { useGuest } from "./place";
 
 const credits = (n: number) => n.toLocaleString(locale());
@@ -59,12 +61,18 @@ function ModelNote({ model: m, price }: { model: ModelInfo; price: string }) {
   );
 }
 
-/** Which model answers. */
+/** Which model answers: under the name of who made it, whichever service it comes from. */
 export function ModelPick({ models, value, onChange, label = tr("Model") }: { models: ModelInfo[]; value: string; onChange: (id: string) => void; label?: string }) {
   const guest = Boolean(useGuest());
-  return <Select label={label} value={value} onChange={onChange} className="cd-pick" options={models.map((m) => {
-    const { note, title } = price(m, guest);
-    return { value: m.id, label: m.label, title, note: <ModelNote model={m} price={note} />, icon: <AiLogo brand={m.brand} size={15} /> };
+  return <Select label={label} value={value} onChange={onChange} className="cd-pick" options={byFamily(models).flatMap((f) => {
+    const group = { id: f.id, label: tr(f.name), note: f.known, icon: f.brand in AI_LOGOS ? <AiLogo brand={f.brand} size={16} /> : undefined };
+    // From more than one service, each says which.
+    const many = !guest && new Set(f.models.map((m) => providerOf(m.id).id)).size > 1;
+    return f.models.map((m) => {
+      const { note, title } = price(m, guest);
+      const by = providerOf(m.id).name;
+      return { value: m.id, label: m.label, title, group, note: <ModelNote model={m} price={many && !note.includes(by) ? `${by}, ${note[0].toLowerCase()}${note.slice(1)}` : note} />, icon: <AiLogo brand={m.brand || f.brand} size={15} /> };
+    });
   })} />;
 }
 

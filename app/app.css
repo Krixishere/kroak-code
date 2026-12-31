@@ -169,6 +169,72 @@ body {
     color: #fff;
   }
 }
+/* Name and picture in the account */
+.ap-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 28%;
+  background: #fff;
+  color: #000;
+  font-weight: 680;
+  line-height: 1;
+  object-fit: cover;
+}
+.ap-me {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 0 18px;
+  > button {
+    position: relative;
+    flex: none;
+    border-radius: 21px;
+    transition: scale 160ms var(--ease-out);
+    > svg {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      color: #fff;
+      opacity: 0;
+      transition: opacity 140ms;
+    }
+    > .ap-face {
+      transition: filter 160ms;
+    }
+    &:active {
+      scale: 0.96;
+    }
+    &:is(:hover, :focus-visible, [data-over]) {
+      > svg {
+        opacity: 1;
+      }
+      > .ap-face {
+        filter: brightness(0.38);
+      }
+    }
+  }
+  > div {
+    flex: 1;
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    max-width: 340px;
+  }
+  .field {
+    width: 100%;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    padding-left: 2px;
+    color: var(--text-3);
+    font-size: 13px;
+  }
+}
 /* Whose conversations these are, at the foot of the sidebar */
 .ap-who {
   display: flex;

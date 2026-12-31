@@ -120,10 +120,15 @@ const hosts = {
     const token = (q.headers.authorization ?? "").replace("Bearer ", "");
     if (!play.members.has(token)) return [401, { error: "ended" }];
     if (to === "out") return play.members.delete(token), { ok: true };
-    if (to === "account") return play.copies.clear(), play.members.clear(), { ok: true };
+    if (to === "account") return (play.me = null), play.copies.clear(), play.members.clear(), { ok: true };
+    if (to === "me") {
+      if (q.method !== "PUT") return play.me ?? { name: "", picture: "", at: 0 };
+      play.me = { ...JSON.parse(body), at: Date.now() };
+      return { at: play.me.at };
+    }
     if (to !== "chats") return;
     const c = play.copies.get(id);
-    if (!id) return { chats: [...play.copies].map(([id, c]) => ({ id, sum: c.sum, gone: !c.bytes, size: c.bytes?.length ?? 0 })), used: 0, most: 40e6 };
+    if (!id) return { chats: [...play.copies].map(([id, c]) => ({ id, sum: c.sum, gone: !c.bytes, size: c.bytes?.length ?? 0 })), used: 0, most: 40e6, me: play.me?.at ?? 0 };
     if (q.method === "GET") return c?.bytes ? (res.writeHead(200, { "content-type": "application/octet-stream" }).end(c.bytes), null) : [404, { error: "none" }];
     if ((c?.sum ?? "") !== q.headers["x-was"]) return [409, { error: "changed" }];
     const sum = q.method === "PUT" ? q.headers["x-sum"] : createHash("sha256").update(randomUUID()).digest("hex");

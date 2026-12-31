@@ -92,6 +92,44 @@ await step("sends only what changed", async () => {
   await app.wait(1500);
   assert.equal(sent(), before);
 });
+const face = () => document.querySelector(".ap-who img")?.src ?? "";
+await step("a name and a picture go to the account", async () => {
+  await app.run(() => {
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    const name = document.querySelector(".ap-me .field");
+    name.focus();
+    set.call(name, "  Frog   of the Pond ");
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    name.blur();
+  });
+  await app.until(() => document.querySelector(".ap-who").innerText.includes("Frog of the Pond"));
+  await app.run(async () => {
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [600, 900];
+    const g = c.getContext("2d");
+    const sky = g.createLinearGradient(0, 0, 600, 900);
+    sky.addColorStop(0, "#9be15d");
+    sky.addColorStop(1, "#00745a");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 600, 900);
+    g.fillStyle = "#fff";
+    for (const x of [200, 400]) g.beginPath(), g.arc(x, 330, 80, 0, 7), g.fill();
+    g.fillStyle = "#000";
+    for (const x of [210, 410]) g.beginPath(), g.arc(x, 330, 34, 0, 7), g.fill();
+    const files = new DataTransfer();
+    files.items.add(new File([await new Promise((r) => c.toBlob(r))], "me.png", { type: "image/png" }));
+    const input = document.querySelector(".ap-me input[type=file]");
+    input.files = files.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await app.until(face);
+  for (let i = 0; i < 100 && !(play.me?.picture && play.me.name === "Frog of the Pond"); i++) await app.wait(100);
+  assert.equal(play.me.name, "Frog of the Pond");
+  assert.match(play.me.picture, /^data:image\/(webp|jpeg);base64,/);
+  assert.ok(play.me.picture.length < 60_000, `${play.me.picture.length}`);
+  await app.wait(400);
+  await picture("account-me");
+});
 await step("the sign-in lies nowhere in the open", async () => {
   const [token] = play.members;
   assert.ok(!(await app.run(() => JSON.stringify({ ...localStorage }) + document.documentElement.outerHTML)).includes(token));
@@ -126,6 +164,17 @@ await step("another computer gets them, and loses nothing of its own", async () 
   await app.sees("My other version (from this computer)");
   await app.until((t) => document.querySelector(".cd-left").innerText.includes(t), one.title);
   await kept((all) => all.some((t) => t.includes("from this computer")));
+});
+await step("name and picture are there too, and follow what is changed elsewhere", async () => {
+  await app.until((src) => document.querySelector(".ap-who img")?.src === src && document.querySelector(".ap-who").innerText.includes("Frog of the Pond"), play.me.picture);
+  play.me = { name: "Renamed at home", picture: "", at: play.me.at + 5 };
+  await app.press("Sync now", "dialog");
+  await app.until(() => !document.querySelector(".ap-who img") && document.querySelector(".ap-who").innerText.includes("Renamed at home"));
+  // What isn't a picture is not put into the page.
+  play.me = { name: "Renamed at home", picture: "https://elsewhere.example/a.png", at: play.me.at + 5 };
+  await app.press("Sync now", "dialog");
+  await app.wait(600);
+  assert.equal(await app.run(face), "");
 });
 await step("a change made elsewhere arrives", async () => {
   const [id, c] = [...play.copies].find(([, c]) => c.bytes && unpacked(c).includes("from this computer"));

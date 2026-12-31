@@ -7,8 +7,18 @@ import { Copy } from "@/components/ui/Buttons";
 import { calm } from "@/lib/settings";
 import type { Stream } from "./LiveReply";
 import { creditsFor, sayTally, tokensIn } from "@/lib/tally";
-import Working from "@/components/ui/Working";
+import Matrix, { tint, type Pattern } from "./Matrix";
 
+/** The dots for what it is doing: they change with the words next to them. */
+const PATTERNS: Record<string, Pattern> = {
+  Thinking: "embers",
+  "Thinking it through": "swing",
+  "Looking it up": "scan",
+  "Putting it together": "spiral",
+  "Still on it": "orbit",
+  "This one takes a while": "frog",
+  Writing: "wave",
+};
 
 /** What Kroak is busy with before the words come, and for how long. `numbers`: its tokens and credits too, for the admin. */
 export function Waiting({ text, stream, numbers, onGrow }: { text: string; stream: RefObject<Stream>; numbers: boolean; onGrow: () => void }) {
@@ -22,11 +32,11 @@ export function Waiting({ text, stream, numbers, onGrow }: { text: string; strea
     const id = setInterval(look, 160);
     return () => clearInterval(id);
   }, [stream, numbers]);
-  return <Thinking text={text} onGrow={onGrow} {...now} />;
+  return <Thinking text={text} pattern={PATTERNS[text] ?? "embers"} onGrow={onGrow} {...now} />;
 }
 
-/** Drops that go round, what it is doing, how far it has come, and its thoughts as they form. */
-export function Thinking({ text, thought = "", facts, onGrow }: { text: string; thought?: string; /** "4 s", "312 tokens", "0.02 credits". */ facts: string[]; onGrow?: () => void }) {
+/** A field of lights, what it is doing, how far it has come, and its thoughts as they form. */
+export function Thinking({ text, pattern, thought = "", facts, onGrow, onFrog }: { text: string; pattern: Pattern; thought?: string; /** "4 s", "312 tokens", "0.02 credits". */ facts: string[]; onGrow?: () => void; /** The frog among the lights was pressed. */ onFrog?: () => void }) {
   const [open, setOpen] = useState(false);
   const grow = useRef(onGrow);
   useEffect(() => {
@@ -45,7 +55,19 @@ export function Thinking({ text, thought = "", facts, onGrow }: { text: string; 
 
   const now = (
     <>
-      <Working size={28} />
+      <Matrix
+        pattern={pattern}
+        size={30}
+        beat={Math.floor(thought.length / 60)}
+        onClick={
+          pattern === "frog" && onFrog
+            ? (e) => {
+                e.stopPropagation();
+                onFrog();
+              }
+            : undefined
+        }
+      />
       <span className="kt-words">
         <span key={text} className="kt-label" data-text={text}>
           {text}
@@ -60,7 +82,7 @@ export function Thinking({ text, thought = "", facts, onGrow }: { text: string; 
     </>
   );
   return (
-    <div className="kt" data-open={open || undefined}>
+    <div className="kt" data-open={open || undefined} data-frog={(pattern === "frog" && Boolean(onFrog)) || undefined} style={{ "--tint": tint(pattern) } as React.CSSProperties}>
       {any ? (
         <button type="button" className="kt-now" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {now}
