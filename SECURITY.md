@@ -28,4 +28,5 @@ What the AI does after you chose **Works on its own** isn't a hole: a command ca
 - A [bot](.github/bot/look.mjs) reads each pull request without running it. It stops keys, hidden letters and programs, and points at new addresses, dependencies and the places where keys are handled.
 - Tests from forks run without any secret. The actions they use are pinned to exact commits.
 - CodeQL reads the code on every change and once a week. New dependencies are checked against known holes.
+- Microsoft Defender and ClamAV go through the files of a release before it comes out, and once a week after that. GitHub signs which commit each file was built from. [How to check it](SAFETY.md).
 - Updates are signed, and the app refuses any other.

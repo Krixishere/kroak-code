@@ -47,7 +47,11 @@ export async function ask(req: CodeRequest, signal: AbortSignal, onGrow?: (now: 
         if (e.t === "meta") Object.assign(out, { model: e.model, read: e.read, cost: e.cost });
         else if (e.t === "text") out.text += e.v;
         else if (e.t === "reasoning") out.thought += e.v;
-        else if (e.t === "tool") out.steps = [...(out.steps ?? []).filter((s) => s.id !== e.step.id), e.step];
+        else if (e.t === "tool") {
+          const at = (out.steps ?? []).findIndex((s) => s.id === e.step.id);
+          // It keeps its place: several run at once, and the quick one doesn't pass the others.
+          out.steps = at < 0 ? [...(out.steps ?? []), { ...e.step, from: out.text.length }] : out.steps!.map((s, i) => (i === at ? { ...e.step, from: s.from } : s));
+        }
         else if (e.t === "again") out.again = true;
         else if (e.t === "id") out.id = e.id;
         else if (e.t === "asked") {

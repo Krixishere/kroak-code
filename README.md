@@ -22,6 +22,10 @@ Take the newest file from [Releases](https://github.com/Krixishere/kroak-code/re
 
 The app isn't signed with a certificate paid for at Microsoft or Apple, so the first start brings a warning. On Windows choose **More info**, then **Run anyway**. On a Mac open it once, then go to **System Settings, Privacy & Security** and choose **Open Anyway**.
 
+## Is it safe?
+
+We put no malware in it and know of none, and you don't have to take our word for it: the code is open, GitHub builds the files and signs where they come from, and two virus scanners go through them before a release and every week after. [SAFETY.md](SAFETY.md) says how to check each of these yourself, and what they don't prove.
+
 ## Where the keys are
 
 Keys and the ChatGPT sign-in are encrypted on disk, and the key to that lies in the Credential Manager of Windows or the Keychain of macOS. The page in the window never holds them: it has stand-ins, and the Rust side puts the real key in only for the server it belongs to.

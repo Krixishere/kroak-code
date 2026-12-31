@@ -322,6 +322,16 @@ await step("runs a command after a yes", async () => {
   await app.until(() => !document.querySelector("dialog.ap-ask[open]"));
   await rest();
   assert.equal(came()[0], "hello");
+  // One line for all it did, which opens to each of them.
+  const line = (press) =>
+    app.run((press) => {
+      const b = [...document.querySelectorAll(".cd-it")].at(-1).querySelector(".cd-work button[aria-expanded]");
+      if (press) b.click();
+      return b.innerText;
+    }, press);
+  assert.match(await line(true), /^Wrote a file, ran a command/);
+  await app.until(() => /echo hello/.test(document.querySelector(".cd-work-all")?.innerText ?? ""));
+  await app.wait(600);
   assert.equal(fs.readFileSync(path.join(work, "note.md"), "utf8"), "# Note\n");
   await picture("steps");
   await settings("Computer");
@@ -358,8 +368,8 @@ await step("works on its own only after one more look", async () => {
   await app.press("Close", "dialog");
   play.calls = [[["computer_put_project", {}]], [["computer_run", { command: "ls */index.html" }]]];
   await ask("Lay it on the disk");
-  await app.sees("Saves the project");
   await rest();
+  await app.sees("Ran a command, laid the project on the disk");
   assert.match(came()[1], /index\.html/);
 });
 await step("every tab opens", async () => {
@@ -386,7 +396,7 @@ await step("the models say what they can", async () => {
 await step("tells about itself", async () => {
   await settings("App");
   await app.run(() => [...document.querySelectorAll("dialog .cd-set")].find((e) => e.innerText.includes("About Kroak Code")).querySelector("button").click());
-  await app.until(() => /Version\s+[\d.]+ beta[^]*Build\s+[0-9a-f]{7}[^]*Engine\s+WebKitGTK [\d.]+[^]*Made by\s+krix/.test(document.querySelector(".ap-about[open]")?.innerText));
+  await app.until(() => /Version\s+[\d.]+ beta[^]*Build\s+[0-9a-f]{7}[^]*Engine\s+WebKitGTK [\d.]+[^]*Safety\s+How to check[^]*Made by\s+krix/.test(document.querySelector(".ap-about[open]")?.innerText));
   await app.wait(700);
   await picture("about");
   await app.press("Close", ".ap-about");

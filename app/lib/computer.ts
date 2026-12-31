@@ -1,6 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type { KitTool } from "@/lib/code/kit";
-import { LIMIT, type CodeFile } from "@/lib/code/shared";
+import { diff } from "@/lib/code/diff";
+import { LIMIT, type CodeFile, type Step } from "@/lib/code/shared";
 import { makeState } from "@/lib/code/store";
 import { tr } from "@/lib/code/i18n";
 import type { ToolResult } from "@/lib/kroak-tools";
@@ -60,6 +61,8 @@ type Args = Record<string, unknown>;
 const text = { type: "string" };
 const number = { type: "integer" };
 const place = (about: string) => ({ ...text, description: about });
+/** What kind of work each tool is, for the line it gets in the conversation. */
+const DOES: Record<string, Step["does"]> = { run: "run", list: "list", read: "read", find: "find", write: "write", edit: "edit", open: "open", put_project: "save" };
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 /** Its tools, once somebody has let it work here. */
@@ -74,7 +77,8 @@ export function computerTools(files: CodeFile[], folder: string, signal: AbortSi
     step: (id, args) => {
       const said = say(args ?? {}).replace(/\s+/g, " ");
       const sent = name === "run" ? str(args?.command) : args && Object.keys(args).length ? JSON.stringify(args, null, 2) : undefined;
-      return { id, server: tr("Computer"), tool: tr(title), say: said.length > 90 ? `${said.slice(0, 88)}…` : said, is: "run", args: sent?.slice(0, LIMIT.stepArgs) };
+      const lines = name === "edit" && str(args?.find) !== undefined && str(args?.replace) !== undefined ? diff(String(args!.find), String(args!.replace)) : null;
+      return { id, does: DOES[name], ...(lines && { plus: lines.plus, minus: lines.minus }), server: tr("Computer"), tool: tr(title), say: said.length > 90 ? `${said.slice(0, 88)}…` : said, is: "run", args: sent?.slice(0, LIMIT.stepArgs) };
     },
     run: (args) => {
       const gone = required.find((k) => typeof args[k] !== "string");

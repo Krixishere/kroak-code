@@ -8,7 +8,7 @@ import { CopyButton, Tick } from "@/components/ui/Feedback";
 import { isOneProvider, type ModelInfo } from "@/lib/ai-models";
 import { addFiles, chats, draft, folderOf, goOn, pinned, rename, retry, send, stop, suggest, testAgain, type Chat as ChatType } from "@/lib/code/chats";
 import { flipServer, flipSkill, kit } from "@/lib/code/kit-client";
-import type { CodeFile, View } from "@/lib/code/shared";
+import type { CodeFile, Step, View } from "@/lib/code/shared";
 import { canTest } from "@/lib/code/look";
 import { siteOf } from "@/lib/code/site";
 import { chooseCodeModel, chooseThink, prefs } from "@/lib/code/store";
@@ -29,7 +29,6 @@ import Checks, { stands, Thumb } from "./Checks";
 import { attach } from "./attach";
 import DocChip, { Opening } from "./DocChip";
 import { readFiles } from "./files";
-import Steps from "./Steps";
 import Waves from "./Waves";
 import { many, say, tr } from "@/lib/code/i18n";
 
@@ -251,8 +250,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
               return (
                 <li key={m.id} className="cd-it" data-last={last || undefined}>
                   <Thought text={m.thought} mused={m.mused} ms={m.ms} shown={showThoughts} think={m.think && can(m.model)} shares={shares(m.model)} asked={m.asked} model={m.model} />
-                  {m.steps && <Steps list={m.steps} />}
-                  <Answer text={m.content} views={m.views} done={m.done} folder={folderOf(chat)} shown={last || now?.of === m.id} test={stands(check, now?.of === m.id)} onOpen={onOpenFile} />
+                  <Answer text={m.content} steps={m.steps} views={m.views} done={m.done} folder={folderOf(chat)} test={stands(check, now?.of === m.id)} onOpen={onOpenFile} />
                   {check && <Checks check={check} busy={busy} running={now?.of === m.id} onFix={m.id === tried && !busy ? (text) => go(text) : undefined} />}
                   {m.error && (
                     <p className="cd-error" role="alert">
@@ -309,8 +307,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
             {live && (
               <li className="cd-it" aria-busy="true">
                 {live.text && <Thought text={live.thought} mused={live.mused} shown={showThoughts} think={live.think && can(live.model)} shares={shares(live.model)} asked={live.asked} model={live.model} />}
-                {live.steps && <Steps list={live.steps} />}
-                {live.text && <Flowing text={live.text} views={live.views} on={p.flow} folder={chat?.files.length ? folderOf(chat) : chat?.folder} test={p.check === "always" || p.check === "test" ? "wait" : undefined} onOpen={onOpenFile} onGrow={toEnd} />}
+                {(live.text || live.steps) && <Flowing text={live.text} steps={live.steps} views={live.views} on={p.flow} folder={chat?.files.length ? folderOf(chat) : chat?.folder} test={p.check === "always" || p.check === "test" ? "wait" : undefined} onOpen={onOpenFile} onGrow={toEnd} />}
                 <Busy {...live} first={tr("Reading the project")} thinks={can(live.model ?? model)} />
               </li>
             )}
@@ -355,14 +352,15 @@ function You({ text, lift }: { text: string; lift: (text: string) => Spot | unde
 }
 
 /** The answer being written, its words at an even pace. */
-function Flowing({ text, on, onGrow, ...rest }: { text: string; views?: View[]; on: boolean; folder?: string; test?: "wait"; onOpen: (path: string, line?: number) => void; onGrow: () => void }) {
+function Flowing({ text, steps, on, onGrow, ...rest }: { text: string; steps?: Step[]; views?: View[]; on: boolean; folder?: string; test?: "wait"; onOpen: (path: string, line?: number) => void; onGrow: () => void }) {
   const shown = useFlow(text, on);
   const grow = useRef(onGrow);
   useEffect(() => {
     grow.current = onGrow;
   });
   useEffect(() => grow.current(), [shown]);
-  return <Answer text={shown} live {...rest} />;
+  // The words may still be on their way to the place where a step stands.
+  return <Answer text={shown} steps={steps?.filter((s) => (s.from ?? 0) <= shown.length)} live {...rest} />;
 }
 
 /** What else a question can take along, behind one plus: files for the project itself, and the skills and servers that go with every one. */

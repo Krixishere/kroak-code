@@ -355,7 +355,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   let result: Partial<Message> = {};
   let text = before;
   // "1-…" is an id within one answer only.
-  const add = (steps?: Step[]) => (more?.steps || steps ? [...(more?.steps ?? []), ...(steps ?? []).map((s) => ({ ...s, id: `${since}-${s.id}` }))] : undefined);
+  const add = (steps?: Step[]) => (more?.steps || steps ? [...(more?.steps ?? []), ...(steps ?? []).map((s) => ({ ...s, id: `${since}-${s.id}`, from: before.length + (s.from ?? 0) }))] : undefined);
   try {
     const a = await ask(
       { kind: "code", model: p.model || siteModel, think: think === true, effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, attached: attached(chat), ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },

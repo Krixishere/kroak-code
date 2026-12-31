@@ -63,7 +63,7 @@ export type Check = {
 };
 
 /** One question to an MCP server in the middle of an answer. */
-export type Step = { id: string; server: string; tool: string; /** What it was asked, in short. */ say: string; is: "run" | "done" | "failed"; /** Where the server is, what it was sent and what it sent back, for whoever opens the line. */ at?: string; args?: string; got?: string; /** The answer was longer than what is kept here. */ long?: number; ms?: number };
+export type Step = { id: string; server: string; tool: string; /** What it was asked, in short. */ say: string; is: "run" | "done" | "failed"; /** Where the server is, what it was sent and what it sent back, for whoever opens the line. */ at?: string; args?: string; got?: string; /** The answer was longer than what is kept here. */ long?: number; ms?: number; /** How much of the answer was there when it began: it is shown in that place. */ from?: number; /** What kind of work it is, where it isn't just a question to a server. */ does?: "run" | "list" | "read" | "find" | "write" | "edit" | "open" | "save"; /** Lines that came and went. */ plus?: number; minus?: number };
 
 /** One request to the model: an answer that looks things up takes several. The ids are what tomdacat (or Claude) knows it by. */
 export type Asked = Tally & { id?: string; request?: string; model: string; at: number; ms: number; /** How it ended, in the API's own word. */ end?: string };

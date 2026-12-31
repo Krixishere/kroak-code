@@ -34,7 +34,7 @@ jobs:
       - run: npm ci
       - run: npm run models
       - run: npm run licences
-      - run: node --test ".github/bot/*.test.mjs"
+      - run: node --test ".github/bot/*.test.mjs" tests/safety.test.mjs
       - run: npm run check
       - run: npx tauri build --debug --no-bundle
       - run: cargo test --manifest-path src-tauri/Cargo.toml

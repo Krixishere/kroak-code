@@ -17,7 +17,7 @@ Updates carry a second signature of the project's own. The app checks it and ref
 
 ## Privacy
 
-The app has no server of its own. What leaves your computer, and to whom, stands in the [privacy policy](PRIVACY.md), which the installer shows as well.
+Without an account the app sends nothing to a server of ours. What leaves your computer, and to whom, stands in the [privacy policy](PRIVACY.md), which the installer shows as well.
 
 ## Something wrong?
 

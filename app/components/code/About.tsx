@@ -63,6 +63,14 @@ export default function About() {
               </div>
             ))}
             <div>
+              <dt>{tr("Safety")}</dt>
+              <dd>
+                <a href={`${REPO}/blob/main/SAFETY.md`} target="_blank" rel="noreferrer">
+                  {tr("How to check that it is safe")}
+                </a>
+              </dd>
+            </div>
+            <div>
               <dt>{tr("Made by")}</dt>
               <dd>
                 <a href="https://github.com/Krixishere" target="_blank" rel="noreferrer">
@@ -91,7 +99,7 @@ export default function About() {
           </button>
         </nav>
         <footer>
-          <span>© 2026 krix</span>
+          <span>© {s?.built?.slice(0, 4) || 2026} krix</span>
           {/* For a report: in English, whatever the app speaks */}
           <CopyButton text={() => `Kroak Code\n${Object.entries(facts ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n")}`} className="ap-link" copied={tr("Copied")} size={14}>
             {tr("Copy details")}

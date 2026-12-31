@@ -16,7 +16,6 @@ import Device, { DeviceMenu } from "./Device";
 import FileView from "./FileView";
 import Preview from "./Preview";
 import { Face } from "./Project";
-import Steps from "./Steps";
 import { many, say, tr } from "@/lib/code/i18n";
 
 // What an agent does, to look at: its words as they come, the page as it grows, and the window that shows both.
@@ -53,8 +52,7 @@ export function Talk({ state, onOpen }: { state?: State; onOpen?: (path: string)
           {tr("Copy the details for support")}
         </CopyButton>
       )}
-      {state.steps && state.steps.length > 0 && <Steps list={state.steps} />}
-      {state.text && <Answer text={state.text} live={state.is === "run"} onOpen={onOpen} />}
+      {(state.text || state.steps) && <Answer text={state.text} steps={state.steps} live={state.is === "run"} onOpen={onOpen} />}
       {state.is === "done" && state.cut && <p className="cd-quiet">{tr("It ran out of room, so the end may be missing.")}</p>}
       {state.is === "run" && <Busy {...state} since={state.since ?? 0} first={tr("Reading the task")} thinks />}
     </>

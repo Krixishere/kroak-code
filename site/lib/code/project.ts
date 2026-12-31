@@ -1,7 +1,7 @@
 // A project of Kroak Code in the browser: reading files out of an answer, putting edits in place, the preview and the
 // download. Nothing here touches the server.
 import { diff, type Row } from "./diff";
-import { isPath, LIMIT, slug, type CodeFile, type View } from "./shared";
+import { isPath, LIMIT, slug, type CodeFile, type Step, type View } from "./shared";
 
 // ---------- reading an answer ----------
 
@@ -52,18 +52,27 @@ function readStep(line: string): { text: string; files: string[] } | null {
 export const isFile = (p: Part): p is FilePart => "path" in p;
 
 /** Splits an answer, finished or not, into words and files. Code without a path stays part of the words. */
-export function readAnswer(answer: string): Part[] {
+export function readAnswer(answer: string, /** Filled with where each part begins. */ starts: number[] = []): Part[] {
   const parts: Part[] = [];
   let folder = "";
   let words: string[] = [];
+  /** The line these words began on, and where each line begins. */
+  let from = 0;
+  let at = 0;
+  const add = (part: Part, line: number) => {
+    parts.push(part);
+    starts.push(begins[line]);
+  };
   const flush = () => {
     const text = words.join("\n").trim();
-    if (text) parts.push({ kind: "text", text });
+    if (text) add({ kind: "text", text }, from);
     words = [];
   };
   const lines = answer.replace(/\r/g, "").split("\n");
+  const begins = lines.map((l) => (at += l.length + 1) - l.length - 1);
   for (let i = 0; i < lines.length; i++) {
     const fence = /^\s{0,3}(`{3,}|~{3,})(.*)$/.exec(lines[i]);
+    if (!words.length) from = i;
     if (!fence) {
       words.push(lines[i]);
       continue;
@@ -78,7 +87,7 @@ export function readAnswer(answer: string): Part[] {
       const name = slug(named[1] ?? "");
       if (next >= lines.length || (name && (oneLine || /^\s*[`~]{3,}/.test(lines[next])))) {
         flush();
-        parts.push({ kind: "folder", name });
+        add({ kind: "folder", name }, i);
         if (name) folder = name;
         if (!oneLine && /^\s*[`~]{3,}\s*$/.test(lines[next] ?? "")) i = next;
         continue;
@@ -101,14 +110,14 @@ export function readAnswer(answer: string): Part[] {
       if (!line[1] || oneLine || end > i || i === lines.length - 1) {
         flush();
         const said = [line[2] ?? "", ...lines.slice(i + 1, end)].join(" ");
-        if (line[1]) parts.push({ kind: "test" });
+        if (line[1]) add({ kind: "test" }, i);
         else
-          parts.push({
+          add({
             kind: "look",
             at: /(?:^|\s)(\/[^\s`]*)/.exec(said)?.[1].slice(0, 200) ?? "",
             how: /\b(film|video|clip|record)/i.test(said) ? "film" : /\b(phone|mobile)\b/i.test(said) ? "phone" : /\b(below|down)\b/i.test(said) ? "below" : "computer",
             open: !oneLine && i === lines.length - 1,
-          });
+          }, i);
         i = end;
         continue;
       }
@@ -120,7 +129,7 @@ export function readAnswer(answer: string): Part[] {
       const body = oneLine ? [] : lines.slice(i + 1, end);
       flush();
       const steps = body.map(readStep).filter((x) => x !== null).slice(0, 12);
-      parts.push({ kind: "plan", steps, open: end >= lines.length && !oneLine });
+      add({ kind: "plan", steps, open: end >= lines.length && !oneLine }, i);
       // The next block began where this one was never closed.
       i = !oneLine && end < lines.length && !/^\s{0,3}[`~]{3,}\s*$/.test(lines[end]) ? end - 1 : end;
       continue;
@@ -137,14 +146,44 @@ export function readAnswer(answer: string): Part[] {
     } else {
       flush();
       const text = lines.slice(i + 1, end).join("\n");
-      if (info.act === "delete") parts.push({ kind: "delete", path: info.path });
-      else if (info.act === "edit") parts.push({ kind: "edit", path: info.path, changes: readChanges(text), open });
-      else parts.push({ kind: "file", path: info.path, text: open ? text : `${text}\n`, open });
+      if (info.act === "delete") add({ kind: "delete", path: info.path }, i);
+      else if (info.act === "edit") add({ kind: "edit", path: info.path, changes: readChanges(text), open }, i);
+      else add({ kind: "file", path: info.path, text: open ? text : `${text}\n`, open }, i);
     }
     i = end;
   }
   flush();
   return parts;
+}
+
+/** An answer with what was looked up and done on the way, each where it happened: between two parts, or within its words. */
+export function weave(answer: string, steps: Step[] = []): (Part | { kind: "step"; step: Step })[] {
+  const text = answer.replace(/\r/g, "");
+  const starts: number[] = [];
+  const parts = readAnswer(text, starts);
+  const out: ReturnType<typeof weave> = [];
+  let next = 0;
+  const upTo = (at: number) => {
+    while (next < steps.length && (steps[next].from ?? 0) <= at) out.push({ kind: "step", step: steps[next++] });
+  };
+  parts.forEach((part, i) => {
+    let at = starts[i];
+    const end = starts[i + 1] ?? text.length;
+    upTo(at);
+    if (part.kind !== "text" || !((steps[next]?.from ?? end) < end)) return void out.push(part);
+    const say = (to: number) => {
+      const words = text.slice(at, to).trim();
+      if (words) out.push({ kind: "text", text: words });
+      at = to;
+    };
+    while (next < steps.length && steps[next].from! < end) {
+      say(steps[next].from!);
+      upTo(at);
+    }
+    say(end);
+  });
+  upTo(Infinity);
+  return out;
 }
 
 /** A whole page, not a piece of one quoted in a review. */

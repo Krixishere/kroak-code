@@ -590,7 +590,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
-.cd-steps li > button {
+.cd-steps li[data-is] > button {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -600,21 +600,21 @@
   font-size: 13.5px;
   text-align: left;
 }
-.cd-steps button > svg {
+.cd-steps li[data-is] > button > svg {
   flex: none;
 }
-.cd-steps b {
+.cd-steps li[data-is] > button > b {
   flex: none;
   font-weight: 560;
   color: var(--text);
 }
-.cd-steps li > button > span {
+.cd-steps li[data-is] > button > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cd-steps small {
+.cd-steps li[data-is] > button > small {
   flex: none;
   margin-left: auto;
   color: var(--text-3);
@@ -631,8 +631,8 @@
   color: var(--error);
 }
 @media (hover: hover) {
-  .cd-steps li > button:hover,
-  .cd-steps li > button:hover .cd-turn {
+  .cd-steps li[data-is] > button:hover,
+  .cd-steps li[data-is] > button:hover .cd-turn {
     color: #fff;
   }
 }
@@ -1342,26 +1342,27 @@
 .cd-plan,
 .cd-check {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
   font-size: 14px;
 }
 .cd-check {
-  margin-top: 6px;
+  gap: 4px;
 }
 .cd-plan {
   margin-bottom: 8px;
 }
-:is(.cd-plan, .cd-check) > header {
+.cd-plan > header {
   display: flex;
   align-items: baseline;
   gap: 10px;
 }
-:is(.cd-plan, .cd-check) > header b {
+.cd-plan > header b {
   color: #fff;
   font-weight: 580;
 }
-:is(.cd-plan, .cd-check) > header span,
+.cd-plan > header span,
 .cd-check small {
   color: var(--text-3);
   font-size: 12.5px;
@@ -1406,12 +1407,13 @@
 .cd-tick[data-is="bad"] {
   color: var(--error);
 }
-.cd-check > ul:not(.cd-found) {
+.cd-check .collapse-y ul {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
+  padding: 6px 0 4px 16px;
 }
-.cd-check > ul:not(.cd-found) > li {
+.cd-check .collapse-y li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1423,6 +1425,7 @@
 .cd-found {
   display: grid;
   gap: 5px;
+  margin-bottom: 6px;
   padding-left: 18px;
   list-style: disc;
   color: var(--text-2);
@@ -1431,7 +1434,8 @@
 .cd-found li::marker {
   color: var(--error);
 }
-.cd-check > p {
+.cd-check p {
+  padding-left: 16px;
   color: var(--text-3);
   font-size: 13px;
 }

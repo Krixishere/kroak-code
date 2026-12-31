@@ -9,11 +9,13 @@ import { prefs } from "@/lib/code/store";
 import { creditsFor, sayTally, tokensIn } from "@/lib/tally";
 import { many, say, tr } from "@/lib/code/i18n";
 import { openHop } from "./HopWindow";
+import { atIt } from "./Steps";
 
 /** What it is at: the words, and the lights that go with them. */
 export function doing(live: Pick<Live, "text" | "thought" | "steps" | "again" | "views">, s: number, first: string, think = false): [text: string, pattern: Pattern] {
-  const asked = live.steps?.findLast((x) => x.is === "run");
-  if (asked) return [asked.at ? tr("Asking {0}", asked.server) : tr("On the computer"), "roam"];
+  // On the computer they take turns, so the first is the one at work.
+  const asked = live.steps?.find((x) => x.is === "run" && x.does) ?? live.steps?.findLast((x) => x.is === "run");
+  if (asked) return [atIt(asked), "roam"];
   const part = live.text ? readAnswer(live.text).at(-1) : undefined;
   if (part?.kind === "folder") return [tr("Making the folder"), "wave"];
   if (part?.kind === "plan" && part.open) return [tr("Making a plan"), "scan"];

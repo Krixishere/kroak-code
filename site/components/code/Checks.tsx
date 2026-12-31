@@ -22,7 +22,7 @@ const isFilm = (x: Shot | Film): x is Film => "frames" in x;
 
 /** The test of an answer: what was tried, what it found, and the pictures. */
 export default function Checks({ check: c, running, busy, onFix }: { check: Check; running: boolean; busy: boolean; onFix?: (text: string) => void }) {
-  const [open, setOpen] = useState<number | null>(null);
+  const [wide, setWide] = useState(false);
   const all: (Shot | Film)[] = [...c.shots, ...(c.film ? [c.film] : [])];
   const looks = c.look === "run" && busy;
   const n = c.found.length;
@@ -41,19 +41,28 @@ export default function Checks({ check: c, running, busy, onFix }: { check: Chec
             : tr("Tested, all is well");
   return (
     <section className="cd-check" aria-label={tr("Test")} aria-busy={running || looks}>
-      <header>
-        <b role="status">{head}</b>
-        {c.ms !== undefined && <span>{(c.ms / 1000).toFixed(1)} s</span>}
-      </header>
-      <ul>
-        {c.rows.map((r) => (
-          <li key={r.id} data-is={r.is}>
-            <Mark is={r.is === "run" ? "now" : r.is === "good" ? "done" : r.is} />
-            <span>{tr(NAMES[r.id])}</span>
-            {r.n ? <small>{r.id === "press" ? tr("{0} pressed", r.n) : many(r.n, "page")}</small> : null}
-          </li>
-        ))}
-      </ul>
+      <div className="cd-work-line">
+        <button type="button" aria-expanded={wide} onClick={() => setWide(!wide)}>
+          <span role="status">{head}</span>
+          {c.ms !== undefined && <small>{(c.ms / 1000).toFixed(1)} s</small>}
+          <IconChevronRight className="cd-turn" size={14} />
+        </button>
+        {all.length > 0 && <Shots list={all} />}
+      </div>
+      <div className="collapse-y" data-open={wide} inert={!wide}>
+        <div>
+          <ul>
+            {c.rows.map((r) => (
+              <li key={r.id} data-is={r.is}>
+                <Mark is={r.is === "run" ? "now" : r.is === "good" ? "done" : r.is} />
+                <span>{tr(NAMES[r.id])}</span>
+                {r.n ? <small>{r.id === "press" ? tr("{0} pressed", r.n) : many(r.n, "page")}</small> : null}
+              </li>
+            ))}
+          </ul>
+          {c.look === "blind" && <p>{tr("This model can’t see pictures, so it only got what was measured.")}</p>}
+        </div>
+      </div>
       {n > 0 && (
         <ul className="cd-found">
           {c.found.map((f, i) => (
@@ -61,21 +70,34 @@ export default function Checks({ check: c, running, busy, onFix }: { check: Chec
           ))}
         </ul>
       )}
-      {all.length > 0 && (
-        <div className="cd-pics">
-          {all.map((x, i) => (
-            <Thumb key={i} shot={x} onOpen={() => setOpen(i)} />
-          ))}
-        </div>
-      )}
-      {c.look === "blind" && <p>{tr("This model can’t see pictures, so it only got what was measured.")}</p>}
       {n > 0 && c.look !== "fixed" && onFix && (
         <button type="button" className="btn btn-outline" onClick={() => onFix(`${tr("Fix what the test found:")}\n\n${c.found.map((f) => `- ${fill(tr(f.say), f.with)}`).join("\n")}`)}>
           <IconBug size={16} strokeWidth={1.75} /> {tr("Fix it")}
         </button>
       )}
-      {open !== null && all[open] && <Viewer list={all} first={open} onClose={() => setOpen(null)} />}
     </section>
+  );
+}
+
+/** Small pictures at the end of a line, the first few of them. Pressed, all of them large. */
+export function Shots({ list }: { list: (Shot | Film)[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const few = list.length > 4 ? 3 : 4;
+  return (
+    <span className="cd-shots-row">
+      {list.slice(0, few).map((x, i) => (
+        <button key={i} type="button" aria-label={tr("{0}, open", isFilm(x) ? tr("A film of the page") : tr(SHOWS[x.of]))} title={isFilm(x) ? tr("A film of the page") : tr(SHOWS[x.of])} onClick={() => setOpen(i)}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- taken here, a data address */}
+          <img src={isFilm(x) ? x.frames[0] : x.src} alt="" />
+        </button>
+      ))}
+      {list.length > few && (
+        <button type="button" aria-label={tr("{0} more, open", list.length - few)} onClick={() => setOpen(few)}>
+          +{list.length - few}
+        </button>
+      )}
+      {open !== null && list[open] && <Viewer list={list} first={open} onClose={() => setOpen(null)} />}
+    </span>
   );
 }
 
