@@ -1,6 +1,6 @@
 [package]
 name = "kroak-code"
-version = "0.1.0"
+version = "0.1.1"
 description = "Kroak Code as an app for Windows and macOS"
 license = "MIT"
 repository = "https://github.com/Krixishere/kroak-code"
