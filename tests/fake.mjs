@@ -12,7 +12,13 @@ const jwt = (claims) => {
 const codes = new Map();
 /** What was asked, for the tests: method, address, headers, body. */
 export const seen = [];
-export const play = { denies: false, limit: false, short: false, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "" };
+export const play = { denies: false, limit: false, short: false, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "", /** Google Drive: what lies in the app's folder. */ drive: new Map(), google: "", googleRefresh: "", /** Every token that still works, of all computers. */ googleOk: new Set(), noFolder: false };
+const worksFor = (kind) => {
+  const token = `${kind}${randomUUID()}`;
+  play.googleOk.add(token);
+  return token;
+};
+const md5 = (t) => createHash("md5").update(t).digest("hex");
 const page = "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.";
 
 const hosts = {
@@ -47,7 +53,7 @@ const hosts = {
   "api.openai.com": (q, url, body, res) => {
     if (q.headers.authorization !== `Bearer ${play.access}`) return [401, { detail: "no" }];
     if (url.pathname === "/v1/models")
-      return { models: [{ slug: "gpt-6.1", display_name: "GPT-6.1", visibility: "list", supported_reasoning_levels: [{ effort: "low" }, { effort: "medium" }, { effort: "high" }] }, { slug: "gpt-6.1-mini", display_name: "GPT-6.1 mini", visibility: "list" }, { slug: "hidden", display_name: "Hidden", visibility: "hide" }] };
+      return { models: [{ slug: "gpt-6.1", display_name: "GPT-6.1", visibility: "list", context_window: 272000, supported_reasoning_levels: [{ effort: "low" }, { effort: "medium" }, { effort: "high" }] }, { slug: "gpt-6.1-mini", display_name: "GPT-6.1 mini", visibility: "list" }, { slug: "hidden", display_name: "Hidden", visibility: "hide" }] };
     if (url.pathname !== "/v1/responses") return;
     if (play.limit) return [429, { error: { code: "subscription_sharing_usage_limit_exceeded", message: "limit" } }];
     const ask = JSON.parse(body);
@@ -79,6 +85,45 @@ const hosts = {
     if (key !== "sk-real-oneprovider-key") return [401, { error: { message: "Invalid API key", type: "authentication_error" } }];
     if (url.pathname === "/v1/models") return { object: "list", data: [{ id: "gpt-6-luna", object: "model", owned_by: "openai" }] };
     return [402, { error: { message: "no credits", type: "insufficient_quota" } }];
+  },
+  "accounts.google.com": (q, url, body, res) => {
+    const p = Object.fromEntries(url.searchParams);
+    const code = randomUUID();
+    codes.set(code, { ...p, client: p.client_id });
+    const back = new URL(p.redirect_uri);
+    back.searchParams.set("state", p.state);
+    back.searchParams.set("code", code);
+    res.writeHead(302, { location: back.href }).end();
+    return null;
+  },
+  "oauth2.googleapis.com": (q, url, body) => {
+    const f = Object.fromEntries(new URLSearchParams(body));
+    if (url.pathname === "/revoke") return play.googleOk.has(f.token) ? (play.googleOk.clear(), {}) : [400, { error: "invalid_token" }];
+    if (f.client_secret !== "played-word") return [401, { error: "invalid_client" }];
+    if (f.grant_type === "refresh_token") return play.googleOk.has(f.refresh_token) ? { access_token: worksFor("ya-"), expires_in: 3600, scope: "" } : [400, { error: "invalid_grant" }];
+    const p = codes.get(f.code);
+    codes.delete(f.code);
+    if (!p || p.client !== f.client_id || p.redirect_uri !== f.redirect_uri || createHash("sha256").update(f.code_verifier).digest("base64url") !== p.code_challenge) return [400, { error: "invalid_grant" }];
+    return { access_token: (play.google = worksFor("ya-")), refresh_token: (play.googleRefresh = worksFor("1//")), expires_in: 3600, scope: play.noFolder ? "openid" : p.scope, id_token: jwt({ iss: "https://accounts.google.com", aud: f.client_id, sub: "g-1", nonce: p.nonce, exp: Date.now() / 1000 + 3600, iat: Date.now() / 1000, email: "someone@gmail.com", name: "Someone Else" }) };
+  },
+  "www.googleapis.com": (q, url, body, res) => {
+    if (url.pathname === "/oauth2/v3/certs") return { keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] };
+    if (!play.googleOk.has((q.headers.authorization ?? "").replace("Bearer ", ""))) return [401, { error: { code: 401, errors: [{ reason: "authError" }] } }];
+    const id = url.pathname.split("/files/")[1];
+    const as = (f) => ({ id: f.id, md5Checksum: md5(f.text), appProperties: f.about });
+    if (q.method === "GET" && !id) return url.searchParams.get("spaces") === "appDataFolder" ? { files: [...play.drive.values()].toReversed().map(as) } : [403, { error: { errors: [{ reason: "insufficientFilePermissions" }] } }];
+    if (id && !play.drive.has(id)) return [404, { error: { errors: [{ reason: "notFound" }] } }];
+    if (q.method === "GET") return JSON.parse(play.drive.get(id).text);
+    if (q.method === "DELETE") return play.drive.delete(id), res.writeHead(204).end(), null;
+    if (url.searchParams.get("uploadType") !== "multipart") return;
+    const edge = /boundary=(.+)$/.exec(q.headers["content-type"])[1];
+    const [about, text] = body.split(`--${edge}`).slice(1, 3).map((p) => p.slice(p.indexOf("\r\n\r\n") + 4, -2));
+    const { appProperties, parents } = JSON.parse(about);
+    if (!id && parents?.[0] !== "appDataFolder") return [403, { error: { errors: [{ reason: "insufficientFilePermissions" }] } }];
+    const f = { id: id ?? randomUUID(), text, about: Object.fromEntries(Object.entries({ ...play.drive.get(id)?.about, ...appProperties }).filter(([, v]) => v !== null)) };
+    play.drive.delete(f.id);
+    play.drive.set(f.id, f);
+    return as(f);
   },
   // One of the services in models/.
   "api.mistral.ai": (q, url, body, res) => {

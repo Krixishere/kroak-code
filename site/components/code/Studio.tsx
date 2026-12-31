@@ -1,5 +1,6 @@
 "use client";
 
+import { useMenu } from "@/lib/menu";
 import { useEffect, useEffectEvent, useState } from "react";
 import { IconPanelLeft, IconPanelRight, IconPlus } from "@/components/keyline";
 import Seg from "@/components/kropla/Seg";
@@ -141,6 +142,7 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
     setPart("chat");
     if (isNarrow()) setSide(false);
   };
+  useMenu({ fresh, go, settings: setSettings });
   const [want, setWant] = useState<{ path: string; line?: number; n: number }>({ path: "", n: 0 });
 
   const pages: Record<Tab, () => React.ReactNode> = {

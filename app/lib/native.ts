@@ -4,11 +4,15 @@ import { listen } from "@tauri-apps/api/event";
 // What the Rust side does for the page. Keys and tokens only ever go in: there is no call that gives one back.
 
 export type ChatGptUser = { name: string; email: string; /** The plan may be used, not only the name. */ plan: boolean };
-export type System = { os: "macos" | "windows" | "linux"; version: string; };
+export type GoogleUser = { id: string; name: string; email: string };
+export type System = { os: "macos" | "windows" | "linux"; version: string; commit: string; built: string; arch: string; /** The version of the system itself. */ on: string; engine: string; tauri: string };
 export type Update = { version: string; notes: string };
 
 export const native = {
   system: () => invoke<System>("system"),
+  /** The bar at the top of a Mac, in the language of the page. */
+  menu: (polish: boolean) => invoke<void>("menu", { polish }),
+  onMenu: (f: (what: string) => void) => listen<string>("menu", (e) => f(e.payload)),
   /** Keeps a key. From then on `stand` in a header of a request to `host` becomes the key itself. */
   keep: (name: string, stand: string, host: string, value: string) => invoke<void>("secret_keep", { name, stand, host, value }),
   drop: (name: string) => invoke<void>("secret_drop", { name }),
@@ -18,6 +22,13 @@ export const native = {
   stopSignIn: () => invoke<void>("chatgpt_stop"),
   /** False: this computer forgot it, but ChatGPT didn't confirm it. */
   signOut: () => invoke<boolean>("chatgpt_sign_out"),
+
+  /** `ready`: this build knows how to sign in with Google. */
+  google: () => invoke<{ ready: boolean; user: GoogleUser | null }>("google"),
+  googleIn: () => invoke<GoogleUser>("google_sign_in"),
+  googleRenew: () => invoke<void>("google_renew"),
+  googleStop: () => invoke<void>("google_stop"),
+  googleOut: (everywhere: boolean) => invoke<void>("google_sign_out", { everywhere }),
 
   open: (url: string) => invoke<void>("open_link", { url }),
   /** Asks where to, and says whether it was saved. */

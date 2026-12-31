@@ -4,7 +4,7 @@ import { IconCheck, IconChevronDown } from "@/components/keyline";
 import { useEffect, useId, useRef, useState } from "react";
 import Kropla from "./Kropla";
 
-export type SelectOption<T extends string> = { value: T; label: string; icon?: React.ReactNode; /** A second line under it in the list. */ note?: string; /** Said by the button while this one is chosen. */ title?: string };
+export type SelectOption<T extends string> = { value: T; label: string; icon?: React.ReactNode; /** A second line under it in the list. */ note?: React.ReactNode; /** Said by the button while this one is chosen. */ title?: string };
 
 const GAP = 8;
 

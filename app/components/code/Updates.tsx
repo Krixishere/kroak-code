@@ -7,6 +7,7 @@ import { native, type System } from "@/lib/native";
 import { makeState } from "@/lib/code/store";
 import { tr } from "@/lib/code/i18n";
 import { toast } from "@/lib/toast";
+import { about } from "./About";
 
 /** Newer versions of the app: looked for by itself, fetched in the background, put in when the person is ready. */
 const OFF = "kroak:updates-off";
@@ -57,6 +58,15 @@ export function UpdateNote() {
   );
 }
 
+/** Asked for in the menu of a Mac. */
+export async function lookNow() {
+  try {
+    if (!(await look())) toast(tr("This is the newest version"));
+  } catch {
+    toast.error(tr("GitHub didn’t answer"));
+  }
+}
+
 export function AppPage() {
   const { system, auto, ready, share } = news.use();
   return (
@@ -96,6 +106,15 @@ export function AppPage() {
         </span>
         <Switch on={auto} />
       </button>
+      <div className="cd-set">
+        <span>
+          {tr("About Kroak Code")}
+          <small>{tr("The build, this computer, and where to find us")}</small>
+        </span>
+        <button type="button" className="btn btn-outline" onClick={() => about.set({ open: true })}>
+          {tr("Show")}
+        </button>
+      </div>
       <p className="cd-hint">
         {tr("The code of the app is open:")}{" "}
         <a href="https://github.com/Krixishere/kroak-code" target="_blank" rel="noreferrer">

@@ -25,6 +25,9 @@ export type ModelInfo = {
   cost?: Cost;
   /** Dollars per million tokens, for a provider that bills in them. */
   usd?: { in: number; out: number };
+  /** Tokens it reads at once, and the most it writes in one answer, where its service says so (else lib/model-limits). */
+  context?: number;
+  output?: number;
   /** One line on what it is good at. */
   blurb?: string;
   /** tomdacat only serves it on paid plans. */

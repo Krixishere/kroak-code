@@ -8,6 +8,7 @@ export function withAbilities(m: OneProviderModel): OneProviderModel {
   const efforts = m.efforts?.length ? m.efforts : effortsOf(m.id);
   return { ...m, efforts, thinking: m.thinking || Boolean(efforts) };
 }
+const tokens = (v: unknown) => (Number.isSafeInteger(v) && (v as number) > 0 ? (v as number) : undefined);
 const dollars = (v: unknown) => (typeof v === "string" || typeof v === "number") && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : undefined;
 export type OneProviderAccount = { key: string; models: OneProviderModel[]; at: number };
 
@@ -79,8 +80,10 @@ export async function oneProviderAccount(input: string): Promise<OneProviderAcco
       thinking: can("reasoning") === true || efforts.length > 0,
       ...(efforts.length && { efforts }),
       ...(cheap !== undefined && dear !== undefined && { usd: { in: cheap, out: dear } }),
+      ...(tokens(m.context_length) && { context: tokens(m.context_length) }),
+      ...(tokens(m.max_output_tokens) && { output: tokens(m.max_output_tokens) }),
       tools: can("tools") !== false,
-      maxOutput: Number.isSafeInteger(m.max_output_tokens) && m.max_output_tokens > 0 ? m.max_output_tokens : undefined,
+      maxOutput: tokens(m.max_output_tokens),
     }));
   }
   if (!models.size) return "No chat models are available for this OneProvider key.";

@@ -4,10 +4,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Kropla from "@/components/kropla/Kropla";
 import Select from "@/components/kropla/Select";
 import { AiLogo } from "@/components/brand-logos";
+import { IconBookOpen, IconBrain, IconEye } from "@/components/keyline";
 import { isChatGpt } from "@/lib/accounts";
 import { isShared, sharedPrice } from "@/lib/shared-models";
 import { fitEffort, isClaude, isOneProvider, type ModelInfo } from "@/lib/ai-models";
 import type { Prefs } from "@/lib/code/store";
+import { limitsOf, tokens } from "@/lib/model-limits";
 import { locale, said, tr } from "@/lib/code/i18n";
 import { useGuest } from "./place";
 
@@ -29,12 +31,40 @@ export function price(m: ModelInfo, guest = false): { note: string; title: strin
   return { note: tr("Paid by tokens: {0} in, {1} out", read, wrote), title: tr("Paid: {0} credits for a million tokens it reads, {1} for a million it writes. Thinking counts as writing.", read, wrote) };
 }
 
+/** What it takes and what it can, in one line: the room for tokens, whether it thinks and whether it sees. */
+function ModelNote({ model: m, price }: { model: ModelInfo; price: string }) {
+  const { context } = limitsOf(m);
+  return (
+    <span className="cd-model-note">
+      {price}
+      {context && (
+        <span>
+          <IconBookOpen size={13} strokeWidth={1.75} aria-hidden="true" /> {tokens(context)}
+          <span className="sr-only"> {tr("tokens")}</span>
+        </span>
+      )}
+      {m.thinking && (
+        <span>
+          <IconBrain size={13} strokeWidth={1.75} aria-hidden="true" />
+          <span className="sr-only">{tr("Thinks")}</span>
+        </span>
+      )}
+      {m.vision && (
+        <span>
+          <IconEye size={13} strokeWidth={1.75} aria-hidden="true" />
+          <span className="sr-only">{tr("Sees pictures")}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Which model answers. */
 export function ModelPick({ models, value, onChange, label = tr("Model") }: { models: ModelInfo[]; value: string; onChange: (id: string) => void; label?: string }) {
   const guest = Boolean(useGuest());
   return <Select label={label} value={value} onChange={onChange} className="cd-pick" options={models.map((m) => {
     const { note, title } = price(m, guest);
-    return { value: m.id, label: m.label, title, note: m.vision ? tr("{0}. Sees pictures", note) : note, icon: <AiLogo brand={m.brand} size={15} /> };
+    return { value: m.id, label: m.label, title, note: <ModelNote model={m} price={note} />, icon: <AiLogo brand={m.brand} size={15} /> };
   })} />;
 }
 

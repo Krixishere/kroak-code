@@ -45,6 +45,9 @@ pub struct Content {
     /// The client of the account in use.
     #[serde(default)]
     pub active: Option<String>,
+    /// The Google account whose Drive holds a copy of the conversations.
+    #[serde(default)]
+    pub google: Option<Account>,
 }
 
 impl Content {

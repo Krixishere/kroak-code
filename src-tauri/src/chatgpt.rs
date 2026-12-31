@@ -69,22 +69,22 @@ struct Tokens {
     scope: Option<String>,
 }
 #[derive(Deserialize)]
-struct Claims {
-    sub: String,
+pub struct Claims {
+    pub sub: String,
     nonce: Option<String>,
     #[serde(default)]
-    email: String,
+    pub email: String,
     #[serde(default)]
-    name: String,
+    pub name: String,
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
-fn word() -> String {
+pub fn word() -> String {
     URL_SAFE_NO_PAD.encode(random::<32>())
 }
-fn at(url: &str) -> Url {
+pub fn at(url: &str) -> Url {
     place(&Url::parse(url).expect("a fixed address"))
 }
 /// Discovery names other addresses. They have to be OpenAI's own.
@@ -127,9 +127,9 @@ async fn tokens(client: &Client, form: &[(&str, &str)]) -> Result<Tokens, No> {
 async fn who(client: &Client, d: &Discovery, token: &str, app: &str, nonce: &str) -> Result<Claims, String> {
     const BAD: &str = "The sign-in couldn’t be verified. Try again.";
     let keys: JwkSet = client.get(theirs(&d.jwks_uri)?).timeout(Duration::from_secs(20)).send().await.map_err(|e| plain(&e))?.json().await.map_err(|_| BAD)?;
-    check(&keys, token, app, nonce).map_err(|_| BAD.to_string())
+    check(&keys, token, app, nonce, &[ISSUER]).map_err(|_| BAD.to_string())
 }
-fn check(keys: &JwkSet, token: &str, app: &str, nonce: &str) -> Result<Claims, String> {
+pub fn check(keys: &JwkSet, token: &str, app: &str, nonce: &str, issuers: &[&str]) -> Result<Claims, String> {
     let head = decode_header(token).map_err(|e| e.to_string())?;
     if !matches!(head.alg, Algorithm::RS256 | Algorithm::ES256 | Algorithm::PS256) {
         return Err("another algorithm".into());
@@ -141,7 +141,7 @@ fn check(keys: &JwkSet, token: &str, app: &str, nonce: &str) -> Result<Claims, S
     };
     let key = DecodingKey::from_jwk(key.ok_or("no such key")?).map_err(|e| e.to_string())?;
     let mut rules = Validation::new(head.alg);
-    rules.set_issuer(&[ISSUER]);
+    rules.set_issuer(issuers);
     rules.set_audience(&[app]);
     rules.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     let claims = decode::<Claims>(token, &key, &rules).map_err(|e| e.to_string())?.claims;
@@ -300,7 +300,7 @@ async fn sign_in(vault: &Vault, client: &Client, gate: &Gate, another: bool, con
 }
 
 /// Waits for the browser to come back with the answer to this attempt. Anything else that knocks is sent away.
-async fn callback(door: &TcpListener, state: &str) -> Result<(TcpStream, Vec<(String, String)>), String> {
+pub async fn callback(door: &TcpListener, state: &str) -> Result<(TcpStream, Vec<(String, String)>), String> {
     loop {
         let (mut line, _) = door.accept().await.map_err(|e| e.to_string())?;
         let mut text = Vec::new();
@@ -326,7 +326,7 @@ fn answer_in(request: &str, state: &str) -> Option<Vec<(String, String)>> {
     let answer: Vec<_> = url.query_pairs().into_owned().collect();
     (url.path() == "/auth/callback" && answer.iter().any(|(k, v)| k == "state" && v == state)).then_some(answer)
 }
-fn page(wrong: Option<&str>) -> String {
+pub fn page(wrong: Option<&str>) -> String {
     let (title, text) = match wrong {
         None => ("You’re signed in", "Go back to Kroak Code. This tab can be closed."),
         Some(e) => ("That didn’t work", e),
@@ -337,7 +337,7 @@ fn page(wrong: Option<&str>) -> String {
     format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nConnection: close\r\n\r\n{html}", html.len())
 }
 
-fn show(url: Url) -> Result<(), String> {
+pub fn show(url: Url) -> Result<(), String> {
     #[cfg(debug_assertions)]
     if std::env::var("KROAK_FAKE").is_ok() {
         // The played ChatGPT needs no browser: it sends straight back.
@@ -421,6 +421,6 @@ mod tests {
         let part = |v: &str| URL_SAFE_NO_PAD.encode(v);
         let nonce = word();
         let token = format!("{}.{}.", part(r#"{"alg":"none"}"#), part(&format!(r#"{{"sub":"me","iss":"https://auth.openai.com","aud":"app","exp":9999999999,"nonce":"{nonce}"}}"#)));
-        assert!(check(&JwkSet { keys: vec![] }, &token, "app", &nonce).is_err());
+        assert!(check(&JwkSet { keys: vec![] }, &token, "app", &nonce, &[ISSUER]).is_err());
     }
 }

@@ -64,7 +64,8 @@ export const patches = {
     // What stands behind the other tabs isn't needed to start.
     ...["Agents", "Effects", "Images", "Kit", "Models"].map((n) => ({ find: `import ${n} from "./${n}";\n`, put: "" })),
     { find: `import { Place, usePlace, type Guest } from "./place";\n`, put: `import { Place, usePlace, type Guest } from "./place";\nimport { later } from "@/lib/later";\n\n${["Agents", "Effects", "Images", "Kit", "Models"].map((n) => `const ${n} = later(() => import("./${n}"));\n`).join("")}` },
-    { find: `import Link from "next/link";\n`, put: "" },
+    { find: `import Link from "next/link";\n`, put: `import { useMenu } from "@/lib/menu";\n` },
+    { find: `  const [want, setWant] = useState<{ path: string;`, put: `  useMenu({ fresh, go, settings: setSettings });\n  const [want, setWant] = useState<{ path: string;` },
     { find: ` oneprovider={oneprovider} onCode={toCode} />\n    </div>`, put: ` oneprovider={oneprovider} />\n    </div>` },
     {
       find: `                {tr("The AI has no key yet, so nothing answers here.")}`,
@@ -82,7 +83,7 @@ export const patches = {
     { find: `import Link from "next/link";\nimport { useRouter } from "next/navigation";\n`, put: "" },
     { find: `import Desktop from "./Desktop";\n`, put: "" },
     { find: `          {at === "app" && <Desktop />}\n`, put: "" },
-    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { ComputerPage } from "./Computer";\nimport { AppPage } from "./Updates";` },
+    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { ComputerPage } from "./Computer";\nimport { AppPage } from "./Updates";\nimport { GoogleHint } from "./Google";` },
     { find: `export type Page = "answers" | "chat" | "oneprovider" | "claude" | "editor" | "storage" | "app";`, put: `export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";` },
     { find: `const PAGES = [`, put: `const PAGES = [\n  { value: "accounts", label: "Accounts" },\n  { value: "computer", label: "Computer" },` },
     { find: `  { value: "claude", label: "Claude" },\n  { value: "oneprovider", label: "OneProvider" },\n  { value: "storage", label: "Storage" },`, put: `  { value: "storage", label: "Storage" },` },
@@ -92,6 +93,7 @@ export const patches = {
     { find: `          {at === "storage" && (`, until: `        </div>\n      </div>\n    </dialog>`, put: `          {at === "storage" && <Storage />}\n` },
     { find: `type ConnectionName = "claude" | "oneprovider";`, until: `function EditorPage()`, put: "" },
     { find: `function Storage({ onCode }: { onCode: () => void }) {\n  const guest = useGuest();`, put: `function Storage() {` },
+    { find: `clear the browser’s data.")}\n        </p>`, put: `clear the browser’s data.")}\n        </p>\n        <GoogleHint />` },
     { find: `      <Kept onCode={onCode} />`, until: `      <section>\n        <h3>{tr("Settings")}</h3>`, put: "" },
     { find: `/** The copies on the site.`, put: "", until: null },
     { find: `, onCode, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void; onCode: () => void })`, put: `, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void })` },

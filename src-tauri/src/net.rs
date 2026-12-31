@@ -13,7 +13,7 @@ use tauri::{
 use tokio::sync::oneshot;
 use url::Url;
 
-use crate::{chatgpt, vault::Vault};
+use crate::{chatgpt, google, vault::Vault};
 
 pub struct Net {
     pub client: Client,
@@ -45,7 +45,14 @@ pub fn place(url: &Url) -> Url {
 }
 
 /// The header with its key in it. A word that stands for a key is worth something only at the host of that key.
-async fn fill(vault: &Vault, net: &Net, gate: &chatgpt::Gate, host: &str, value: String) -> Result<String, String> {
+async fn fill(vault: &Vault, net: &Net, gate: &chatgpt::Gate, drive: &google::Gate, host: &str, value: String) -> Result<String, String> {
+    if value.contains(google::STAND) {
+        if host != google::API {
+            return Err("This key isn’t for that server.".into());
+        }
+        let token = drive.token(vault, &net.client).await?;
+        return Ok(value.replace(google::STAND, &token));
+    }
     if value.contains(chatgpt::STAND) {
         if host != chatgpt::API {
             return Err("This key isn’t for that server.".into());
@@ -63,7 +70,7 @@ async fn fill(vault: &Vault, net: &Net, gate: &chatgpt::Gate, host: &str, value:
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn http(vault: State<'_, Vault>, net: State<'_, Net>, gate: State<'_, chatgpt::Gate>, id: u32, url: String, method: String, headers: Vec<(String, String)>, body: Option<String>, body64: Option<String>, on: Channel<InvokeResponseBody>) -> Result<(), String> {
+pub async fn http(vault: State<'_, Vault>, net: State<'_, Net>, gate: State<'_, chatgpt::Gate>, drive: State<'_, google::Gate>, id: u32, url: String, method: String, headers: Vec<(String, String)>, body: Option<String>, body64: Option<String>, on: Channel<InvokeResponseBody>) -> Result<(), String> {
     let url = Url::parse(&url).map_err(|_| "That isn’t an address.")?;
     let host = url.host_str().unwrap_or_default().to_string();
     if url.scheme() != "https" {
@@ -75,7 +82,7 @@ pub async fn http(vault: State<'_, Vault>, net: State<'_, Net>, gate: State<'_, 
         if name == "host" || name == "content-length" {
             continue;
         }
-        request = request.header(name, fill(&vault, &net, &gate, &host, value).await?);
+        request = request.header(name, fill(&vault, &net, &gate, &drive, &host, value).await?);
     }
     if let Some(text) = body {
         request = request.body(text);
@@ -137,7 +144,7 @@ pub fn plain(e: &reqwest::Error) -> String {
 pub fn secret_keep(vault: State<'_, Vault>, name: String, stand: String, host: String, value: String) -> Result<(), String> {
     let host = Url::parse(&host).ok().filter(|u| u.scheme() == "https").and_then(|u| u.host_str().map(String::from)).ok_or("That isn’t an address.")?;
     // Short words could turn up in a header by themselves, and one inside another would be taken for it.
-    if stand.len() < 10 || stand.contains(chatgpt::STAND) || value.is_empty() {
+    if stand.len() < 10 || stand.contains(chatgpt::STAND) || stand.contains(google::STAND) || value.is_empty() {
         return Err("This key can’t be kept.".into());
     }
     vault.change(|c| {

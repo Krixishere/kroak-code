@@ -8,10 +8,46 @@ const OLDEST: isize = 15;
 pub struct System {
     os: &'static str,
     version: &'static str,
+    /// The commit it was built from, and its day. Empty where there was no git.
+    commit: &'static str,
+    built: &'static str,
+    arch: &'static str,
+    /// The version of the system, of the engine that draws the page, and of Tauri. Empty where nobody says.
+    on: String,
+    engine: String,
+    tauri: &'static str,
 }
 #[tauri::command]
 pub fn system() -> System {
-    System { os: std::env::consts::OS, version: env!("CARGO_PKG_VERSION") }
+    System {
+        os: std::env::consts::OS,
+        version: env!("CARGO_PKG_VERSION"),
+        commit: env!("KROAK_COMMIT"),
+        built: env!("KROAK_BUILT"),
+        arch: std::env::consts::ARCH,
+        on: release(),
+        engine: tauri::webview_version().unwrap_or_default(),
+        tauri: tauri::VERSION,
+    }
+}
+#[cfg(target_os = "macos")]
+fn release() -> String {
+    let v = objc2_foundation::NSProcessInfo::processInfo().operatingSystemVersion();
+    if v.patchVersion > 0 { format!("{}.{}.{}", v.majorVersion, v.minorVersion, v.patchVersion) } else { format!("{}.{}", v.majorVersion, v.minorVersion) }
+}
+/// Windows 11 still calls itself 10; from this build on it isn't.
+#[cfg(windows)]
+fn release() -> String {
+    use windows_sys::{Wdk::System::SystemServices::RtlGetVersion, Win32::System::SystemInformation::OSVERSIONINFOW};
+    let mut v = OSVERSIONINFOW { dwOSVersionInfoSize: size_of::<OSVERSIONINFOW>() as u32, ..Default::default() };
+    if unsafe { RtlGetVersion(&mut v) } != 0 {
+        return String::new();
+    }
+    format!("{} ({})", if v.dwBuildNumber >= 22000 { 11 } else { v.dwMajorVersion }, v.dwBuildNumber)
+}
+#[cfg(not(any(windows, target_os = "macos")))]
+fn release() -> String {
+    String::new()
 }
 
 #[cfg(any(target_os = "macos", test))]

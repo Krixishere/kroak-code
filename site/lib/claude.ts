@@ -29,7 +29,7 @@ export async function claudeModels(key: string): Promise<ModelInfo[]> {
   }
   return LINES.flatMap((line) => {
     const m = newest.get(line);
-    return m ? [{ id: CLAUDE + m.id, label: m.display_name, maker: "Anthropic", brand: "claude", thinking: true, vision: m.capabilities!.image_input.supported }] : [];
+    return m ? [{ id: CLAUDE + m.id, label: m.display_name, maker: "Anthropic", brand: "claude", thinking: true, vision: m.capabilities!.image_input.supported, ...(m.max_input_tokens && { context: m.max_input_tokens }), ...(m.max_tokens && { output: m.max_tokens }) }] : [];
   });
 }
 

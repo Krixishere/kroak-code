@@ -7,13 +7,15 @@ import path from "node:path";
 import { serve, seen, play } from "./fake.mjs";
 
 export { seen, play };
-const PORT = 4445;
+/** Two of them can run side by side with other ports. */
+const PORT = Number(process.env.KROAK_PORT ?? 4445);
+const FAKE = PORT + 554;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function start({ home = fs.mkdtempSync(path.join(os.tmpdir(), "kroak-")), env = {}, binary = path.resolve(import.meta.dirname, "../src-tauri/target/debug/kroak-code"), size = [1280, 820], server = true } = {}) {
-  const fake = server ? await serve() : null;
+  const fake = server ? await serve(FAKE) : null;
   const driver = spawn("WebKitWebDriver", [`--port=${PORT}`], {
-    env: { ...process.env, HOME: home, XDG_DATA_HOME: path.join(home, "data"), XDG_CACHE_HOME: path.join(home, "cache"), XDG_CONFIG_HOME: path.join(home, "config"), TAURI_AUTOMATION: "true", TAURI_WEBVIEW_AUTOMATION: "true", KROAK_FAKE: "http://127.0.0.1:4999", LANG: "en_US.UTF-8", ...env },
+    env: { ...process.env, HOME: home, XDG_DATA_HOME: path.join(home, "data"), XDG_CACHE_HOME: path.join(home, "cache"), XDG_CONFIG_HOME: path.join(home, "config"), TAURI_AUTOMATION: "true", TAURI_WEBVIEW_AUTOMATION: "true", KROAK_FAKE: `http://127.0.0.1:${FAKE}`, LANG: "en_US.UTF-8", ...env },
     stdio: ["ignore", "inherit", "inherit"],
   });
   await wait(600);
@@ -51,6 +53,13 @@ export async function start({ home = fs.mkdtempSync(path.join(os.tmpdir(), "kroa
         words,
         inside,
       ),
+    /** Some buttons want to be held. */
+    hold: (words) =>
+      until((words) => {
+        const b = [...document.querySelectorAll("dialog button")].find((b) => b.innerText.includes(words));
+        b?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true }));
+        return Boolean(b);
+      }, words),
     sees: (words) => until((w) => document.body.innerText.includes(w), words),
     type: async (css, text) => {
       const e = await ask("POST", `${at}/element`, { using: "css selector", value: css });
@@ -68,10 +77,16 @@ export async function start({ home = fs.mkdtempSync(path.join(os.tmpdir(), "kroa
     picture: async (to) => fs.writeFileSync(to, Buffer.from(await ask("GET", `${at}/screenshot`), "base64")),
     size: (width, height) => ask("POST", `${at}/window/rect`, { x: 0, y: 0, width, height }),
     end: async () => {
+      // Only one can run at a time: the next start would only call this one, as long as it is still closing.
+      const own = fs.readFileSync(`/proc/${driver.pid}/task/${driver.pid}/children`, "utf8").trim().split(/\s+/).filter(Boolean).map(Number);
       await ask("DELETE", at).catch(() => {});
       driver.kill();
-      // The window closes on its own time.
-      await wait(1200);
+      await wait(600);
+      const runs = (pid) => fs.existsSync(`/proc/${pid}`) && !/^State:\s+Z/m.test(fs.readFileSync(`/proc/${pid}/status`, "utf8"));
+      for (let i = 0; i < 20 && own.some(runs); i++) await wait(100);
+      // On a busy computer the driver sometimes ends the page and leaves its window standing.
+      for (const pid of own.filter(runs)) process.kill(pid);
+      for (let i = 0; i < 50 && own.some(runs); i++) await wait(100);
       fake?.close();
       fake?.closeAllConnections();
     },

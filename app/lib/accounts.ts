@@ -42,7 +42,7 @@ export function setAccounts(change: Accounts) {
 
 // ---------- ChatGPT ----------
 
-type Listed = { slug?: unknown; display_name?: unknown; visibility?: unknown; description?: unknown; input_modalities?: unknown; supported_reasoning_levels?: unknown };
+type Listed = { context_window?: unknown; slug?: unknown; display_name?: unknown; visibility?: unknown; description?: unknown; input_modalities?: unknown; supported_reasoning_levels?: unknown };
 const words = (v: unknown, key?: string) => (Array.isArray(v) ? v.map((x) => (key && x && typeof x === "object" ? (x as Record<string, unknown>)[key] : x)).filter((x): x is string => typeof x === "string") : []);
 
 /** What the plan can use, as ChatGPT lists it. */
@@ -56,7 +56,7 @@ export async function chatGptModels(): Promise<ModelInfo[]> {
     const levels = words(m.supported_reasoning_levels, "effort");
     const efforts: Effort[] = levels.length ? EFFORTS.filter((e) => levels.includes(e)) : (effortsOf(m.slug) ?? []);
     const name = typeof m.display_name === "string" && m.display_name ? m.display_name.slice(0, 80) : m.slug;
-    return [{ id: CHATGPT + m.slug, label: name, maker: "OpenAI", brand: brandOf(m.slug) || "openai", vision: !inputs.length || inputs.includes("image"), thinking: efforts.length > 0, ...(efforts.length && { efforts }), ...(typeof m.description === "string" && m.description && { blurb: m.description.slice(0, 140) }) }];
+    return [{ id: CHATGPT + m.slug, label: name, maker: "OpenAI", brand: brandOf(m.slug) || "openai", vision: !inputs.length || inputs.includes("image"), thinking: efforts.length > 0, ...(efforts.length && { efforts }), ...(typeof m.context_window === "number" && m.context_window > 0 && { context: m.context_window }), ...(typeof m.description === "string" && m.description && { blurb: m.description.slice(0, 140) }) }];
   });
 }
 async function take(user: ChatGptUser) {

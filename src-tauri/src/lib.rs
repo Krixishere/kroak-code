@@ -1,6 +1,8 @@
 mod chatgpt;
 mod computer;
 mod files;
+mod google;
+mod menu;
 mod net;
 mod shell;
 mod system;
@@ -17,7 +19,10 @@ pub fn run() {
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let context = tauri::generate_context!();
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(|app| menu::make(app, false)).on_menu_event(menu::on);
+    builder
         // Two at once would write over each other's conversations: a second start brings the first window forward.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") {
@@ -29,6 +34,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(net::Net::new())
         .manage(chatgpt::Gate::default())
+        .manage(google::Gate::default())
         .manage(updates::Ready::default())
         .setup(|app| {
             app.manage(vault::Vault::new(app.path().app_local_data_dir()?));
@@ -61,12 +67,18 @@ pub fn run() {
             chatgpt::chatgpt_sign_in,
             chatgpt::chatgpt_stop,
             chatgpt::chatgpt_sign_out,
+            google::google,
+            google::google_sign_in,
+            google::google_stop,
+            google::google_renew,
+            google::google_sign_out,
             files::open_link,
             files::save_file,
             files::save_picture,
             updates::update_get,
             updates::update_use,
             system::system,
+            menu::menu,
             computer::computer_do,
             computer::computer_answer,
             computer::computer_stop,

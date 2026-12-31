@@ -26,6 +26,7 @@ import { usePlace } from "./place";
 import Accounts from "./Accounts";
 import { ComputerPage } from "./Computer";
 import { AppPage } from "./Updates";
+import { GoogleHint } from "./Google";
 
 export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";
 const PAGES = [
@@ -244,6 +245,7 @@ function Storage() {
         <p className="cd-hint">
           {many(kept.length, "conversation")}, {many(teams.length, "team")}, {many(art.length, "picture")}{tr(". They stay on this device and go when you clear the browser’s data.")}
         </p>
+        <GoogleHint />
         <div className="cd-btns">
           <button type="button" className="btn btn-outline" disabled={!kept.length} onClick={() => download(exportChats(kept), "kroak-code.json")}>
             <IconDownload size={16} strokeWidth={1.75} /> {tr("Export conversations")}

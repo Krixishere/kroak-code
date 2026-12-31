@@ -170,7 +170,7 @@ await step("takes a key of OneProvider, and refuses a wrong one", async () => {
   await picture("keys");
 });
 await step("takes a key of a service from models/, and answers with it", async () => {
-  const row = "section:nth-of-type(3) .ap-key:nth-of-type(1)";
+  const row = "section:last-of-type .ap-key:nth-of-type(1)";
   await app.press("Connect", row);
   await app.type(`${row} input`, "wrong-mistral-key");
   await app.press("Connect", `${row} form`);
@@ -315,6 +315,29 @@ await step("every tab opens", async () => {
     await app.until((n) => document.querySelector(".cd-left [aria-current=page]")?.getAttribute("aria-label") === n && [...document.querySelector(".cd-main").children].at(-1).innerText.trim().length > 40, name);
   }
 });
+await step("the models say what they can", async () => {
+  await app.press("Models", ".cd-left");
+  await app.until(() => document.querySelector("button.cd-model"));
+  const facts = await app.run(() => Object.fromEntries([...document.querySelectorAll("button.cd-model")].map((b) => [b.querySelector("b").innerText, b.innerText])));
+  assert.match(facts["GPT-6.1"], /272K\s+tokens in/, "what the plan's own list says");
+  assert.match(facts["GPT-6.1"], /ChatGPT plan/);
+  assert.match(facts["Codestral · Mistral"], /256K\s+tokens in/);
+  assert.match(facts["Codestral · Mistral"], /Mistral/);
+  assert.ok(!/tokens in/.test(facts["GPT-6.1 mini"]), "nothing is made up");
+  await app.sees("providers");
+  await app.wait(400);
+  await picture("models");
+  await app.press("Code", ".cd-left");
+});
+await step("tells about itself", async () => {
+  await settings("App");
+  await app.run(() => [...document.querySelectorAll("dialog .cd-set")].find((e) => e.innerText.includes("About Kroak Code")).querySelector("button").click());
+  await app.until(() => /Version\s+[\d.]+ beta[^]*Build\s+[0-9a-f]{7}[^]*Engine\s+WebKitGTK [\d.]+[^]*Made by\s+krix/.test(document.querySelector(".ap-about[open]")?.innerText));
+  await app.wait(700);
+  await picture("about");
+  await app.press("Close", ".ap-about");
+  await app.until(() => !document.querySelector(".ap-about[open]"));
+});
 await step("speaks Polish", async () => {
   await settings("Answers");
   await app.press("Polski", "dialog .cd-set:first-of-type");
@@ -363,12 +386,7 @@ await step("after a restart it asks again", async () => {
 await step("signs out, and ChatGPT hears of it", async () => {
   await app.press("Ustawienia, Ctrl przecinek");
   await app.press("Konta", "dialog");
-  // It wants to be held.
-  await app.until(() => {
-    const b = [...document.querySelectorAll("dialog button")].find((b) => b.innerText.includes("Wyloguj"));
-    b?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true }));
-    return Boolean(b);
-  });
+  await app.hold("Wyloguj");
   await app.until(() => [...document.querySelectorAll("dialog button")].some((b) => b.innerText.includes("Kontynuuj z ChatGPT") || b.innerText.includes("Continue with ChatGPT")));
   assert.ok(last("/revoke", "auth.openai.com")?.body.includes(play.refresh));
 });
