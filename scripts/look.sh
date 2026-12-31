@@ -24,10 +24,10 @@ for i in $(seq 30); do
   grep -q vibrancy pictures/log.txt && break
 done
 osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now')' -e 'set frontmost to true' -e 'set position of window 1 to {120, 90}' -e 'end tell' || true
-for part in start build settings held folded; do
+for part in start build settings held tip folded; do
   node tests/tour.mjs "$part" > "$KROAK_DRIVE"
   [ $part = build ] && sleep 20 || sleep 6
-  [ $part = folded ] && sleep 5
+  [ $part = tip ] && sleep 5
   screencapture -x -R 60,40,1400,920 "pictures/$part.png" || screencapture -x "pictures/$part.png" || true
 done
 kill -0 $now

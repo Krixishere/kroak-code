@@ -1286,7 +1286,8 @@ button.md-chip {
   pointer-events: none;
 }
 
-/* The site-wide tooltip (TooltipLayer): a small dark label that grows out of the side nearest its element */
+/* The site-wide tooltip (TooltipLayer), after the help tags of a Mac: a small drop of clear glass in the system's own
+   letters, with light on its upper edge. It grows out of the side nearest its element and fades where it is. */
 .tip {
   position: fixed;
   z-index: 200;
@@ -1296,42 +1297,62 @@ button.md-chip {
   margin: 0;
   overflow: visible;
   max-width: 260px;
-  padding: 6px 11px;
-  border-radius: 12px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, var(--font-mona), system-ui, sans-serif;
   font-size: 12px;
+  font-weight: 500;
   line-height: 1.35;
-  letter-spacing: -0.005em;
-  color: #f5f5f5;
-  background: rgb(20 20 20 / 0.78);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  color: rgb(255 255 255 / 0.95);
+  /* --melt and --frost: how the visitor likes glass (app/settings.css) */
+  background:
+    linear-gradient(rgb(255 255 255 / calc(0.05 + 0.11 * var(--frost, 0))) 0 0),
+    rgb(32 32 34 / calc(0.66 - 0.2 * var(--melt, 0)));
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
   border: 0;
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.14),
-    inset 0 1px 0 rgb(255 255 255 / 0.28);
+    0 0 0 0.5px rgb(0 0 0 / 0.5),
+    0 8px 24px -6px rgb(0 0 0 / 0.55),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.2),
+    inset 0 1px 0 -0.25px rgb(255 255 255 / 0.32);
   pointer-events: none;
-  text-wrap: balance;
-  transform-origin: 50% 100%;
-  animation: tip-in 380ms var(--kropla) both;
-}
-.tip[data-side="bottom"] {
+  text-wrap: pretty;
   transform-origin: 50% 0%;
-  animation-name: tip-in-below;
+  animation: tip-in 220ms var(--glide) backwards;
 }
-/* Already warm (another tooltip just closed): no entrance, it simply moves */
+.tip[data-side="top"] {
+  transform-origin: 50% 100%;
+}
+.tip > kbd {
+  margin-left: 7px;
+  font: inherit;
+  color: rgb(255 255 255 / 0.6);
+}
+.tip[data-leaving] {
+  opacity: 0;
+  transition: opacity 130ms ease-out;
+}
+/* Already warm (another tooltip just closed): no entrance, it glides over */
 .tip[data-instant="true"] {
   animation: none;
 }
 @keyframes tip-in {
   from {
     opacity: 0;
-    transform: translateY(5px) scale(0.7);
+    transform: scale(0.9);
   }
 }
-@keyframes tip-in-below {
-  from {
-    opacity: 0;
-    transform: translateY(-5px) scale(0.7);
+html:is([data-glass="off"], [data-contrast]) .tip {
+  background: #1c1c1e;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tip {
+    background: #1c1c1e;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

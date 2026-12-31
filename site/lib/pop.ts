@@ -2,7 +2,7 @@
  * Windows that come from the button that opened them, and leave towards it when they close.
  * Works on a native <dialog>; `box` is the part you see, when that is not the dialog itself.
  */
-import { calm } from "./kropla";
+import { bendable, calm } from "./kropla";
 
 type Pop = { box: HTMLElement; from: HTMLElement | null; closing: boolean; runs: Animation[] };
 const pops = new WeakMap<HTMLDialogElement, Pop>();
@@ -75,10 +75,10 @@ export function showPop(d: HTMLDialogElement, box: HTMLElement = d) {
     box.animate({ transform: [from, "translate(0px, 0px) scale(1, 1)"] }, { duration: 540, easing: curve("--pour") }),
     box.animate({ opacity: [start?.opacity ?? "0", "1"] }, { duration: 180, easing: "ease-out" }),
   ];
-  // What's written comes into focus once the glass has its shape.
+  // What's written comes into focus once the glass has its shape. Safari can't blur that much for every frame: there it fades.
   if (!start)
     for (const part of box.children)
-      pop.runs.push(part.animate({ opacity: [0, 1], filter: ["blur(10px)", "blur(0px)"] }, { duration: 260, delay: 90, easing: "ease-out", fill: "backwards" }));
+      pop.runs.push(part.animate({ opacity: [0, 1], ...(bendable() && { filter: ["blur(10px)", "blur(0px)"] }) }, { duration: 260, delay: 90, easing: "ease-out", fill: "backwards" }));
 }
 
 export function hidePop(d: HTMLDialogElement) {
@@ -96,7 +96,7 @@ export function hidePop(d: HTMLDialogElement) {
     box.animate({ transform: [start.transform, end] }, { duration: quick ? 100 : 380, easing: curve("--glide"), fill: "forwards" }),
     box.animate({ opacity: [start.opacity, "0"] }, { duration: quick ? 100 : 260, easing: "ease-out", fill: "both" }),
   ];
-  if (!quick) for (const part of box.children) pop.runs.push(part.animate({ opacity: 0, filter: "blur(6px)" }, { duration: 200, fill: "forwards" }));
+  if (!quick) for (const part of box.children) pop.runs.push(part.animate({ opacity: 0, ...(bendable() && { filter: "blur(6px)" }) }, { duration: 200, fill: "forwards" }));
   const done = () => {
     if (!pop.closing || pops.get(d) !== pop) return; // opened again meanwhile
     pop.closing = false;

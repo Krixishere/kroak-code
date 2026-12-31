@@ -42,6 +42,11 @@ const parts = {
     setTimeout(() => send("pointermove", (a.right + b.left) / 2, 1), 600);
     setTimeout(() => send("pointerup", a.left + a.width / 2, 0), 9000);
   })(); 1`,
+  // The mouse over a button: its help tag
+  tip: `document.querySelector("dialog[open]")?.close(); (() => {
+    const key = [...document.querySelectorAll(".cd-left .cd-key")].find((e) => /Ctrl/.test(e.getAttribute("aria-label")));
+    key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  })(); 1`,
   folded: `(async () => {${tools} await press("Close", "dialog"); await wait(500); document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
 };
 const what = process.argv[2];

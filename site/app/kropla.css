@@ -499,6 +499,9 @@ html[data-invert] .kp-menu {
     box-shadow 260ms,
     visibility 0s 360ms;
 }
+.kp-lift:has(> .kp:not([data-bends])) {
+  will-change: transform;
+}
 [data-lift] > .kp-lift {
   visibility: visible;
   box-shadow: 0 6px 18px -2px rgb(0 0 0 / 0.4);

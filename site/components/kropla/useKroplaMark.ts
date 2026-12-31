@@ -87,6 +87,9 @@ export function useKroplaMark({ active, links, drag = false, onMove }: { active:
         const sx = Math.max(0.4, (s[2].x - s[0].x + grow.x * 2) / w);
         const sy = Math.max(0.4, (s[3].x - s[1].x + (grow.x - flat) * 2) / h);
         up.style.transform = `translate(${(s[0].x + s[2].x - w) / 2}px, ${(s[1].x + s[3].x - h) / 2}px) scale(${sx}, ${sy})`;
+        // Stretched, its ends stay round. A lens is drawn for one shape, so where there is one it keeps that.
+        const round = Math.min(w * sx, h * sy) / 2;
+        up.style.borderRadius = canBend() ? "" : `${(round / sx).toFixed(1)}px / ${(round / sy).toFixed(1)}px`;
       }
       const larger = up && !canBend() ? (LARGER * Math.max(0, grow.x)) / HOP : 0;
       for (const word of live.current?.words ?? []) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { calm } from "@/lib/settings";
 
 /**
  * One tooltip for the whole site and the admin.
@@ -15,10 +16,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
  * - touch: press and hold (~450 ms) shows it, without the tap's click or the phone's long-press menu;
  *   a tap on something that isn't a control (a badge, a meter) shows it at once. It hides by itself
  *   after a moment, or on the next touch or scroll
- * - sits above the element, flips below near the top, and never leaves the screen
+ * - sits below the element as on a Mac, flips above near the bottom (and above a finger), and never leaves the screen
+ * - from one element to the next beside it, it glides there instead of closing and opening
+ * - a shortcut in the text ("Settings, Ctrl comma") is set apart, in the signs of a Mac on a Mac
  */
 
-type Tip = { text: string; rect: DOMRect; instant: boolean; key: number; meter?: number; tone?: string };
+type Tip = { text: string; rect: DOMRect; instant: boolean; above?: boolean; leaving?: boolean; meter?: number; tone?: string };
 
 const SELECTOR = "[data-tip],[data-tip-title],[title],button[aria-label],a[aria-label],[role='button'][aria-label]";
 const FIRST_DELAY = 450;
@@ -26,6 +29,20 @@ const WARM_MS = 600;
 const HOLD_MS = 450;
 const TOUCH_SHOW_MS = 2600;
 const MOVE_PX = 10;
+/** How long it fades, as in .tip[data-leaving]. */
+const LEAVE_MS = 130;
+/** Further than this it doesn't glide, it is just there. */
+const GLIDE_PX = 260;
+
+const KEYS: Record<string, string> = { comma: ",", przecinek: ",", Enter: "↩" };
+/** "Settings, Ctrl comma": what it does, and the keys for it. */
+function split(text: string): [string, string?] {
+  const at = /^(.+), Ctrl (\S+)$/.exec(text);
+  if (!at) return [text];
+  const mac = /Mac|iP/.test(navigator.platform);
+  const key = KEYS[at[2]] ?? at[2];
+  return [at[1], mac ? `⌘${key}` : `Ctrl ${at[2] === "Enter" ? "Enter" : key}`];
+}
 /** Things a tap already does something with: on these only a press-and-hold shows the tip. */
 const CONTROL = "a,button,input,select,textarea,label,summary,[role='button'],[role='link'],[role='switch'],[role='tab'],[contenteditable='true']";
 
@@ -51,12 +68,14 @@ function textFor(el: Element): string | null {
 export default function TooltipLayer() {
   const [tip, setTip] = useState<Tip | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  /** Where its middle was, while it is there. */
+  const was = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let warmUntil = 0;
     let anchor: Element | null = null;
-    let seq = 0;
+    let gone: ReturnType<typeof setTimeout> | undefined;
     // Touch: the press being held, where it started, and whether it ended up showing a tip.
     let hold: ReturnType<typeof setTimeout> | undefined;
     let touchHide: ReturnType<typeof setTimeout> | undefined;
@@ -70,10 +89,12 @@ export default function TooltipLayer() {
       clearTimeout(touchHide);
       if (anchor) warmUntil = performance.now() + WARM_MS;
       anchor = null;
-      setTip(null);
+      setTip((t) => t && { ...t, leaving: true });
+      clearTimeout(gone);
+      gone = setTimeout(() => setTip(null), LEAVE_MS);
     };
 
-    const show = (el: Element, now: boolean) => {
+    const show = (el: Element, now: boolean, above = false) => {
       const text = textFor(el);
       if (!text) return;
       clearTimeout(timer);
@@ -82,9 +103,10 @@ export default function TooltipLayer() {
       const warm = performance.now() < warmUntil;
       const open = () => {
         if (anchor !== el || !el.isConnected) return;
+        clearTimeout(gone);
         const raw = el.getAttribute("data-tip-meter");
         const meter = raw === null ? undefined : Math.min(1, Math.max(0, Number(raw) || 0));
-        setTip({ text, rect: el.getBoundingClientRect(), instant: warm, key: ++seq, meter, tone: el.getAttribute("data-tip-tone") ?? "ok" });
+        setTip({ text, rect: el.getBoundingClientRect(), instant: warm, above, meter, tone: el.getAttribute("data-tip-tone") ?? "ok" });
       };
       if (now || warm) open();
       else timer = setTimeout(open, FIRST_DELAY);
@@ -108,7 +130,7 @@ export default function TooltipLayer() {
       if (next !== anchor) hide();
     };
     const showTouch = (el: Element) => {
-      show(el, true);
+      show(el, true, true);
       clearTimeout(touchHide);
       touchHide = setTimeout(hide, TOUCH_SHOW_MS);
     };
@@ -186,6 +208,7 @@ export default function TooltipLayer() {
     window.addEventListener("blur", hide);
     return () => {
       clearTimeout(timer);
+      clearTimeout(gone);
       clearTimeout(hold);
       clearTimeout(touchHide);
       document.removeEventListener("pointerover", onOver);
@@ -204,38 +227,46 @@ export default function TooltipLayer() {
     };
   }, []);
 
-  // Place it: above the element, below when there is no room, always inside the screen.
+  // Place it: below the element, above when there is no room, always inside the screen.
   useLayoutEffect(() => {
     const box = boxRef.current;
-    if (!box || !tip) return;
+    if (!tip) was.current = null;
+    if (!box || !tip || tip.leaving) return;
     // In the top layer, so it lies over an open window too, not behind it.
     if ("showPopover" in box && !box.matches(":popover-open")) box.showPopover();
     const { rect } = tip;
     const w = box.offsetWidth;
     const h = box.offsetHeight;
     const vw = document.documentElement.clientWidth;
-    const gap = 8;
-    const below = rect.top - h - gap < 8;
+    const gap = 7;
+    const below = tip.above ? rect.top - h - gap < 8 : rect.bottom + gap + h < document.documentElement.clientHeight - 8;
     const top = below ? rect.bottom + gap : rect.top - h - gap;
     const left = Math.min(Math.max(8, rect.left + rect.width / 2 - w / 2), vw - w - 8);
     box.style.top = `${Math.round(top)}px`;
     box.style.left = `${Math.round(left)}px`;
     box.dataset.side = below ? "bottom" : "top";
     box.style.visibility = "visible";
+    const from = was.current;
+    const to = { x: left + w / 2, y: top + h / 2 };
+    was.current = to;
+    if (tip.instant && from && !calm() && Math.hypot(from.x - to.x, from.y - to.y) < GLIDE_PX)
+      box.animate({ translate: [`${from.x - to.x}px ${from.y - to.y}px`, "0px 0px"] }, { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   }, [tip]);
 
   if (!tip) return null;
+  const [text, keys] = split(tip.text);
   return (
     <div
-      key={tip.key}
       ref={boxRef}
       role="tooltip"
       popover="manual"
       className="tip"
       data-instant={tip.instant}
+      data-leaving={tip.leaving || undefined}
       style={{ visibility: "hidden" }}
     >
-      {tip.text}
+      {text}
+      {keys && <kbd>{keys}</kbd>}
       {tip.meter !== undefined && (
         <span className="tip-meter" data-tone={tip.tone}>
           <span style={{ transform: `scaleX(${tip.meter})` }} />

@@ -4,25 +4,52 @@
  * Engines without it, on macOS 15 and on Windows, never read this.
  */
 @supports (-apple-visual-effect: -apple-system-glass-material) {
-  :not(.kp-knob, .kp-lift) > .kp {
+  html:not([data-glass="off"], [data-contrast]) :not(.kp-knob, .kp-lift) > .kp {
     -apple-visual-effect: -apple-system-glass-material;
     border-radius: inherit;
     /* The site fades the layers inside, which aren't there now. */
     opacity: var(--seen);
   }
-  :not(.kp-knob, .kp-lift) > .kp > :is(.kp-fog, .kp-lens, .kp-rim) {
+  html:not([data-glass="off"], [data-contrast]) :not(.kp-knob, .kp-lift) > .kp > :is(.kp-fog, .kp-lens, .kp-rim) {
     display: none;
   }
   /* What moves under a finger, the knob of a slider or switch and the drop of a row, stays the site's: the system blurs the
      words under its glass, mirrors the white of the drop in it, and is too slow to do that for every frame. */
-  /* Buttons, rows of choices and lists. What is white stays white: it is the one thing to press. */
+  /* The system knows nothing of the setting for glass: water is its clear kind, ice is white on top of it. */
+  html[data-feel="liquid"]:not([data-glass="off"], [data-contrast]) :not(.kp-knob, .kp-lift) > .kp {
+    -apple-visual-effect: -apple-system-glass-material-clear;
+  }
+  html[data-feel="ice"]:not([data-glass="off"], [data-contrast]) :not(.kp-knob, .kp-lift) > .kp {
+    background: rgb(255 255 255 / calc(0.16 * var(--frost, 0)));
+  }
+  html:not([data-glass="off"], [data-contrast]) .tip {
+    -apple-visual-effect: -apple-system-glass-material;
+    background: rgb(0 0 0 / 0.3);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  /* Buttons, rows of choices and lists lie on glass, they aren't made of it: as in the system, only what floats is. Each
+     pane is one more picture of what is behind it to be made for every frame, and settings had a dozen on top of another.
+     What is white stays white: it is the one thing to press. */
   .btn:not(.btn-light),
   .kp-seg,
   .cd-settings .kp-select {
-    -apple-visual-effect: -apple-system-glass-material;
     border-color: transparent;
-    background: none;
-    box-shadow: none;
+    background: rgb(255 255 255 / calc(0.09 + 0.07 * var(--frost, 0)));
+    box-shadow:
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.13),
+      inset 0 1px 0 -0.25px rgb(255 255 255 / 0.2);
+  }
+  .btn:not(.btn-light):hover,
+  .cd-settings .kp-select:hover {
+    background: rgb(255 255 255 / 0.15);
+  }
+  /* Words that come into focus are blurred anew for every frame too: here they fade. */
+  @starting-style {
+    .kp-menu:popover-open > .kp-menu-list {
+      filter: none;
+    }
   }
 }
 
