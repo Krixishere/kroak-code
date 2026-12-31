@@ -18,10 +18,10 @@ export const patches = {
   "components/code/bits.tsx": [
     {
       find: `  if (m.free || (m.cost`,
-      put: `  if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };\n  if (m.free || (m.cost`,
+      put: `  if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };\n  if (isShared(m.id)) return sharedPrice(m);\n  if (m.free || (m.cost`,
     },
     { find: `return "now";`, put: `return tr("now");` },
-    { find: `import { fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { fitEffort, isClaude,` },
+    { find: `import { fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isShared, sharedPrice } from "@/lib/shared-models";\nimport { fitEffort, isClaude,` },
   ],
   "components/code/Busy.tsx": [{ find: `[tr("Asking {0}", asked.server), "roam"]`, put: `[asked.at ? tr("Asking {0}", asked.server) : tr("On the computer"), "roam"]` }],
   "components/code/Chat.tsx": [
@@ -103,6 +103,14 @@ export const patches = {
     { find: `alpha: false, antialias`, put: `alpha: true, antialias` },
     { find: `color = vec4(texelFetch(uScene, at, 0).rgb + glow, 1.0);`, put: `vec3 light = min(texelFetch(uScene, at, 0).rgb + glow, 1.0);\n  color = vec4(light, max(light.r, max(light.g, light.b)));` },
   ],
+  // The same API at another address, for the services in models/. They refuse a level of thinking in their own ways.
+  "lib/tomdacat.ts": [
+    { find: `export type Credentials = { key: string; password?: string;`, put: `export type Credentials = { key: string; url?: string; password?: string;` },
+    { find: `\${ONEPROVIDER_URL}/chat/completions\` : TOMDACAT_URL`, put: `\${ONEPROVIDER_URL}/chat/completions\` : (opts.credentials.url ?? TOMDACAT_URL)` },
+    { find: `password?: never };`, put: `password?: never; url?: never };` },
+    { find: `if (viaOneProvider && effort && wrong`, put: `if ((viaOneProvider || opts.credentials.url) && effort && wrong` },
+    { find: `const cacheKey = viaOneProvider`, put: `const cacheKey = opts.credentials.url ? \`\${opts.credentials.url} \${opts.model}\` : viaOneProvider` },
+  ],
   "app/api/admin/code/route.ts": [
     { find: `import { whoCodes }`, put: `import { aboutComputer, computerTools } from "@/lib/computer";\nimport { whoCodes }` },
     // On the computer an answer takes as many steps as the work does; whoever asked can stop it.
@@ -114,11 +122,11 @@ export const patches = {
     { find: `round === ROUNDS;`, put: `round === (onComputer ? COMPUTER_ROUNDS : ROUNDS);` },
     {
       find: `  const own = claude?.models.find(`,
-      put: `  // Nor may one of a ChatGPT plan that isn't here any more.
-  if (isChatGpt(ask.model) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
+      put: `  // Nor may one of a ChatGPT plan, or of a service in models/, that isn't here any more.
+  if ((isChatGpt(ask.model) || isShared(ask.model)) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
   const own = claude?.models.find(`,
     },
-    { find: `import { getModelCatalog } from "@/lib/ai-catalog";`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { getModelCatalog } from "@/lib/ai-catalog";` },
+    { find: `import { getModelCatalog } from "@/lib/ai-catalog";`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isShared } from "@/lib/shared-models";\nimport { getModelCatalog } from "@/lib/ai-catalog";` },
     { find: "`No AI key yet. Add one on the ${settings.name} page, or connect Claude or OneProvider in Settings.`", put: `"Nothing is connected yet. Sign in with ChatGPT or add a key in Settings."` },
   ],
 };

@@ -12,8 +12,8 @@ export type ToolTurn =
   | { role: "assistant"; content: string | null; reasoning_content?: string; tool_calls: { id: string; type: "function"; function: { name: string; arguments: string } }[] }
   | { role: "tool"; tool_call_id: string; content: string };
 export type FunctionTool = { type: "function"; function: { name: string; description: string; parameters: object } };
-export type Credentials = { key: string; password?: string; oneprovider?: false };
-export type ChatCredentials = Credentials | { key: string; oneprovider: true; password?: never };
+export type Credentials = { key: string; url?: string; password?: string; oneprovider?: false };
+export type ChatCredentials = Credentials | { key: string; oneprovider: true; password?: never; url?: never };
 
 export class TomdacatError extends Error {
   readonly status: number;
@@ -167,14 +167,14 @@ export async function* streamChat(opts: {
   room?: number;
 }): AsyncGenerator<Chunk> {
   const viaOneProvider = opts.credentials.oneprovider;
-  const cacheKey = viaOneProvider ? `oneprovider:${opts.model}` : opts.model;
+  const cacheKey = opts.credentials.url ? `${opts.credentials.url} ${opts.model}` : viaOneProvider ? `oneprovider:${opts.model}` : opts.model;
   const known = roomOf.get(cacheKey);
   const room = opts.room && (known === undefined ? opts.room : known ? Math.min(known, opts.room) : undefined);
   const wanted = opts.reasoningEffort && (viaOneProvider ? spell(opts.reasoningEffort, opts.model) : opts.reasoningEffort);
   const effortKey = `${cacheKey} ${wanted}`;
   let effort: string | undefined = effortOf.has(effortKey) ? effortOf.get(effortKey) : wanted;
   const post = (max: number | undefined, count: boolean) =>
-    fetch(viaOneProvider ? `${ONEPROVIDER_URL}/chat/completions` : TOMDACAT_URL, {
+    fetch(viaOneProvider ? `${ONEPROVIDER_URL}/chat/completions` : (opts.credentials.url ?? TOMDACAT_URL), {
       method: "POST",
       redirect: "error",
       headers: headers(opts.credentials),
@@ -206,7 +206,7 @@ export async function* streamChat(opts: {
     const no = await failure(res);
     const wrong = no.status === 400 || no.status === 422;
     const poor = no.status === 402 && /max_tokens|afford/i.test(no.message);
-    if (viaOneProvider && effort && wrong && /effort|reasoning|thinking/i.test(no.message)) {
+    if ((viaOneProvider || opts.credentials.url) && effort && wrong && /effort|reasoning|thinking/i.test(no.message)) {
       // Not a level of this model.
       effort = GENTLER[effort];
       effortOf.set(effortKey, effort);

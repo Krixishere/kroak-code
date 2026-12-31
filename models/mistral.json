@@ -1,0 +1,12 @@
+{
+  "name": "Mistral",
+  "about": "Models by Mistral AI, billed to your account there.",
+  "keys": "https://console.mistral.ai/api-keys",
+  "api": "https://api.mistral.ai/v1",
+  "models": [
+    { "id": "mistral-large-latest", "name": "Mistral Large", "maker": "Mistral AI", "sees": true },
+    { "id": "mistral-medium-latest", "name": "Mistral Medium", "maker": "Mistral AI", "sees": true },
+    { "id": "mistral-small-latest", "name": "Mistral Small", "maker": "Mistral AI", "sees": true },
+    { "id": "codestral-latest", "name": "Codestral", "maker": "Mistral AI", "about": "Made for code." }
+  ]
+}

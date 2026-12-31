@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { NextRequest } from "next/server";
 import { AI_MODEL, codeKeys, getAiSettings, resolveProvider } from "@/lib/ai";
 import { isChatGpt } from "@/lib/accounts";
+import { isShared } from "@/lib/shared-models";
 import { getModelCatalog } from "@/lib/ai-catalog";
 import { CLAUDE, EFFORTS, ONEPROVIDER, fitEffort, isOneProvider, modelInfo } from "@/lib/ai-models";
 import { ONEPROVIDER_ANTHROPIC_URL, oneProviderError } from "@/lib/oneprovider";
@@ -131,8 +132,8 @@ export async function POST(request: NextRequest) {
   const one = oneprovider?.models.find((m) => m.id === ask.model)
     ?? (!ask.model && site.kind === "none" && !claude?.models.length ? oneprovider?.models[0] : undefined);
   if (isOneProvider(ask.model) && !one) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
-  // Nor may one of a ChatGPT plan that isn't here any more.
-  if (isChatGpt(ask.model) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
+  // Nor may one of a ChatGPT plan, or of a service in models/, that isn't here any more.
+  if ((isChatGpt(ask.model) || isShared(ask.model)) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
   const own = claude?.models.find((m) => m.id === ask.model) ?? (!one && site.kind === "none" ? claude?.models[0] : undefined);
   const provider = one && oneprovider
     ? { kind: "oneprovider", credentials: { key: oneprovider.key, oneprovider: true } } as const

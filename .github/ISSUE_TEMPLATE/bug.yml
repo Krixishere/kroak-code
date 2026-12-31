@@ -1,0 +1,31 @@
+name: Something doesn't work
+description: A mistake in the app
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: And what you expected. Leave out keys and anything private; a picture may show them too.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to get there
+      placeholder: |
+        1. Open Settings, Accounts
+        2. Press …
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows 11, Windows 10, macOS 26, macOS 15]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It stands under Settings, App.
+      placeholder: 0.1.1
+    validations: { required: true }

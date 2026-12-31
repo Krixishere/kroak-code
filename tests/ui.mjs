@@ -9,7 +9,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 // Of what stands in the folders now, not of an earlier build.
 const root = path.resolve(import.meta.dirname, "..");
 const built = fs.statSync(path.join(root, "src-tauri/target/debug/kroak-code")).mtimeMs;
-for (const folder of ["app", "site", "public", "src-tauri/src"])
+for (const folder of ["app", "models", "site", "public", "src-tauri/src"])
   for (const f of fs.readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true }))
     if (f.isFile() && fs.statSync(path.join(f.parentPath, f.name)).mtimeMs > built) {
       console.error(`${path.join(folder, f.name)} is newer than the app. Build it first: npx tauri build --debug --no-bundle`);
@@ -152,6 +152,45 @@ await step("takes a key of OneProvider, and refuses a wrong one", async () => {
   await app.wait(400);
   await picture("keys");
 });
+await step("takes a key of a service from models/, and answers with it", async () => {
+  const row = "section:nth-of-type(3) .ap-key:nth-of-type(1)";
+  await app.press("Connect", row);
+  await app.type(`${row} input`, "wrong-mistral-key");
+  await app.press("Connect", `${row} form`);
+  await app.sees("Mistral doesn’t accept this key.");
+  await app.run((r) => document.querySelector(`${r} input`).select(), row);
+  await app.type(`${row} input`, "real-mistral-key");
+  await app.wait(2700);
+  await app.press("Connect", `${row} form`);
+  await app.sees("real…-key");
+  await app.run((r) => document.querySelector(r).scrollIntoView({ block: "center" }), row);
+  await app.wait(400);
+  await picture("community");
+  await app.press("Close", "dialog");
+  await app.press("Models", ".cd-left");
+  await app.sees("Codestral · Mistral");
+  const names = await app.run(() => [...document.querySelectorAll(".cd-model b")].map((b) => b.innerText));
+  assert.ok(names.includes("Mistral Small · Mistral") && !names.includes("Mistral Large · Mistral"), "only what the service has");
+  await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.innerText.includes("Codestral")).click());
+  await app.press("Code", ".cd-left");
+  const before = await app.run(() => document.body.innerText.split("It is done.").length);
+  await ask("With Codestral, please");
+  await app.until((n) => document.body.innerText.split("It is done.").length > n, before);
+  const r = last("/v1/chat/completions", "api.mistral.ai");
+  assert.equal(r.headers.authorization, "Bearer real-mistral-key");
+  assert.equal(JSON.parse(r.body).model, "codestral-latest");
+  play.limit = true;
+  await ask("Too much");
+  await app.sees("That was a lot at once for Mistral");
+  play.limit = false;
+  const all = await app.run(() => JSON.stringify({ ...localStorage }));
+  assert.ok(!all.includes("real-mistral"));
+  await app.press("Models", ".cd-left");
+  await app.until(() => document.querySelector("button.cd-model"));
+  await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.querySelector("b").innerText === "GPT-6.1").click());
+  await app.press("Code", ".cd-left");
+  await settings("Accounts");
+});
 await step("a key goes to its own host only", async () => {
   const said = await app.run(async () => fetch("https://example.com/", { headers: { "x-api-key": "sk-vault-oneprovider" } }).then(() => "sent", (e) => e.message));
   assert.match(said, /isn’t for that server/);
@@ -288,7 +327,7 @@ await step("nothing readable is left on the disk", async () => {
   const files = fs.readdirSync(home, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
   for (const f of files) {
     const text = fs.readFileSync(path.join(f.parentPath, f.name), "latin1");
-    for (const s of [play.access, play.refresh, "sk-real-oneprovider-key"]) assert.ok(!text.includes(s), `${f.name} holds a key`);
+    for (const s of [play.access, play.refresh, "sk-real-oneprovider-key", "real-mistral-key"]) assert.ok(!text.includes(s), `${f.name} holds a key`);
   }
 });
 if (!failed) app = await start({ home });

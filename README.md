@@ -2,7 +2,7 @@
 
 Build pages, apps and bots by talking to an AI. A small desktop app for Windows and macOS, written in Rust with [Tauri](https://tauri.app): the window is the browser engine the system already has, so the app doesn't bring one along.
 
-- Sign in with ChatGPT and use the plan you have, or bring a key of your own: Claude, OneProvider, TomDaCat AI, and Cloudflare for pictures.
+- Sign in with ChatGPT and use the plan you have, or bring a key of your own: Claude, OneProvider, TomDaCat AI, and Cloudflare for pictures. More services come from [files that anybody can add](models/README.md).
 - A project runs next to the conversation, closed off from the app and from your keys.
 - Conversations and projects stay on your computer. Questions go straight to the service you picked, with no server in between.
 - New versions are fetched by themselves. Only ones signed with the key of this project are taken.
@@ -54,11 +54,16 @@ npm run tauri build
 | --- | --- |
 | `src-tauri/` | The app: window, keys, sign-in, requests, updates |
 | `app/` | What the desktop has of its own |
-| `site/`, `public/` | Kroak Code as it is on the site. Made by `npm run sync -- <folder of the site>`, so don't edit it here |
+| `site/`, `public/` | Kroak Code as it is on the site. Made by `npm run sync -- <folder of the site>`. A change here has to be made on the site too, or the next sync takes it away |
+| `models/` | Services and models anybody can add, one file each |
 | `src-tauri/installer/` | The pictures of the installers, drawn by `node scripts/art.mjs` |
 | `scripts/patches.mjs` | The few places where the app differs from the site |
 | `tests/` | Goes through the built app on Linux, against played servers: `npm test` |
 | `.github/workflows/look.yml` | Pictures of the app on macOS, started by hand |
+
+## Take part
+
+Fix a mistake, add a model, correct a text: [CONTRIBUTING.md](CONTRIBUTING.md) says how. A bot reads every pull request, and nothing is taken in without the owner's approval. A security hole goes [here](SECURITY.md), where only the owner reads it. What leaves your computer stands in [PRIVACY.md](PRIVACY.md).
 
 ## Release
 

@@ -1,0 +1,37 @@
+# Reads every pull request and says what is in it. It starts after "Check", with the rights to comment, and always with the
+# files of main: nothing that somebody sent is fetched or run here.
+name: Bot
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [requested, completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The number of the pull request to look at again
+        required: true
+        type: number
+permissions: {}
+concurrency:
+  group: bot-${{ github.event.workflow_run.head_sha || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  look:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - run: node .github/bot/run.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}

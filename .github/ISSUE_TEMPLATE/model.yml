@@ -1,0 +1,22 @@
+name: A model or a service
+description: Ask for one that is missing. If you can write its file yourself, open a pull request instead.
+labels: [models]
+body:
+  - type: input
+    id: service
+    attributes:
+      label: Service
+      description: Who offers it, with the address of its site
+    validations: { required: true }
+  - type: input
+    id: docs
+    attributes:
+      label: Where its API is described
+      description: It has to answer at /chat/completions the way OpenAI's API does.
+    validations: { required: true }
+  - type: textarea
+    id: models
+    attributes:
+      label: Which models
+      description: The ids as the service writes them. Never put a key here.
+    validations: { required: true }

@@ -16,6 +16,8 @@ const AGAIN = " Pick another model or try again.";
 export function say(text: string): string {
   if (APP[text]) return tr(text);
   const first = text.endsWith(AGAIN) ? text.slice(0, -AGAIN.length) : "";
-  return lang() === "pl" && APP[first] ? `${tr(first)} Wybierz inny model albo spróbuj jeszcze raz.` : saySite(text);
+  const site = APP[first] ? text : saySite(text);
+  // Its first half may be a sentence of the app, or one that is in Polish already.
+  return lang() === "pl" && first && site === text ? `${tr(first)} Wybierz inny model albo spróbuj jeszcze raz.` : site;
 }
 export const keepLang = (l: Lang) => localStorage.setItem(LANG_COOKIE, l);

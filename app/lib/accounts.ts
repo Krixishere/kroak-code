@@ -2,6 +2,7 @@ import { CLAUDE, EFFORTS, TOMDACAT_MODELS, brandOf, effortsOf, type Effort, type
 import { makeState } from "@/lib/code/store";
 import { native, type ChatGptUser } from "./native";
 import { oneProviderAccount, type OneProviderModel } from "@/lib/oneprovider";
+import { askShared, SHARED_SERVICES, sharedStand } from "./shared-models";
 
 // Who answers: the accounts of the person at this computer. What is written down here is no secret (how a key ends,
 // which models it can use). The keys themselves are with the Rust side, and the words below stand for them.
@@ -19,6 +20,8 @@ export type Accounts = {
   oneprovider?: Kept & { models: OneProviderModel[] };
   tomdacat?: Kept;
   cloudflare?: Kept & { id: string };
+  /** The services in models/, by the name of their file, with the models the key can use. */
+  shared?: Record<string, Kept & { models: string[] }>;
   /** The word about the plan was read. */
   told?: boolean;
 };
@@ -142,4 +145,32 @@ export async function check(service: Service) {
 export async function disconnect(service: Service) {
   await native.drop(service);
   setAccounts({ [service]: undefined });
+}
+
+// ---------- the services in models/ ----------
+
+const keepShared = (id: string, now?: Kept & { models: string[] }) => {
+  const { [id]: _old, ...rest } = accounts.get().now.shared ?? {};
+  setAccounts({ shared: now ? { ...rest, [id]: now } : rest });
+};
+const theService = (id: string) => SHARED_SERVICES.find((s) => s.id === id)!;
+export async function connectShared(id: string, input: string) {
+  const key = input.trim().replace(/^Bearer\s+/i, "");
+  if (/[^\x21-\x7e]/.test(key) || key.length < 12) throw new Error("That doesn’t look like a key. Copy all of it.");
+  const service = theService(id);
+  await native.keep(`shared-${id}`, sharedStand(id), service.api, key);
+  try {
+    keepShared(id, { hint: hint(key), at: Date.now(), models: await askShared(service) });
+  } catch (e) {
+    await native.drop(`shared-${id}`).catch(() => {});
+    throw e;
+  }
+}
+export async function checkShared(id: string) {
+  const had = accounts.get().now.shared?.[id];
+  if (had) keepShared(id, { hint: had.hint, at: Date.now(), models: await askShared(theService(id)) });
+}
+export async function disconnectShared(id: string) {
+  await native.drop(`shared-${id}`);
+  keepShared(id);
 }

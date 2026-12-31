@@ -28,12 +28,14 @@ jobs:
       # Else the window of the .dmg stays bare here: no picture, and the two icons wherever they fall.
       TAURI_BUNDLER_DMG_IGNORE_CI: "true"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -74,7 +76,7 @@ jobs:
             fi
           fi
           ls -la out
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.name }}
           path: out
@@ -89,7 +91,7 @@ jobs:
         shell: pwsh
         run: ./scripts/smoke.ps1 (Get-Item out/*.exe).FullName
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pictures-${{ matrix.name }}
           path: pictures
@@ -117,7 +119,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       SIGNED: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: new
         run: |
           v=$(node -p "require('./package.json').version")
@@ -126,7 +130,7 @@ jobs:
           elif gh release view "v$v" > /dev/null 2>&1; then echo "Version $v is out already."
           else echo "go=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.new.outputs.go == 'true'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: "{windows,macos}"
           path: out

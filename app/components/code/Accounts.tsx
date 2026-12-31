@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { AiLogo } from "@/components/brand-logos";
 import { IconExternalLink } from "@/components/keyline";
 import { Action, Hold } from "@/components/ui/Buttons";
-import { accounts, check, connect, disconnect, setAccounts, signIn, signOut, wakeChatGpt, type Accounts as All, type Service } from "@/lib/accounts";
+import { accounts, check, checkShared, connect, connectShared, disconnect, disconnectShared, setAccounts, signIn, signOut, wakeChatGpt, type Accounts as All, type Service } from "@/lib/accounts";
 import { native } from "@/lib/native";
+import { hostOf, SHARED_SERVICES } from "@/lib/shared-models";
 import { hidePop, showPop } from "@/lib/pop";
 import { toast } from "@/lib/toast";
 import { say, tr } from "@/lib/code/i18n";
@@ -22,7 +23,19 @@ export default function Accounts() {
         <h3>{tr("Your own keys")}</h3>
         <p className="cd-hint">{tr("Each one adds its models. A key is kept with the passwords of this computer and goes only to the service it is from.")}</p>
         {SERVICES.map((s) => (
-          <Key key={s.id} service={s} now={now[s.id]} />
+          <Key key={s.id} service={s} now={now[s.id]} connect={(key, id) => connect(s.id, key, id)} check={() => check(s.id)} disconnect={() => disconnect(s.id)} />
+        ))}
+      </section>
+      <section>
+        <h3>{tr("Added by the community")}</h3>
+        <p className="cd-hint">
+          {tr("Every service here is a file that somebody added to the project. Your key goes only to the address you see.")}{" "}
+          <a className="ap-link" href={ADD} target="_blank" rel="noreferrer">
+            {tr("Add one")}
+          </a>
+        </p>
+        {SHARED_SERVICES.map((s) => (
+          <Key key={s.id} service={{ id: s.id, name: s.name, note: s.about, link: s.keys, to: "Make a key there", like: "", host: hostOf(s) }} now={now.shared?.[s.id]} connect={(key) => connectShared(s.id, key)} check={() => checkShared(s.id)} disconnect={() => disconnectShared(s.id)} />
         ))}
       </section>
     </>
@@ -127,15 +140,17 @@ export function ChatGptButton({ onClick, busy }: { onClick: () => void; busy?: b
   );
 }
 
-type About = { id: Service; name: string; brand?: string; note: string; link: string; to: string; like: string };
-const SERVICES: About[] = [
+const ADD = "https://github.com/Krixishere/kroak-code/tree/main/models";
+type About = { id: string; /** Shown where the app doesn’t know the service by itself. */ host?: string; name: string; brand?: string; note: string; link: string; to: string; like: string };
+const SERVICES: (About & { id: Service })[] = [
   { id: "claude", name: "Claude", brand: "claude", note: "Claude’s own models. Anthropic bills your Claude Console organization.", link: "https://platform.claude.com/keys/api-keys", to: "Make a key in the Claude Console", like: "sk-ant-api…" },
   { id: "oneprovider", name: "OneProvider", note: "Models of many makers. OneProvider bills your account there.", link: "https://app.oneprovider.dev/", to: "Open OneProvider", like: "sk-…" },
   { id: "tomdacat", name: "TomDaCat AI", note: "Models paid with its credits, some of them free.", link: "https://ai.tomdacat.com/", to: "Open TomDaCat AI", like: "tdc_…" },
   { id: "cloudflare", name: "Cloudflare", note: "Only for making pictures, with Workers AI. There is a free allowance every day.", link: "https://dash.cloudflare.com/?to=/:account/ai/workers-ai", to: "Open Workers AI", like: "" },
 ];
 
-function Key({ service: s, now }: { service: About; now: All[Service] }) {
+type KeyProps = { service: About; now?: { hint: string; at: number }; connect: (key: string, id: string) => Promise<void>; check: () => Promise<void>; disconnect: () => Promise<void> };
+function Key({ service: s, now, connect, check, disconnect }: KeyProps) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState("");
   const [id, setId] = useState("");
@@ -160,6 +175,7 @@ function Key({ service: s, now }: { service: About; now: All[Service] }) {
             {s.brand && <AiLogo brand={s.brand} size={16} />} {s.name}
           </b>
           <small>{now ? `${now.hint}, ${tr("checked")} ${when(now.at)}` : tr(s.note)}</small>
+          {s.host && <small>{s.host}</small>}
         </span>
         <button type="button" className="btn btn-outline" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? tr("Close") : now ? tr("Manage") : tr("Connect")}
@@ -167,8 +183,8 @@ function Key({ service: s, now }: { service: About; now: All[Service] }) {
       </div>
       {open && now && (
         <div className="cd-btns">
-          <Action className="btn-outline" action={() => call(() => check(s.id), tr("{0} answers", s.name))} labels={{ label: tr("Check the key"), busyLabel: tr("Asking"), doneLabel: tr("It works"), failLabel: tr("It doesn’t work") }} />
-          <Hold labels={{ label: tr("Disconnect"), hint: tr("Keep holding"), doneLabel: tr("Disconnected") }} onConfirm={() => call(() => disconnect(s.id), tr("{0} disconnected", s.name)).catch(() => {})} />
+          <Action className="btn-outline" action={() => call(check, tr("{0} answers", s.name))} labels={{ label: tr("Check the key"), busyLabel: tr("Asking"), doneLabel: tr("It works"), failLabel: tr("It doesn’t work") }} />
+          <Hold labels={{ label: tr("Disconnect"), hint: tr("Keep holding"), doneLabel: tr("Disconnected") }} onConfirm={() => call(disconnect, tr("{0} disconnected", s.name)).catch(() => {})} />
         </div>
       )}
       {open && !now && (
@@ -191,7 +207,7 @@ function Key({ service: s, now }: { service: About; now: All[Service] }) {
             {tr(s.id === "cloudflare" ? "API token" : "API key")}
             <input className="field" type="password" autoComplete="off" spellCheck={false} value={key} maxLength={400} placeholder={s.like} aria-invalid={Boolean(error)} onChange={(e) => setKey(e.target.value)} />
           </label>
-          <Action action={() => call(() => connect(s.id, key, id), tr("{0} connected", s.name))} labels={{ label: tr("Connect"), busyLabel: tr("Asking"), doneLabel: tr("Connected"), failLabel: tr("Not connected") }} />
+          <Action action={() => call(() => connect(key, id), tr("{0} connected", s.name))} labels={{ label: tr("Connect"), busyLabel: tr("Asking"), doneLabel: tr("Connected"), failLabel: tr("Not connected") }} />
         </form>
       )}
       {error && (

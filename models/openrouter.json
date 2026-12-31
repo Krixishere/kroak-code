@@ -1,0 +1,8 @@
+{
+  "name": "OpenRouter",
+  "about": "One key for the models of many makers, billed to your credits there.",
+  "keys": "https://openrouter.ai/settings/keys",
+  "api": "https://openrouter.ai/api/v1",
+  "check": "/key",
+  "models": [{ "id": "openrouter/auto", "name": "Auto", "maker": "OpenRouter", "about": "Picks a model that fits the question." }]
+}

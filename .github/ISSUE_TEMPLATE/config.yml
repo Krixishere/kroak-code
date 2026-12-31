@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A hole in the security
+    url: https://github.com/Krixishere/kroak-code/security/advisories/new
+    about: Tell it here, where only the owner can read it. Please don't open an issue for it.

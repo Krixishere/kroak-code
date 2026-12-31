@@ -80,6 +80,19 @@ const hosts = {
     if (url.pathname === "/v1/models") return { object: "list", data: [{ id: "gpt-6-luna", object: "model", owned_by: "openai" }] };
     return [402, { error: { message: "no credits", type: "insufficient_quota" } }];
   },
+  // One of the services in models/.
+  "api.mistral.ai": (q, url, body, res) => {
+    if (q.headers.authorization !== "Bearer real-mistral-key") return [401, { detail: "Unauthorized" }];
+    if (url.pathname === "/v1/models") return { object: "list", data: [{ id: "codestral-latest" }, { id: "mistral-small-latest" }, { id: "of-tomorrow" }] };
+    if (url.pathname !== "/v1/chat/completions") return;
+    if (play.limit) return [429, { message: "Rate limit exceeded" }];
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    const send = (e) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+    for (const content of page.match(/[^]{1,60}/g)) send({ id: "m1", choices: [{ index: 0, delta: { content } }] });
+    send({ id: "m1", choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 900, completion_tokens: 200, total_tokens: 1100 } });
+    res.end("data: [DONE]\n\n");
+    return null;
+  },
 };
 export const serve = (port = 4999) =>
   new Promise((ready) => {
