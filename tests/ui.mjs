@@ -211,6 +211,23 @@ await step("takes a key of a service from models/, and answers with it", async (
   await app.press("Make a small page", ".cd-lists");
   await settings("Accounts");
 });
+await step("a Claude of OneProvider answers", async () => {
+  await app.press("Close", "dialog");
+  await app.press("Models", ".cd-left");
+  await app.until(() => document.querySelector("button.cd-model"));
+  await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => /Haiku 5\.5.*OneProvider/.test(b.innerText)).click());
+  await app.press("Make a small page", ".cd-lists");
+  await ask("Think it over");
+  await app.sees("Thought over for long.");
+  const r = last("/v1/messages", "api.oneprovider.dev");
+  assert.equal(r.headers.authorization, "Bearer sk-real-oneprovider-key");
+  assert.equal(JSON.parse(r.body).model, "claude-haiku-5-5");
+  await app.press("Models", ".cd-left");
+  await app.until(() => document.querySelector("button.cd-model"));
+  await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.querySelector("b").innerText === "GPT-6.1").click());
+  await app.press("Make a small page", ".cd-lists");
+  await settings("Accounts");
+});
 await step("a key goes to its own host only", async () => {
   const said = await app.run(async () => fetch("https://example.com/", { headers: { "x-api-key": "sk-vault-oneprovider" } }).then(() => "sent", (e) => e.message));
   assert.match(said, /isn’t for that server/);

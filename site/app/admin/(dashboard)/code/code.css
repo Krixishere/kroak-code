@@ -3545,22 +3545,6 @@ button.cd-model:active {
   }
 }
 
-/* The system's own, on a Mac (controls.tsx): nothing of ours on them, and a press on the words beside it counts */
-[data-flip] > input,
-.cd-range {
-  appearance: auto;
-  accent-color: auto;
-  flex: none;
-  margin: 0;
-}
-.cd-range {
-  width: 100%;
-  height: 28px;
-}
-label.cd-set {
-  cursor: default;
-}
-
 /* ---------- narrower ---------- */
 @media (max-width: 1100px) {
   .cd-kit {

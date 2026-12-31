@@ -24,10 +24,14 @@ import { explainError, TomdacatError, type ChatTurn, type Chunk, type RawCall, t
  * project with every request, which also lets it run several agents at once.
  */
 const KINDS: Kind[] = ["code", "agent", "svg", "prompt", "team"];
-const FIRST_MS = 60_000;
-const TOTAL_MS = 290_000;
+/** How long a model may send nothing at all. One that thinks can be silent for minutes: a gateway like OneProvider may
+ *  hold everything back until the first word of the answer. */
+const FIRST_MS = 90_000;
+const THINKS_MS = 280_000;
+/** As much as an answer that fills ROOM takes. What counts on Cloudflare is work, not waiting, and the page hears a beat. */
+const TOTAL_MS = 15 * 60_000;
 /** Still thinking after this long, it is told to write: the rest of the time is for the files. */
-const PATIENCE_MS = 140_000;
+const PATIENCE_MS = 280_000;
 /** The most one answer may hold, thinking included, in tokens: a few whole files after a long thought. */
 const ROOM = 32_000;
 /** How often it may go back to the tools before it has to answer. */
@@ -231,7 +235,7 @@ export async function POST(request: NextRequest) {
             send({ t: "asked", v: { ...t, id: s.id, request: s.request, model: answers, at: s.at, ms: s.ms, end: s.end || undefined } });
           };
           clearTimeout(first);
-          first = setTimeout(() => quiet.abort(), FIRST_MS);
+          first = setTimeout(() => quiet.abort(), thinks && ask.think ? THINKS_MS : FIRST_MS);
           for await (const c of brain.round({ signal, last })) {
             if (c.text || c.reasoning || c.writing || c.calls || c.busy) clearTimeout(first);
             if (c.reasoning) {
@@ -290,14 +294,15 @@ export async function POST(request: NextRequest) {
         const message = late
           ? overall.aborted
             ? "Time is up for one answer. Ask for it in smaller parts."
-            : "The model stayed silent for a minute. Try again or pick another one."
+            : "The model sent nothing for too long. Try again, let it think less, or pick another one."
           : one ? oneProviderError(oneError?.status ?? 0, oneError?.type)
           : error instanceof TomdacatError
             ? `${coder ? explainError(error).visitor : explainError(error).admin} Pick another model or try again.`
             : error instanceof Anthropic.APIError
               ? explainClaude(error)
               : "Couldn’t reach the model. Try again.";
-        const details = oneError
+        // What we broke off ourselves is no failure of the connection.
+        const details = oneError && !late
           ? `${oneError.status > 0 ? `OneProvider HTTP ${oneError.status}` : oneError.type === "stream_interrupted" ? "OneProvider stream interrupted" : "OneProvider connection error"}${oneError.type ? ` (${oneError.type})` : ""}${oneError.message ? `: ${oneError.message}` : ""}`
           : undefined;
         send({ t: "error", message, details, tally });

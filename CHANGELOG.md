@@ -2,6 +2,16 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.1
+
+- On a Mac the switches and sliders move as Apple’s do: hold one and it turns into a drop of clear glass.
+- Models of OneProvider may think for minutes. The app used to give up on them after one, and said “Request was aborted”.
+
+### Po polsku
+
+- Na Macu przełączniki i suwaki ruszają się jak u Apple: przytrzymane zmieniają się w kroplę przezroczystego szkła.
+- Modele z OneProvider mogą myśleć kilka minut. Wcześniej aplikacja przerywała po minucie i pokazywała „Request was aborted”.
+
 ## 0.2.0
 
 - Sign in when you start the app, and your conversations and projects are kept on krixishere.org for your other computers. You can skip it: everything then stays on this computer.

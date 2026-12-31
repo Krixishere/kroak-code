@@ -44,7 +44,7 @@ done
 osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now') to click menu item "About Kroak Code" of menu 1 of menu bar item 2 of menu bar 1' || true
 sleep 4
 screencapture -x -R 60,40,1400,920 pictures/about.png || true
-for part in models page chat account new; do
+for part in models page chat drops account new; do
   node tests/tour.mjs "$part" > "$KROAK_DRIVE"
   sleep 7
   screencapture -x -R 60,40,1400,920 "pictures/$part.png" || true

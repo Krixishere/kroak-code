@@ -49,7 +49,19 @@ const parts = {
     setTimeout(() => key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })), 1500);
   })(); 1`,
   models: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelector(".cd-left > header > .cd-key").click(); await wait(800); await press("Models", ".cd-left"); })(); 1`,
-  // A slider of the system, and a switch
+  // A slider and a switch as Apple draws them, and the same two held: drops of glass
+  drops: `(() => {
+    Element.prototype.setPointerCapture = () => {};
+    const hold = (e, from, to, id) => {
+      const r = e.getBoundingClientRect();
+      const send = (name, at, buttons) => e.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, buttons, pointerId: id, clientX: r.left + r.width * at, clientY: r.top + r.height / 2 }));
+      send("pointerdown", from, 1);
+      setTimeout(() => send("pointermove", to, 1), 600);
+      setTimeout(() => send("pointerup", to, 0), 9000);
+    };
+    hold(document.querySelector("dialog[open] .ak-slider"), 0.5, 0.4, 78);
+    hold(document.querySelector("dialog[open] .ak-sw"), 0.3, 0.55, 79);
+  })(); 1`,
   chat: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); await press("Settings"); await press("Chat", "dialog"); })(); 1`,
   account: `(async () => {${tools} await press("Settings"); await press("Accounts", "dialog"); await press("Sign in", "dialog [data-account=out]"); })(); 1`,
   new: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); localStorage.setItem("kroak:version", "0.0.1"); location.reload(); })(); 1`,

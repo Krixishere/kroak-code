@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calm, feel, loop, rubber, Spring } from "@/lib/kropla";
+import AppleKnob from "./AppleKnob";
 import Knob from "./Knob";
+import "./apple.css";
 
 /**
  * A slider with a drop for a knob. Held, it clears into glass and stays under the finger between the steps, stretches
@@ -17,6 +19,7 @@ export default function Slider({
   label,
   text,
   disabled,
+  apple = false,
   onChange,
 }: {
   value: number;
@@ -27,6 +30,8 @@ export default function Slider({
   /** The value in words. */
   text?: string;
   disabled?: boolean;
+  /** Drawn as Apple draws it. */
+  apple?: boolean;
   onChange: (v: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -126,7 +131,7 @@ export default function Slider({
   return (
     <div
       ref={box}
-      className="kp-slider"
+      className={apple ? "ak-slider" : "kp-slider"}
       data-dragging={held ? "" : undefined}
       data-off={disabled || undefined}
       style={{ "--x": first } as React.CSSProperties}
@@ -139,9 +144,9 @@ export default function Slider({
       onLostPointerCapture={up}
     >
       <input ref={input} type="range" min={min} max={max} step={step} value={value} disabled={disabled} aria-label={label} aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} />
-      <span className="kp-groove" aria-hidden="true" />
-      <span className="kp-slider-run" aria-hidden="true">
-        <Knob held={held} />
+      <span className={apple ? "ak-line" : "kp-groove"} aria-hidden="true" />
+      <span className={apple ? "ak-slider-run" : "kp-slider-run"} aria-hidden="true">
+        {apple ? <AppleKnob groove={<span className="ak-line" />} /> : <Knob held={held} />}
       </span>
     </div>
   );

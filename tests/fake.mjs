@@ -12,7 +12,7 @@ const jwt = (claims) => {
 const codes = new Map();
 /** What was asked, for the tests: method, address, headers, body. */
 export const seen = [];
-export const play = { denies: false, limit: false, short: false, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "", /** What the model answers. */ page: "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.", /** krixishere.org: what is kept there, packed, and every sign-in that still works. */ copies: new Map(), members: new Set() };
+export const play = { denies: false, limit: false, short: false, /** How long a Claude of OneProvider thinks without a word, in ms. */ silence: 300, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "", /** What the model answers. */ page: "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.", /** krixishere.org: what is kept there, packed, and every sign-in that still works. */ copies: new Map(), members: new Set() };
 
 const hosts = {
   "auth.openai.com": (q, url, body, res) => {
@@ -73,10 +73,27 @@ const hosts = {
     })();
     return null;
   },
-  "api.oneprovider.dev": (q, url) => {
+  "api.oneprovider.dev": (q, url, body, res) => {
     const key = (q.headers.authorization ?? "").replace("Bearer ", "") || q.headers["x-api-key"];
     if (key !== "sk-real-oneprovider-key") return [401, { error: { message: "Invalid API key", type: "authentication_error" } }];
-    if (url.pathname === "/v1/models") return { object: "list", data: [{ id: "gpt-6-luna", object: "model", owned_by: "openai" }] };
+    if (url.pathname === "/v1/models") return { object: "list", data: [{ id: "gpt-6-luna", object: "model", owned_by: "openai" }, { id: "claude-haiku-5-5", object: "model", owned_by: "anthropic" }] };
+    if (url.pathname === "/v1/messages") {
+      // Says nothing at all while it thinks, as a gateway may.
+      setTimeout(() => {
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        for (const e of [
+          { type: "message_start", message: { id: "msg_1", type: "message", role: "assistant", model: "claude-haiku-5-5", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 12, output_tokens: 0 } } },
+          { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+          { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Thought over for long." } },
+          { type: "content_block_stop", index: 0 },
+          { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 9 } },
+          { type: "message_stop" },
+        ])
+          res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
+        res.end();
+      }, play.silence);
+      return null;
+    }
     return [402, { error: { message: "no credits", type: "insufficient_quota" } }];
   },
   // The site with an account on it. Its real side is tested where it lives; this one keeps to the same words.

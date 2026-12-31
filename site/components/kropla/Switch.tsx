@@ -2,45 +2,51 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calm, feel, loop, rubber, Spring, swallowClick } from "@/lib/kropla";
+import AppleKnob from "./AppleKnob";
 import Knob from "./Knob";
+import "./apple.css";
 
 /**
  * The picture of a switch, for inside a `role="switch"` button. Press the button and the knob clears into glass; press
  * the knob itself and you can also slide it across. The button's own click does the switching either way.
  */
-export default function Switch({ on, size }: { on: boolean; /** Height in px, 26 by default. */ size?: number }) {
+export default function Switch({ on, size, apple = false }: { on: boolean; /** Height in px, 26 by default. */ size?: number; /** Drawn as Apple draws it. */ apple?: boolean }) {
   const root = useRef<HTMLSpanElement>(null);
   const run = useRef<HTMLSpanElement>(null);
   const [held, setHeld] = useState(false);
   /** The side the knob is over while it is dragged. */
   const [over, setOver] = useState<boolean | null>(null);
   const now = useRef(on);
-  const live = useRef<{ x: Spring; run: ReturnType<typeof loop>; down: boolean } | null>(null);
+  const live = useRef<{ x: Spring; paint: () => void; run: ReturnType<typeof loop>; down: boolean } | null>(null);
 
   const far = () => (root.current && run.current ? root.current.clientWidth - run.current.offsetWidth - run.current.offsetLeft * 2 : 0);
   const setup = useCallback((at: boolean) => {
     if (live.current) return live.current;
-    const x = new Spring(at ? far() : 0, 0.3, 0.72);
+    const x = new Spring(at ? far() : 0, apple ? 0.36 : 0.3, apple ? 0.8 : 0.72);
     const paint = () => {
       const el = run.current;
       if (!el) return;
       // The same drop, longer the faster it goes.
-      const pull = Math.min(0.26, Math.abs(x.v) / 1400) * (1 - feel().frost);
-      el.style.translate = `${x.x}px`;
+      const pull = Math.min(0.26, Math.abs(x.v) / (apple ? 900 : 1400)) * (1 - feel().frost);
+      if (apple) root.current?.style.setProperty("--at", `${x.x}px`);
+      else el.style.translate = `${x.x}px`;
       el.style.scale = `${1 + pull} ${1 - pull / 2}`;
     };
     const moving = loop((dt) => {
       const go = x.step(dt);
       paint();
+      // Apple's is glass for as long as it runs, the keyboard's doing too, and white again while it still settles.
+      if (apple && !live.current?.down) setHeld(Math.abs(x.to - x.x) > 1.5 || Math.abs(x.v) > 60);
       if (go || live.current?.down) return go;
       // At rest the stylesheet has the last word.
+      root.current?.style.removeProperty("--at");
       run.current?.style.removeProperty("translate");
       run.current?.style.removeProperty("scale");
       setHeld(false);
       return false;
     });
-    return (live.current = { x, run: moving, down: false });
-  }, []);
+    return (live.current = { x, paint, run: moving, down: false });
+  }, [apple]);
 
   useLayoutEffect(() => {
     if (now.current === on) return;
@@ -48,7 +54,7 @@ export default function Switch({ on, size }: { on: boolean; /** Height in px, 26
     now.current = on;
     if (calm()) d.x.jump(on ? far() : 0);
     else {
-      if (run.current) run.current.style.translate = `${d.x.x}px`;
+      d.paint();
       d.x.to = on ? far() : 0;
     }
     d.run.wake();
@@ -102,7 +108,7 @@ export default function Switch({ on, size }: { on: boolean; /** Height in px, 26
       letGo();
       const d = setup(now.current);
       d.down = false;
-      d.x.setResponse(0.3);
+      d.x.setResponse(apple ? 0.36 : 0.3);
       if (moved) {
         if (e.type === "pointerup") swallowClick(host);
         else side = now.current;
@@ -125,8 +131,17 @@ export default function Switch({ on, size }: { on: boolean; /** Height in px, 26
       live.current?.run.stop();
       live.current = null;
     };
-  }, [setup]);
+  }, [setup, apple]);
 
+  if (apple)
+    return (
+      <span ref={root} className="ak-sw" data-on={over ?? on} data-dragging={held ? "" : undefined} aria-hidden="true">
+        <span className="ak-track" />
+        <span ref={run} className="ak-sw-run">
+          <AppleKnob groove={<span className="ak-track" />} />
+        </span>
+      </span>
+    );
   return (
     <span ref={root} className="kp-sw" data-on={over ?? on} data-dragging={held ? "" : undefined} aria-hidden="true" style={size ? ({ "--h": `${size}px` } as React.CSSProperties) : undefined}>
       <span ref={run} className="kp-sw-run">

@@ -191,7 +191,7 @@ export function claudeBrain(opts: { apiKey: string; system: string; messages: Ch
         else if (event.type === "content_block_delta" && event.delta.type === "thinking_delta" && event.delta.thinking) yield { reasoning: event.delta.thinking };
         else if (event.type === "content_block_start" && event.content_block.type === "tool_use") yield { writing: event.content_block.name };
         // A summary comes only once the thought is over, which can take minutes.
-        else if (event.type === "content_block_start") yield { busy: true };
+        else if (event.type === "content_block_start" || event.type === "message_start") yield { busy: true };
       }
       turn = await reply.finalMessage();
       const u = turn.usage;
@@ -262,7 +262,7 @@ export function oneProviderClaudeBrain(opts: { apiKey: string; baseURL: string; 
         if (event.type === "content_block_delta" && event.delta.type === "text_delta") yield { text: event.delta.text };
         else if (event.type === "content_block_delta" && event.delta.type === "thinking_delta" && event.delta.thinking) yield { reasoning: event.delta.thinking };
         else if (event.type === "content_block_start" && event.content_block.type === "tool_use") yield { writing: event.content_block.name };
-        else if (event.type === "content_block_start") yield { busy: true };
+        else if (event.type === "content_block_start" || event.type === "message_start") yield { busy: true };
       }
       const finished = await reply.finalMessage();
       turn = finished;

@@ -923,7 +923,7 @@ export const PL: Record<string, string> = {
   "That’s a lot at once. Wait a minute, then go on.": "To dużo naraz. Odczekaj minutę i pisz dalej.",
   "The model sent back an empty answer. Try again.": "Model przysłał pustą odpowiedź. Spróbuj jeszcze raz.",
   "The model sent back an empty answer. Try again, or pick another model.": "Model przysłał pustą odpowiedź. Spróbuj jeszcze raz albo wybierz inny model.",
-  "The model stayed silent for a minute. Try again or pick another one.": "Model milczał przez minutę. Spróbuj jeszcze raz albo wybierz inny.",
+  "The model sent nothing for too long. Try again, let it think less, or pick another one.": "Model zbyt długo nic nie wysłał. Spróbuj jeszcze raz, ustaw krótsze myślenie albo wybierz inny.",
   "The model turned this one down. Put it another way or pick another model.": "Model odmówił. Ujmij to inaczej albo wybierz inny model.",
   "The picture service is busy. Try again in a moment.": "Usługa obrazów jest zajęta. Spróbuj za chwilę.",
   "The picture service turned this description down. Change it and try again.": "Usługa obrazów odrzuciła ten opis. Zmień go i spróbuj jeszcze raz.",
