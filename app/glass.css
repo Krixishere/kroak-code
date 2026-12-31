@@ -76,15 +76,24 @@ html[data-glass] {
   }
   /* Black buttons and boxes of the site, made for a black ground */
   .cd-two > .cd-reveal,
-  .cd-open > .cd-key {
+  &.dark .studio:has(.cd-page-of) .cd-open > .cd-key {
     background: none;
   }
   .cd-beta:not(.cd-beta-long) {
     background: rgb(255 255 255 / 0.14);
     color: #fff;
   }
-  .cd-folder {
+  .cd-folder,
+  .cd-ask,
+  .cd-model,
+  .cd-kit > section,
+  .cd-kit-servers > li,
+  .cd-team,
+  .cd-effects > li {
     background: rgb(0 0 0 / 0.34);
+  }
+  .cd-kit li[data-on="true"] {
+    background: rgb(255 255 255 / 0.07);
   }
   /* What scrolls under the title fades and blurs, and no black bar shows on the glass */
   .cd-title {

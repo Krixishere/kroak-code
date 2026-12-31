@@ -6,7 +6,8 @@ Build pages, apps and bots by talking to an AI. A small desktop app for Windows 
 - A project runs next to the conversation, closed off from the app and from your keys.
 - Conversations and projects stay on your computer. Questions go straight to the service you picked, with no server in between.
 - New versions are fetched by themselves. Only ones signed with the key of this project are taken.
-- On macOS 26 the controls are made of the system's own Liquid Glass.
+- On macOS 26 the window and its controls are made of the system's own Liquid Glass. On macOS 15 the window has the older blur.
+- The AI looks at what it builds: it takes a picture whenever it wants one, and tests a page when something could be broken.
 - If you allow it, the AI works on your computer: it runs commands (PowerShell on Windows, zsh on a Mac) and reads and changes files.
 - English and Polish.
 
@@ -57,6 +58,7 @@ npm run tauri build
 | `src-tauri/installer/` | The pictures of the installers, drawn by `node scripts/art.mjs` |
 | `scripts/patches.mjs` | The few places where the app differs from the site |
 | `tests/` | Goes through the built app on Linux, against played servers: `npm test` |
+| `.github/workflows/look.yml` | Pictures of the app on macOS, started by hand |
 
 ## Release
 

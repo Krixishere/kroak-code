@@ -7,12 +7,15 @@ on:
       css:
         description: Styles to try
         default: ""
+      mac:
+        description: The Mac to ask for, when one kind is short
+        default: macos-26
 permissions:
   contents: read
 
 jobs:
   look:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -26,7 +29,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/target
-          key: look-${{ hashFiles('src-tauri/Cargo.lock') }}
+          key: look-${{ inputs.mac }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci
       - env:
           CSS: ${{ inputs.css }}
