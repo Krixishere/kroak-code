@@ -2,6 +2,20 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.5
+
+- What the AI does between its words is one quiet line now, like “Ran 3 commands, edited 2 files”. Press it to see every command, file and result.
+- The line stands where it happened, counts the lines that came and went, and shows small pictures of the page.
+- Two virus scanners go through every version before it comes out, and once a week after that.
+- GitHub signs which code each file was built from. About says how to check that it is safe, and what no check can prove.
+
+### Po polsku
+
+- To, co AI robi między słowami, jest teraz jedną spokojną linijką, na przykład „Uruchomiono 3 polecenia, zmieniono 2 pliki”. Kliknij ją, żeby zobaczyć każde polecenie, plik i wynik.
+- Linijka stoi tam, gdzie to się stało, liczy dodane i usunięte linie i pokazuje miniatury strony.
+- Dwa antywirusy sprawdzają każdą wersję, zanim wyjdzie, a potem co tydzień.
+- GitHub podpisuje, z jakiego kodu powstał każdy plik. W oknie O aplikacji jest napisane, jak sprawdzić, że jest bezpieczna, i czego żadne sprawdzenie nie dowodzi.
+
 ## 0.2.4
 
 - Your name and your picture are part of your account now, the same on every computer. Change them under Settings, Accounts.
