@@ -24,8 +24,11 @@
     "shortDescription": "Build pages, apps and bots by talking to an AI",
     "createUpdaterArtifacts": true,
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "11.0", "signingIdentity": "-", "entitlements": "entitlements.plist" },
-    "windows": { "nsis": { "languages": ["English", "Polish"], "installMode": "currentUser" } }
+    "macOS": {
+      "minimumSystemVersion": "11.0", "signingIdentity": "-", "entitlements": "entitlements.plist",
+      "dmg": { "background": "installer/dmg.tiff", "windowSize": { "width": 660, "height": 468 }, "appPosition": { "x": 170, "y": 210 }, "applicationFolderPosition": { "x": 490, "y": 210 } }
+    },
+    "windows": { "nsis": { "languages": ["English", "Polish"], "installMode": "currentUser", "installerIcon": "icons/icon.ico", "sidebarImage": "installer/side.bmp", "headerImage": "installer/head.bmp" } }
   },
   "plugins": {
     "updater": {

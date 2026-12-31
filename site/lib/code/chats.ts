@@ -227,6 +227,10 @@ const short = (content: string) =>
     .map((p) => (p.kind === "text" ? p.text : p.kind === "plan" ? `[plan: ${p.steps.map((s) => s.text).join("; ")}]` : p.kind === "look" ? `[looked at ${p.at || "the page"}]` : p.kind === "folder" ? `[named the folder ${p.name}]` : `[${p.kind === "delete" ? "deleted" : p.kind === "edit" ? "changed" : "wrote"} ${p.path}]`))
     .join("\n\n");
 
+/** What it did on the way, in a few words, so that it doesn't do it all again. */
+const did = (steps: Step[] | undefined) =>
+  steps?.length ? `\n\n[on the way: ${steps.slice(-24).map((s) => `${s.server} ${s.tool}${s.say ? ` "${s.say}"` : ""}${s.is === "failed" ? " (failed)" : ""}`).join("; ")}]` : "";
+
 export function stop(id: string) {
   stops.get(id)?.abort();
 }
@@ -260,7 +264,7 @@ async function answer(id: string, siteModel: string, { more, pictures, look }: {
   let mused = more?.mused;
   let late: ReturnType<typeof setTimeout> | undefined;
   const said = chat.messages.filter((m) => m.content && m.id !== more?.id);
-  const messages = said.map((m) => ({ role: m.role, content: m.role === "assistant" ? short(m.content) || "(files)" : m.shots ? `${m.content}\n\n${aboutShots(m.shots, m === asked(chat) && !look)}` : m.content }));
+  const messages = said.map((m) => ({ role: m.role, content: m.role === "assistant" ? (short(m.content) || "(files)") + did(m.steps) : m.shots ? `${m.content}\n\n${aboutShots(m.shots, m === asked(chat) && !look)}` : m.content }));
   if (more)
     messages.push(
       { role: "assistant", content: before },

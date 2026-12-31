@@ -12,7 +12,7 @@ const jwt = (claims) => {
 const codes = new Map();
 /** What was asked, for the tests: method, address, headers, body. */
 export const seen = [];
-export const play = { denies: false, limit: false, short: false, access: "", refresh: "" };
+export const play = { denies: false, limit: false, short: false, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "" };
 const page = "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.";
 
 const hosts = {
@@ -59,6 +59,12 @@ const hosts = {
     void (async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       send({ type: "response.created", response: { id: "resp_1" } });
+      const calls = play.calls.shift();
+      if (calls) {
+        calls.forEach(([name, args], i) => send({ type: "response.output_item.done", item: { type: "function_call", id: `fc_${i}`, status: "completed", call_id: `call_${Date.now()}_${i}`, name, arguments: JSON.stringify(args) } }));
+        send({ type: "response.completed", response: { id: "resp_1", usage: { input_tokens: 1200, output_tokens: 30, total_tokens: 1230 } } });
+        return res.end();
+      }
       send({ type: "response.reasoning_summary_part.added" });
       for (const w of "The person wants a small page. One file is enough for it.".match(/.{1,9}/g)) send({ type: "response.reasoning_summary_text.delta", delta: w }), await wait(20);
       for (const w of page.match(/[^]{1,24}/g)) send({ type: "response.output_text.delta", delta: w }), await wait(10);

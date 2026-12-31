@@ -24,7 +24,9 @@ import TooltipLayer from "@/components/ui/TooltipLayer";
 import Studio from "@/components/code/Studio";
 import { UpdateNote } from "@/components/code/Updates";
 import { PlanWelcome } from "@/components/code/Accounts";
+import { ComputerAsk } from "@/components/code/Computer";
 import { accounts, wakeChatGpt } from "@/lib/accounts";
+import { wakeComputer } from "@/lib/computer";
 import { studioProps } from "@/lib/code/studio-props";
 import { native } from "@/lib/native";
 import { patchFetch } from "@/lib/net";
@@ -52,6 +54,7 @@ function App({ first }: { first: Props }) {
         </div>
       </div>
       <PlanWelcome />
+      <ComputerAsk />
       <UpdateNote />
       <GlobalToast />
       <TooltipLayer />
@@ -66,6 +69,7 @@ patchLinks();
 if (navigator.vendor.startsWith("Apple")) document.documentElement.dataset.webkit = "";
 void native.system().then((s) => (document.documentElement.dataset.os = s.os));
 void wakeChatGpt();
+void wakeComputer();
 void studioProps().then((first) =>
   createRoot(document.getElementById("root")!).render(
     <StrictMode>

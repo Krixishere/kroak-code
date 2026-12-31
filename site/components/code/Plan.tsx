@@ -11,8 +11,8 @@ type Is = "wait" | "now" | "done" | "bad";
 
 export function Mark({ is }: { is: Is }) {
   return (
-    <i className="cd-mark" data-is={is} aria-hidden="true">
-      {is === "now" ? <Working /> : is === "done" ? <Tick size={12} stroke={2.75} /> : is === "bad" ? "!" : null}
+    <i className="cd-tick" data-is={is} aria-hidden="true">
+      {is === "now" ? <Working /> : is === "done" ? <Tick size={15} stroke={2.5} /> : is === "bad" ? "!" : null}
     </i>
   );
 }

@@ -23,8 +23,11 @@ export const patches = {
     { find: `return "now";`, put: `return tr("now");` },
     { find: `import { fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { fitEffort, isClaude,` },
   ],
+  "components/code/Busy.tsx": [{ find: `[tr("Asking {0}", asked.server), "roam"]`, put: `[asked.at ? tr("Asking {0}", asked.server) : tr("On the computer"), "roam"]` }],
   "components/code/Chat.tsx": [
-    { find: `import Busy from "./Busy";`, put: `import { PlanNote, USAGE } from "./Accounts";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport Busy from "./Busy";` },
+    { find: `        <KitMenu onKit={onKit} />`, put: `        <KitMenu onKit={onKit} />\n        <ComputerPick onMore={onComputer} />` },
+    { find: `onOpenFile, onKit }: {`, put: `onOpenFile, onKit, onComputer }: { onComputer: () => void;` },
+    { find: `import Busy from "./Busy";`, put: `import { PlanNote, USAGE } from "./Accounts";\nimport { ComputerPick } from "./Computer";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport Busy from "./Busy";` },
     { find: `onChange={chooseThink} />}\n      </Composer>`, put: `onChange={chooseThink} />}\n        {isChatGpt(model) && <PlanNote />}\n      </Composer>` },
     {
       find: `                    {m.details && (`,
@@ -54,6 +57,10 @@ export const patches = {
     { find: `  const still = useSystem(SYSTEM_CALM) || calm || scene === "still";`, put: `  const asleep = useAsleep();\n  const still = useSystem(SYSTEM_CALM) || calm || scene === "still" || (asleep && !busy);` },
   ],
   "components/code/Studio.tsx": [
+    { find: `        <Chat\n`, put: `        <Chat\n          onComputer={() => setSettings("computer")}\n` },
+    // What stands behind the other tabs isn't needed to start.
+    ...["Agents", "Effects", "Images", "Kit", "Models"].map((n) => ({ find: `import ${n} from "./${n}";\n`, put: "" })),
+    { find: `import { Place, usePlace, type Guest } from "./place";\n`, put: `import { Place, usePlace, type Guest } from "./place";\nimport { later } from "@/lib/later";\n\n${["Agents", "Effects", "Images", "Kit", "Models"].map((n) => `const ${n} = later(() => import("./${n}"));\n`).join("")}` },
     { find: `import Link from "next/link";\n`, put: "" },
     { find: ` oneprovider={oneprovider} onCode={toCode} />\n    </div>`, put: ` oneprovider={oneprovider} />\n    </div>` },
     {
@@ -72,13 +79,13 @@ export const patches = {
     { find: `import Link from "next/link";\nimport { useRouter } from "next/navigation";\n`, put: "" },
     { find: `import Desktop from "./Desktop";\n`, put: "" },
     { find: `          {at === "app" && <Desktop />}\n`, put: "" },
-    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { AppPage } from "./Updates";` },
-    { find: `export type Page = "answers" | "chat" | "oneprovider" | "claude" | "editor" | "storage" | "app";`, put: `export type Page = "accounts" | "answers" | "chat" | "editor" | "storage" | "app";` },
-    { find: `const PAGES = [`, put: `const PAGES = [\n  { value: "accounts", label: "Accounts" },` },
+    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { ComputerPage } from "./Computer";\nimport { AppPage } from "./Updates";` },
+    { find: `export type Page = "answers" | "chat" | "oneprovider" | "claude" | "editor" | "storage" | "app";`, put: `export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";` },
+    { find: `const PAGES = [`, put: `const PAGES = [\n  { value: "accounts", label: "Accounts" },\n  { value: "computer", label: "Computer" },` },
     { find: `  { value: "claude", label: "Claude" },\n  { value: "oneprovider", label: "OneProvider" },\n  { value: "storage", label: "Storage" },`, put: `  { value: "storage", label: "Storage" },` },
     { find: `  const guest = useGuest();\n  const box`, put: `  const box` },
     { find: `options={said(PAGES).filter((x) => !guest || (x.value !== "claude" && x.value !== "oneprovider"))}`, put: `options={said(PAGES)}` },
-    { find: `          {(at === "claude" || at === "oneprovider") && !guest && <Connection provider={at} {...rest} />}\n`, put: `          {at === "accounts" && <Accounts />}\n          {at === "app" && <AppPage />}\n` },
+    { find: `          {(at === "claude" || at === "oneprovider") && !guest && <Connection provider={at} {...rest} />}\n`, put: `          {at === "accounts" && <Accounts />}\n          {at === "computer" && <ComputerPage />}\n          {at === "app" && <AppPage />}\n` },
     { find: `          {at === "storage" && (`, until: `        </div>\n      </div>\n    </dialog>`, put: `          {at === "storage" && <Storage />}\n` },
     { find: `type ConnectionName = "claude" | "oneprovider";`, until: `function EditorPage()`, put: "" },
     { find: `function Storage({ onCode }: { onCode: () => void }) {\n  const guest = useGuest();`, put: `function Storage() {` },
@@ -86,7 +93,20 @@ export const patches = {
     { find: `/** The copies on the site.`, put: "", until: null },
     { find: `, onCode, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void; onCode: () => void })`, put: `, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void })` },
   ],
+  "components/code/Steps.tsx": [
+    { find: `IconPlugConnected }`, put: `IconPlugConnected, IconTerminal }` },
+    { find: `<IconPlugConnected size={16} strokeWidth={1.75} />`, put: `{s.at ? <IconPlugConnected size={16} strokeWidth={1.75} /> : <IconTerminal size={16} strokeWidth={1.75} />}` },
+    { find: `<dt>{tr("Server")}</dt>`, put: `<dt>{tr(s.at ? "Server" : "Where")}</dt>` },
+  ],
   "app/api/admin/code/route.ts": [
+    { find: `import { whoCodes }`, put: `import { aboutComputer, computerTools } from "@/lib/computer";\nimport { whoCodes }` },
+    // On the computer an answer takes as many steps as the work does; whoever asked can stop it.
+    { find: `const ROUNDS = 7;`, put: `const ROUNDS = 7;\nconst COMPUTER_ROUNDS = 60;\nconst COMPUTER_MS = 2 * 3600e3;` },
+    { find: `  const system = codePrompt(`, put: `  const onComputer = ask.kind === "code" && !ask.look && one?.tools !== false ? await aboutComputer() : "";\n  const system = codePrompt(` },
+    { find: `look: ask.look === true });\n  const messages`, put: `look: ask.look === true }) + (onComputer && \`\\n\\n\${onComputer}\`);\n  const messages` },
+    { find: `AbortSignal.timeout(TOTAL_MS)`, put: `AbortSignal.timeout(onComputer ? COMPUTER_MS : TOTAL_MS)` },
+    { find: `const { tools, close } = kitTools(servers, signal);`, put: `const hands = onComputer ? computerTools(ask.files ?? [], ask.folder ?? "", signal) : [];\n      const { tools: theirs, close } = kitTools(servers, signal);\n      const tools = [...hands, ...theirs.filter((t) => !hands.some((h) => h.name === t.name))];` },
+    { find: `round === ROUNDS;`, put: `round === (onComputer ? COMPUTER_ROUNDS : ROUNDS);` },
     {
       find: `  const own = claude?.models.find(`,
       put: `  // Nor may one of a ChatGPT plan that isn't here any more.

@@ -24,11 +24,13 @@ import { ModelPick, ThinkPick, when } from "./bits";
 import { many, said, say, tr } from "@/lib/code/i18n";
 import { usePlace } from "./place";
 import Accounts from "./Accounts";
+import { ComputerPage } from "./Computer";
 import { AppPage } from "./Updates";
 
-export type Page = "accounts" | "answers" | "chat" | "editor" | "storage" | "app";
+export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";
 const PAGES = [
   { value: "accounts", label: "Accounts" },
+  { value: "computer", label: "Computer" },
   { value: "answers", label: "Answers" },
   { value: "chat", label: "Chat" },
   { value: "editor", label: "Project" },
@@ -78,6 +80,7 @@ export default function Settings({ page, onPage, ...rest }: Props & { page: Page
           {at === "answers" && <Answers {...rest} />}
           {at === "chat" && <ChatPage />}
           {at === "accounts" && <Accounts />}
+          {at === "computer" && <ComputerPage />}
           {at === "app" && <AppPage />}
           {at === "editor" && <EditorPage />}
           {at === "storage" && <Storage />}

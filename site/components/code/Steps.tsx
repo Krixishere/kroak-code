@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { IconAlertCircle, IconChevronDown, IconPlugConnected } from "@/components/keyline";
+import { IconAlertCircle, IconChevronDown, IconPlugConnected, IconTerminal } from "@/components/keyline";
 import { CopyButton, Tick } from "@/components/ui/Feedback";
 import type { Step } from "@/lib/code/shared";
 import { Working } from "./bits";
@@ -34,7 +34,7 @@ function StepRow({ s }: { s: Step }) {
   return (
     <li data-is={s.is} data-open={open}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        <IconPlugConnected size={16} strokeWidth={1.75} />
+        {s.at ? <IconPlugConnected size={16} strokeWidth={1.75} /> : <IconTerminal size={16} strokeWidth={1.75} />}
         <b>{s.server}</b>
         <span>
           {s.tool.replace(/[_-]+/g, " ")}
@@ -51,7 +51,7 @@ function StepRow({ s }: { s: Step }) {
             <dd>
               <code>{s.tool}</code>
             </dd>
-            <dt>{tr("Server")}</dt>
+            <dt>{tr(s.at ? "Server" : "Where")}</dt>
             <dd>{s.at ? `${s.server}, ${s.at}` : s.server}</dd>
           </dl>
           <Text title={tr("Sent")} text={s.args} none={tr("Nothing: this tool was called without arguments.")} />

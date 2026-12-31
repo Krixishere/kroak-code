@@ -3129,6 +3129,53 @@ button.cd-model:active {
     border-top: 1px solid var(--line);
   }
 }
+.cd-drag {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px 0 4px;
+  svg {
+    width: min(100%, 360px);
+  }
+  path {
+    stroke: #fff;
+    stroke-width: 3.6;
+  }
+  .cd-drag-to {
+    stroke: var(--text-3);
+    stroke-width: 1.6;
+  }
+  figcaption {
+    font-size: 14px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    path[pathLength] {
+      stroke-dasharray: 1 2;
+      animation: cd-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.45s backwards;
+    }
+    path[pathLength] + path[pathLength] {
+      animation-duration: 0.28s;
+      animation-delay: 1.3s;
+    }
+    .cd-drag-to {
+      animation: cd-arrive 0.5s ease-out 1.5s;
+    }
+  }
+}
+@keyframes cd-draw {
+  from {
+    stroke-dashoffset: 1.02;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+}
+@keyframes cd-arrive {
+  40% {
+    stroke: #fff;
+  }
+}
 .cd-good {
   display: grid;
   gap: 16px;

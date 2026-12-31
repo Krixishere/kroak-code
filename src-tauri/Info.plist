@@ -6,5 +6,13 @@
   <string>Kroak Code listens while you dictate.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
   <string>What you dictate is turned into text.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>When you let the AI work on this computer, it can use files that lie here.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>When you let the AI work on this computer, it can use files that lie here.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>When you let the AI work on this computer, it can use files that lie here.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>When you let the AI work on this computer, it can use files that lie here.</string>
 </dict>
 </plist>

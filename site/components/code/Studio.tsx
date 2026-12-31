@@ -11,18 +11,20 @@ import { kit } from "@/lib/code/kit-client";
 import { loadPictures } from "@/lib/code/pictures-client";
 import type { Kit as KitType } from "@/lib/code/shared";
 import { loadPrefs, moveIn, prefs, setPrefs } from "@/lib/code/store";
-import Agents from "./Agents";
 import Chat from "./Chat";
-import Effects from "./Effects";
-import Images from "./Images";
-import Kit from "./Kit";
-import Models from "./Models";
 import Project from "./Project";
 import Settings, { type KeyViews, type Page } from "./Settings";
 import Split from "./Split";
 import Side, { isNarrow, TABS, type Tab } from "./Side";
 import { keepLang, speak, tr, type Lang } from "@/lib/code/i18n";
 import { Place, usePlace, type Guest } from "./place";
+import { later } from "@/lib/later";
+
+const Agents = later(() => import("./Agents"));
+const Effects = later(() => import("./Effects"));
+const Images = later(() => import("./Images"));
+const Kit = later(() => import("./Kit"));
+const Models = later(() => import("./Models"));
 
 const isTab = (v: string): v is Tab => TABS.some((t) => t.id === v);
 
@@ -145,6 +147,7 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
     code: () => (
       <div className="cd-two" data-part={part} data-panel={shown} data-full={full || undefined} style={{ "--chat": `${split}%` } as React.CSSProperties}>
         <Chat
+          onComputer={() => setSettings("computer")}
           chat={chat}
           models={models}
           siteModel={siteModel}

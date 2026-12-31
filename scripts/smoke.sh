@@ -3,6 +3,15 @@
 set -euo pipefail
 mkdir -p pictures
 sw_vers
+# As somebody sees it who opens it: with the picture, the arrow and both icons in their places.
+hdiutil attach "$1" > /dev/null
+disk="/Volumes/Kroak Code"
+ls -A "$disk" "$disk/.background"
+test -f "$disk/.DS_Store" -a -f "$disk/.background/dmg.tiff" -a -L "$disk/Applications"
+open "$disk"
+sleep 4
+screencapture -x pictures/dmg.png || true
+hdiutil detach "$disk" -force > /dev/null
 hdiutil attach "$1" -nobrowse -mountpoint /tmp/kroak-dmg > /dev/null
 cp -R /tmp/kroak-dmg/*.app /tmp/
 hdiutil detach /tmp/kroak-dmg > /dev/null

@@ -7,6 +7,7 @@ Build pages, apps and bots by talking to an AI. A small desktop app for Windows 
 - Conversations and projects stay on your computer. Questions go straight to the service you picked, with no server in between.
 - New versions are fetched by themselves. Only ones signed with the key of this project are taken.
 - On macOS 26 the controls are made of the system's own Liquid Glass.
+- If you allow it, the AI works on your computer: it runs commands (PowerShell on Windows, zsh on a Mac) and reads and changes files.
 - English and Polish.
 
 ## Install
@@ -24,6 +25,20 @@ The app isn't signed with a certificate paid for at Microsoft or Apple, so the f
 
 Keys and the ChatGPT sign-in are encrypted on disk, and the key to that lies in the Credential Manager of Windows or the Keychain of macOS. The page in the window never holds them: it has stand-ins, and the Rust side puts the real key in only for the server it belongs to.
 
+## What the AI may do on your computer
+
+Nothing, until you switch it on under **Settings, Computer** or beside the message box. Then you pick one of three:
+
+| | Work folder | Commands, and everything outside of it |
+| --- | --- | --- |
+| Asks first | looks around, asks before a change | asks |
+| Changes files | looks around and changes files | asks |
+| Works on its own | doesn't ask | doesn't ask |
+
+"Works on its own" ends when the app is closed. The file tools ask before they touch places where passwords and keys usually lie, whatever is set. A command can do whatever you can do, though, and no list of forbidden words changes that, so read it before you allow it. A command has no window, no keyboard and a time limit, and what it started ends with it.
+
+The Rust side decides all of this (`src-tauri/src/computer.rs`), not the page.
+
 ## Build it
 
 Node 22 or later and [what Tauri needs](https://tauri.app/start/prerequisites/).
@@ -39,6 +54,7 @@ npm run tauri build
 | `src-tauri/` | The app: window, keys, sign-in, requests, updates |
 | `app/` | What the desktop has of its own |
 | `site/`, `public/` | Kroak Code as it is on the site. Made by `npm run sync -- <folder of the site>`, so don't edit it here |
+| `src-tauri/installer/` | The pictures of the installers, drawn by `node scripts/art.mjs` |
 | `scripts/patches.mjs` | The few places where the app differs from the site |
 | `tests/` | Goes through the built app on Linux, against played servers: `npm test` |
 

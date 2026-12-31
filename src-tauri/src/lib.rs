@@ -1,6 +1,8 @@
 mod chatgpt;
+mod computer;
 mod files;
 mod net;
+mod shell;
 mod system;
 mod updates;
 mod vault;
@@ -30,6 +32,7 @@ pub fn run() {
         .manage(updates::Ready::default())
         .setup(|app| {
             app.manage(vault::Vault::new(app.path().app_local_data_dir()?));
+            app.manage(computer::Computer::new(app.path().app_local_data_dir()?));
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("Kroak Code")
                 .inner_size(1280.0, 820.0)
@@ -62,6 +65,13 @@ pub fn run() {
             updates::update_get,
             updates::update_use,
             system::system,
+            computer::computer_do,
+            computer::computer_answer,
+            computer::computer_stop,
+            computer::computer_now,
+            computer::computer_mode,
+            computer::computer_folder,
+            computer::computer_forget,
         ])
         .build(context)
         .expect("the app starts")

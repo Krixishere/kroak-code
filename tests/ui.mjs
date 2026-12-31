@@ -159,6 +159,106 @@ await step("a key goes to its own host only", async () => {
   assert.match(plan, /isn’t for that server/);
   assert.ok(!seen.some((r) => r.host === "example.com"));
 });
+const work = path.join(app.home, "Kroak Code");
+/** What the model was told its last tools gave. */
+const came = () => JSON.parse(last("/v1/responses").body).input.filter((i) => i.type === "function_call_output").map((i) => i.output);
+const access = async (words) => {
+  await settings("Computer");
+  await app.wait(500);
+  await app.press(words, "dialog.cd-prefs[open] .ap-modes");
+};
+/** An answer is on its way as long as it can be stopped. */
+const rest = () => app.until(() => !document.querySelector(".cd-send[data-stop]") && !document.querySelector(".cd-check[aria-busy=true]"));
+await step("the computer is closed until it is opened", async () => {
+  await app.press("Close", "dialog");
+  await rest();
+  play.calls = [[["computer_run", { command: "touch no.txt" }]]];
+  await ask("Make a file");
+  await app.until(() => document.body.innerText.includes("It is done."));
+  await rest();
+  assert.deepEqual(came(), [], "a tool that wasn't offered isn't run");
+  assert.ok(!seen.some((r) => r.path === "/v1/responses" && /computer_/.test(JSON.stringify(JSON.parse(r.body).tools ?? []))));
+  assert.ok(!fs.existsSync(work));
+  play.calls = [];
+});
+await step("asks before a command, and takes a no", async () => {
+  await access("Asks first");
+  await app.wait(300);
+  await picture("computer");
+  await app.press("Close", "dialog");
+  play.calls = [[["computer_run", { command: "echo hello > made.txt && cat made.txt" }], ["computer_list", {}]]];
+  await ask("Make a file");
+  await app.sees("Run this command?");
+  await app.wait(700);
+  await picture("question");
+  assert.ok(await app.run(() => document.activeElement?.id === "ap-ask-title"), "no button has the focus");
+  await app.press("Don’t allow", "dialog.ap-ask");
+  await app.until(() => !document.querySelector("dialog.ap-ask[open]"));
+  await rest();
+  assert.match(came()[0], /said no/);
+  assert.match(came()[1], /Kroak Code/);
+  assert.ok(!fs.existsSync(path.join(work, "made.txt")));
+});
+await step("runs a command after a yes", async () => {
+  play.calls = [[["computer_run", { command: "echo hello > made.txt && cat made.txt" }]], [["computer_write", { path: "note.md", text: "# Note\n" }]]];
+  await ask("Make a file");
+  await app.sees("Run this command?");
+  await app.wait(600);
+  await app.press("Allow once", "dialog.ap-ask");
+  await app.sees("Change this?");
+  await app.wait(700);
+  await picture("question-file");
+  await app.press("Allow in this folder until I close the app", "dialog.ap-ask");
+  await app.until(() => !document.querySelector("dialog.ap-ask[open]"));
+  await rest();
+  assert.equal(came()[0], "hello");
+  assert.equal(fs.readFileSync(path.join(work, "note.md"), "utf8"), "# Note\n");
+  await picture("steps");
+  await settings("Computer");
+  await app.sees("Allowed until you close the app");
+  await app.press("Close", "dialog");
+});
+await step("an answer never counts for the next question", async () => {
+  play.calls = [Array.from({ length: 6 }, (_, i) => ["computer_run", { command: `echo ${i}` }])];
+  await ask("Count");
+  for (let i = 0; i < 6; i++) {
+    await app.until((i) => document.querySelector("dialog.ap-ask[open] .ap-what")?.innerText.trim() === `echo ${i}`, i);
+    await app.wait(500);
+    await app.press("Allow once", "dialog.ap-ask");
+  }
+  await rest();
+  assert.deepEqual(came(), ["0", "1", "2", "3", "4", "5"]);
+});
+await step("Stop takes the question away", async () => {
+  play.calls = [[["computer_run", { command: "touch late.txt" }]]];
+  await ask("Make a file");
+  await app.sees("Run this command?");
+  await app.run(() => document.querySelector(".cd-send[data-stop]").click());
+  await app.until(() => !document.querySelector("dialog.ap-ask[open]"));
+  await rest();
+  assert.ok(!fs.existsSync(path.join(work, "late.txt")));
+});
+await step("works on its own only after one more look", async () => {
+  await access("Works on its own");
+  await app.sees("Let it work without asking?");
+  await app.wait(700);
+  await picture("sure");
+  await app.press("Let it work", "dialog.ap-ask");
+  await app.until(() => document.querySelector(".ap-modes [aria-checked=true]")?.innerText.includes("Works on its own"));
+  await app.press("Close", "dialog");
+  play.calls = [[["computer_put_project", {}]], [["computer_run", { command: "ls */index.html" }]]];
+  await ask("Lay it on the disk");
+  await app.sees("Saves the project");
+  await rest();
+  assert.match(came()[1], /index\.html/);
+});
+await step("every tab opens", async () => {
+  await app.until(() => !document.querySelector("dialog[open]"));
+  for (const name of ["Agents", "Images", "Effects", "Skills and servers", "Models", "Code"]) {
+    await app.press(name, ".cd-left");
+    await app.until((n) => document.querySelector(".cd-left [aria-current=page]")?.getAttribute("aria-label") === n && [...document.querySelector(".cd-main").children].at(-1).innerText.trim().length > 40, name);
+  }
+});
 await step("speaks Polish", async () => {
   await settings("Answers");
   await app.press("Polski", "dialog .cd-set:first-of-type");
@@ -195,6 +295,14 @@ if (!failed) app = await start({ home });
 await step("a restart keeps the conversation and the sign-in", async () => {
   await app.sees("Make a small page that says hello");
   await app.sees("Używa planu ChatGPT");
+});
+await step("after a restart it asks again", async () => {
+  await app.press("Ustawienia, Ctrl przecinek");
+  await app.press("Komputer", "dialog");
+  await app.until(() => document.querySelector(".ap-modes [aria-checked=true]")?.innerText.includes("Najpierw pyta"));
+  await app.wait(400);
+  await picture("computer-pl");
+  await app.press("Zamknij", "dialog");
 });
 await step("signs out, and ChatGPT hears of it", async () => {
   await app.press("Ustawienia, Ctrl przecinek");

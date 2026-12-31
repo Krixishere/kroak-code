@@ -6,6 +6,7 @@ import { getModelCatalog } from "@/lib/ai-catalog";
 import { CLAUDE, EFFORTS, ONEPROVIDER, fitEffort, isOneProvider, modelInfo } from "@/lib/ai-models";
 import { ONEPROVIDER_ANTHROPIC_URL, oneProviderError } from "@/lib/oneprovider";
 import { explainClaude } from "@/lib/claude";
+import { aboutComputer, computerTools } from "@/lib/computer";
 import { whoCodes } from "@/lib/code/guard";
 import { kitTools, pickKit, type KitTool } from "@/lib/code/kit";
 import { mockAnswer, mockThought } from "@/lib/code/mock";
@@ -30,6 +31,8 @@ const PATIENCE_MS = 140_000;
 const ROOM = 32_000;
 /** How often it may go back to the tools before it has to answer. */
 const ROUNDS = 7;
+const COMPUTER_ROUNDS = 60;
+const COMPUTER_MS = 2 * 3600e3;
 /** About what a picture of a page takes, in tokens. */
 const PICTURE = 1300;
 
@@ -143,7 +146,8 @@ export async function POST(request: NextRequest) {
   const room = ask.think && info.thinking && (effort === "xhigh" || effort === "max") ? ROOM + 16_000 : ROOM;
   const pictures = sees ? ask.pictures : [];
   const servers = one?.tools === false ? [] : kit.servers;
-  const system = codePrompt(ask.kind, { name: settings.name, own: ask.own ?? "", files: ask.files ?? [], folder: ask.folder ?? "", makes: ask.makes ?? "text", skills: kit.skills, tools: servers.some((s) => s.tools.some((t) => t.on)), sees, look: ask.look === true });
+  const onComputer = ask.kind === "code" && !ask.look && one?.tools !== false ? await aboutComputer() : "";
+  const system = codePrompt(ask.kind, { name: settings.name, own: ask.own ?? "", files: ask.files ?? [], folder: ask.folder ?? "", makes: ask.makes ?? "text", skills: kit.skills, tools: servers.some((s) => s.tools.some((t) => t.on)), sees, look: ask.look === true }) + (onComputer && `\n\n${onComputer}`);
   const messages: ChatTurn[] = ask.messages;
 
   const encoder = new TextEncoder();
@@ -161,10 +165,12 @@ export async function POST(request: NextRequest) {
       };
       const quiet = new AbortController();
       let first: ReturnType<typeof setTimeout> | undefined;
-      const overall = AbortSignal.timeout(TOTAL_MS);
+      const overall = AbortSignal.timeout(onComputer ? COMPUTER_MS : TOTAL_MS);
       const beat = setInterval(() => send({ t: "wait" }), 8000);
       const signal = AbortSignal.any([request.signal, gone.signal, quiet.signal, overall]);
-      const { tools, close } = kitTools(servers, signal);
+      const hands = onComputer ? computerTools(ask.files ?? [], ask.folder ?? "", signal) : [];
+      const { tools: theirs, close } = kitTools(servers, signal);
+      const tools = [...hands, ...theirs.filter((t) => !hands.some((h) => h.name === t.name))];
       /** The model Claude knows it by. */
       const claudeId = own ? own.id.slice(CLAUDE.length) : AI_MODEL;
       const thinks = info.thinking;
@@ -206,7 +212,7 @@ export async function POST(request: NextRequest) {
         let context = reads;
         let used: Chunk["usage"];
         for (let round = 1; ; round++) {
-          const last = !tools.length || round === ROUNDS;
+          const last = !tools.length || round === (onComputer ? COMPUTER_ROUNDS : ROUNDS);
           const before = { said, thought };
           let calls: RawCall[] = [];
           written = "";

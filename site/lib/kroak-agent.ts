@@ -178,6 +178,8 @@ export function claudeBrain(opts: { apiKey: string; system: string; messages: Ch
           ...(falls ? { betas: ["server-side-fallback-2026-07-01" as const], fallbacks: "default" as const } : {}),
           ...(opts.think ? { thinking: { type: "adaptive" as const, display: "summarized" as const } } : {}),
           output_config: { effort: opts.effort ?? "low" },
+          // With tools the same conversation goes back every round: what was read once costs a tenth the next time.
+          ...(tools.length ? { cache_control: { type: "ephemeral" as const } } : {}),
           system: [{ type: "text", text: opts.system, cache_control: { type: "ephemeral" } }],
           ...(tools.length ? { tools, tool_choice: { type: last ? "none" : "auto" } as const } : {}),
           messages,

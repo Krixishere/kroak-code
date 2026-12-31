@@ -25,6 +25,8 @@ jobs:
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+      # Else the window of the .dmg stays bare here: no picture, and the two icons wherever they fall.
+      TAURI_BUNDLER_DMG_IGNORE_CI: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,6 +54,9 @@ jobs:
             echo "::warning::TAURI_SIGNING_PRIVATE_KEY isn't set: no release will come of this."
             npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
           fi
+      # What it may do on a computer hangs on the system, so it is tried on each.
+      - run: cargo test --lib
+        working-directory: src-tauri
       - name: Gather
         shell: bash
         run: |
@@ -90,6 +95,17 @@ jobs:
           path: pictures
           if-no-files-found: ignore
           retention-days: 14
+      # For whoever can read the log but not fetch the files.
+      - if: always() && github.event_name == 'workflow_dispatch'
+        name: Pictures as text
+        shell: bash
+        run: |
+          python3 -m pip install -q --break-system-packages pillow || python -m pip install -q pillow
+          for p in pictures/*.png; do
+            echo "::group::$p"
+            (python3 scripts/small.py "$p" || python scripts/small.py "$p")
+            echo "::endgroup::"
+          done
 
   publish:
     needs: build

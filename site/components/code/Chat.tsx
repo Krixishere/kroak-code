@@ -23,6 +23,7 @@ import { Thought } from "./Thought";
 import { Menu, ModelPick, Rename, ThinkPick } from "./bits";
 import Beta from "./Beta";
 import { PlanNote, USAGE } from "./Accounts";
+import { ComputerPick } from "./Computer";
 import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
 import Busy from "./Busy";
 import Checks, { stands, Thumb } from "./Checks";
@@ -51,7 +52,7 @@ const NEXT: { icon: Icon; title: string; page?: boolean; ask: string }[] = [
 ];
 
 /** The conversation of the open project, with the box to write in floating over its end. */
-export default function Chat({ chat, models, siteModel, onOpenFile, onKit }: { chat: ChatType | null; models: ModelInfo[]; siteModel: string; onOpenFile: (path: string, line?: number) => void; onKit: () => void }) {
+export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onComputer }: { onComputer: () => void; chat: ChatType | null; models: ModelInfo[]; siteModel: string; onOpenFile: (path: string, line?: number) => void; onKit: () => void }) {
   const p = prefs.use();
   const { skills } = kit.use();
   const { live: all, testing } = chats.use();
@@ -263,6 +264,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit }: { c
       </div>
       <Composer busy={busy} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)}>
         <KitMenu onKit={onKit} />
+        <ComputerPick onMore={onComputer} />
         <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
         {info?.thinking && <ThinkPick value={p.think} model={info} onChange={chooseThink} />}
         {isChatGpt(model) && <PlanNote />}

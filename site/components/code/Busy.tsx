@@ -13,7 +13,7 @@ import { Behind } from "./Thought";
 /** What it is at: the words and the lights that go with it. */
 export function doing(live: Pick<Live, "text" | "thought" | "steps" | "again">, s: number, first: string): [text: string, pattern: Pattern] {
   const asked = live.steps?.findLast((x) => x.is === "run");
-  if (asked) return [tr("Asking {0}", asked.server), "roam"];
+  if (asked) return [asked.at ? tr("Asking {0}", asked.server) : tr("On the computer"), "roam"];
   const part = live.text ? readAnswer(live.text).at(-1) : undefined;
   if (part?.kind === "folder") return [tr("Making the folder"), "wave"];
   if (part?.kind === "plan" && part.open) return [tr("Making a plan"), "scan"];
