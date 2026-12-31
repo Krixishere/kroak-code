@@ -2,9 +2,10 @@ import type { Cost, Tally } from "@/lib/tally";
 import { toast } from "@/lib/toast";
 import { ask, AskError, type Answer } from "./ask";
 import { along } from "./kit-client";
-import { applyAnswer, byPath, folderName, forModel, isFile, readAnswer, type Done, type Part } from "./project";
+import { applyAnswer, bring, byPath, folderName, forModel, isFile, readAnswer, type Done, type Part } from "./project";
 import { canTest, glimpse, handOver, report, test } from "./look";
-import { isPath, LIMIT, slug, type Asked, type Check, type CodeFile, type SavedEntry, type Shot, type Step, type View } from "./shared";
+import { siteOf } from "./site";
+import { isPath, LIMIT, slug, type Asked, type Attached, type Check, type CodeFile, type Doc, type SavedEntry, type Shot, type Step, type View } from "./shared";
 import { ding } from "./ding";
 import { makeState, ownWords, prefs, setPrefs, shelf, uid } from "./store";
 import { say, tr } from "./i18n";
@@ -41,8 +42,10 @@ export type Message = {
   views?: View[];
   /** A report of the studio for the model, not a question of the owner. It isn't shown. */
   auto?: boolean;
-  /** Pictures of the page that go along with a question. */
+  /** Pictures that go along with a question: of the page, or the owner's own. */
   shots?: Shot[];
+  /** Files that go along with it, as words. */
+  docs?: Doc[];
   cut?: boolean;
   stopped?: boolean;
   error?: string;
@@ -244,6 +247,45 @@ const titleFrom = (text: string) => {
 
 /** What the files were before the answer that stands there: it is put over them whole, however many goes it took. */
 const baseFor = (c: Chat, more?: Message) => (more?.done && c.versions[0]?.label === `Before “${titleFrom(lastAsked(c))}”` ? c.versions[0].files : c.files);
+/** The project after an answer, with what it uses of the files somebody attached. */
+export function settle(c: Chat, base: CodeFile[], parts: Part[]) {
+  const { files, done } = applyAnswer(base, parts);
+  const gifts = c.messages.flatMap((m) => [...(m.shots ?? []).flatMap((s) => (s.path && s.file ? [{ path: s.path, text: s.file }] : [])), ...(m.docs ?? []).flatMap((d) => (d.whole && isPath(d.name) ? [{ path: d.name, text: d.text }] : []))]);
+  return { files: gifts.length ? bring(files, done, gifts, Boolean(siteOf(files))) : files, done };
+}
+
+/** The words of everything attached so far, the newest first, as much of it as fits. */
+function attached(c: Chat): Attached[] {
+  let room: number = LIMIT.attachedText;
+  return [...c.messages]
+    .reverse()
+    .flatMap((m) => m.docs ?? [])
+    .slice(0, LIMIT.attached)
+    .map(({ name, text, parts, cut }) => {
+      const some = text.slice(0, room);
+      room -= some.length;
+      return { name, text: some, parts, ...((cut || some.length < text.length) && { cut: true }) };
+    });
+}
+/** The pictures a question is about: its own, or the last ones before it. A question after the first is mostly about the same picture. */
+function inView(c: Chat): { shots: Shot[]; of: Message } | undefined {
+  const now = asked(c);
+  const of = now?.shots ? now : c.messages.slice(-12).findLast((m) => m.shots?.some((s) => s.of === "yours"));
+  return of?.shots && { shots: of.shots, of };
+}
+/** A question as the model reads it: the words, and what came with them. */
+function question(c: Chat, m: Message, bare?: boolean): string {
+  const view = bare ? undefined : inView(c);
+  return [
+    m.content,
+    m.shots && aboutShots(m.shots, m === view?.of && m === asked(c) ? "Attached" : "Attached then"),
+    m === asked(c) && view && view.of !== m && aboutShots(view.shots, "Shown once more, the pictures from before"),
+    m.docs && `[Attached files, their words stand under “The attached files”: ${m.docs.map((d) => d.name + (d.parts ? ` (${d.parts} ${/\.(xlsx|xlsm|ods)$/i.test(d.name) ? "sheets" : /\.(pptx|odp)$/i.test(d.name) ? "slides" : "pages"})` : "")).join("; ")}]`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 /** A file that was still being written is not put over a whole one. */
 const whole = (parts: Part[]) => parts.filter((x) => !isFile(x) || x.kind === "delete" || !x.open);
 
@@ -281,7 +323,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
           chats.set((s) => (s.live[id]?.since === since ? { live: { ...s.live, [id]: { ...s.live[id], views } } } : {}));
         };
         views = [...views, { at: p.at, how: p.how, is: "run" }];
-        const { files } = applyAnswer(baseFor(chat, more), whole(parts.slice(0, i)));
+        const { files } = settle(chat, baseFor(chat, more), whole(parts.slice(0, i)));
         taking = taking.then(() => glimpse(files, p, ctrl.signal)).catch((): View => ({ at: p.at, how: p.how, is: "failed" })).then(put);
       });
   };
@@ -292,8 +334,8 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   let showed = false;
   let mused = more?.mused;
   let late: ReturnType<typeof setTimeout> | undefined;
-  const said = chat.messages.filter((m) => m.content && m.id !== more?.id);
-  const messages = said.map((m) => ({ role: m.role, content: m.role === "assistant" ? (short(m.content) || "(files)") + did(m.steps) : m.shots ? `${m.content}\n\n${aboutShots(m.shots, m === asked(chat) && !bare)}` : m.content }));
+  const said = chat.messages.filter((m) => (m.content || m.shots || m.docs) && m.id !== more?.id);
+  const messages = said.map((m) => ({ role: m.role, content: m.role === "assistant" ? (short(m.content) || "(files)") + did(m.steps) : question(chat, m, bare) }));
   if (more)
     messages.push(
       { role: "assistant", content: before },
@@ -313,7 +355,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   const add = (steps?: Step[]) => (more?.steps || steps ? [...(more?.steps ?? []), ...(steps ?? []).map((s) => ({ ...s, id: `${since}-${s.id}` }))] : undefined);
   try {
     const a = await ask(
-      { kind: "code", model: p.model || siteModel, think: p.think !== "off", effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },
+      { kind: "code", model: p.model || siteModel, think: p.think !== "off", effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, attached: attached(chat), ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },
       ctrl.signal,
       (now) => {
         if (now.text.trim()) mused ??= Date.now() - since;
@@ -359,7 +401,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   const named = parts.findLast((x) => x.kind === "folder")?.name;
   change(id, (c) => {
     const base = baseFor(c, more);
-    const { files, done } = applyAnswer(base, parts);
+    const { files, done } = settle(c, base, parts);
     const moved = done.some((d) => d.act !== "missed" && d.act !== "same");
     const msg: Message = { id: more?.id ?? uid(), role: "assistant", content: text, mused, ms: (more?.ms ?? 0) + Date.now() - since, views: views.length ? views : undefined, done: done.length ? done : undefined, ...result };
     out = msg;
@@ -375,7 +417,10 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   chats.set((s) => ({ list: [...s.list].sort(byDate) }));
   return out;
 }
-const lastAsked = (c: Chat) => asked(c)?.content ?? "the start";
+const lastAsked = (c: Chat) => {
+  const m = asked(c);
+  return m?.content || m?.docs?.[0]?.name || m?.shots?.[0]?.path || "the start";
+};
 
 /** How often it is shown its own work for one question: the first time always, the second when a fault is left. */
 const LOOKS = 2;
@@ -402,7 +447,7 @@ async function write(id: string, siteModel: string, first: Parameters<typeof ans
 /** An answer, and what follows by itself: the project is run and tested, the model looks at it, and mends what is wrong. */
 async function work(id: string, siteModel: string, more?: Message) {
   const find = () => chats.get().list.find((c) => c.id === id);
-  const shots = asked(find()!)?.shots?.map((s) => s.src);
+  const shots = inView(find()!)?.shots.map((s) => s.src);
   let msg = await write(id, siteModel, { more, pictures: shots });
   for (let looks = 0; isWell(msg); ) {
     const { check: when } = prefs.get();
@@ -468,20 +513,32 @@ export async function testAgain(id: string) {
   if (check) change(id, (x) => ({ messages: x.messages.map((m) => (m.id === of ? { ...m, check } : m)) }));
 }
 
-/** Pictures that wait for the next question. */
-export const pinned = makeState<{ shots: Shot[] }>({ shots: [] });
+/** Pictures and files that wait for the next question, and the names of those that are still being opened. */
+export const pinned = makeState<{ shots: Shot[]; docs: Doc[]; reading: string[] }>({ shots: [], docs: [], reading: [] });
+/** A name no other file of the conversation has, so that the two can be told apart: "photo-2.jpg". */
+export function freeName(name: string): string {
+  const c = current();
+  const { shots, docs, reading } = pinned.get();
+  // A picture gets another ending on the way.
+  const stem = (n: string) => n.replace(/\.[a-z0-9]+$/i, "").toLowerCase();
+  const used = new Set([...(c?.files.map((f) => f.path) ?? []), ...[...(c?.messages ?? []), { shots, docs }].flatMap((m) => [...(m.shots ?? []).map((s) => s.path ?? ""), ...(m.docs ?? []).map((d) => d.name)]), ...reading].map(stem));
+  for (let n = 1; ; n++) {
+    const to = n === 1 ? name : name.replace(/(\.[a-z0-9]+)?$/i, (end) => `-${n}${end}`);
+    if (!used.has(stem(to))) return to;
+  }
+}
 /** Adds some; with too many, the oldest go. One of the same file takes the place of the old one. */
 export const pin = (more: Shot[]) => pinned.set((s) => ({ shots: [...s.shots.filter((o) => !more.some((m) => m.src === o.src || (m.path && m.path === o.path))), ...more].slice(-LIMIT.pictures) }));
 /** The words that go with them, so that the model can tell them apart and use their files. */
-const aboutShots = (shots: Shot[], now: boolean) =>
-  `[${now ? "Attached" : "Attached then, no longer shown"}, in this order: ${shots.map((s, i) => `${i + 1}. ${s.path ? `${s.path}, also a file of the project` : s.of === "yours" ? "a picture" : `a picture of the running page (${s.of})`}`).join("; ")}]`;
+const aboutShots = (shots: Shot[], how: string) =>
+  `[${how}, in this order: ${shots.map((s, i) => `${i + 1}. ${s.path ? s.path + (s.file || /, [^.]+$/.test(s.path) ? "" : ", also a file of the project") : s.of === "yours" ? "a picture" : `a picture of the running page (${s.of})`}`).join("; ")}]`;
 
 export function send(text: string, siteModel: string, use: string[] = []) {
   const id = current()?.id ?? newChat();
-  if (isBusy(id) || !text.trim()) return;
-  const { shots } = pinned.get();
-  if (shots.length) pinned.set({ shots: [] });
-  change(id, (c) => ({ title: c.title || titleFrom(text), at: Date.now(), messages: [...c.messages, { id: uid(), role: "user", content: text.trim().slice(0, LIMIT.message), ...(use.length && { with: use }), ...(shots.length && { shots }) }] }));
+  const { shots, docs, reading } = pinned.get();
+  if (isBusy(id) || reading.length || !(text.trim() || shots.length || docs.length)) return;
+  if (shots.length || docs.length) pinned.set({ shots: [], docs: [] });
+  change(id, (c) => ({ title: c.title || titleFrom(text.trim() || docs[0]?.name || shots[0]?.path || ""), at: Date.now(), messages: [...c.messages, { id: uid(), role: "user", content: text.trim().slice(0, LIMIT.message), ...(use.length && { with: use }), ...(shots.length && { shots }), ...(docs.length && { docs }) }] }));
   void work(id, siteModel);
 }
 /** Once more, from the last question. Files stay as they are now. */
@@ -520,7 +577,7 @@ export function importChats(raw: unknown): number {
   list.forEach((c) => keep(c.id));
   return list.length;
 }
-const plain = (c: Chat) => ({ id: c.id, title: c.title, folder: c.folder, at: c.at, /* What became of each file, and its pictures, aren't read back in, see readChat. */ messages: c.messages.map((m) => ({ ...m, done: undefined, check: undefined, views: undefined, shots: undefined })), files: c.files });
+const plain = (c: Chat) => ({ id: c.id, title: c.title, folder: c.folder, at: c.at, /* What became of each file, and its pictures, aren't read back in, see readChat. */ messages: c.messages.map((m) => ({ ...m, done: undefined, check: undefined, views: undefined, shots: undefined, docs: undefined })), files: c.files });
 export const exportChats = (list: Chat[]) => new Blob([JSON.stringify(list.map(plain))], { type: "application/json" });
 
 const SAVED = "/api/admin/code/saved";

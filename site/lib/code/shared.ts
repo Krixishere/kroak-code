@@ -30,12 +30,17 @@ export type CodeRequest = {
   servers?: string[];
   /** Pictures of the running page, or those the owner attached, as data addresses. They go along with the last message. */
   pictures?: string[];
+  /** The words of the documents that were attached in this conversation, the newest first. */
+  attached?: Attached[];
   /** Not asked by the owner: the studio has tested the last answer and wants it looked at. */
   look?: boolean;
   /** Whether an answer is tested: where the model asks for it, after every one that changes files, or only where the owner asks. */
   tests?: Tests;
 };
 export type Tests = "auto" | "always" | "off";
+/** A file that goes along with a question, as words: a PDF, a Word file, a table, code. */
+export type Attached = { name: string; text: string; /** Of a PDF or a presentation; of a table its sheets. */ parts?: number; /** Only the beginning fits. */ cut?: boolean };
+export type Doc = Attached & { /** In bytes, as it lay on the computer. */ size: number; /** `text` is the file itself, so a project can use it. */ whole?: boolean };
 
 // ---------- the test after an answer ----------
 
@@ -43,7 +48,7 @@ export type Tests = "auto" | "always" | "off";
 export type TestId = "run" | "fit" | "colour" | "press" | "pages";
 /** Something the test found. `say` has gaps like {0}, which `with` fills. */
 export type Finding = { of: TestId; say: string; with: string[] };
-export type Shot = { src: string; w: number; h: number; /** What it shows, for the model and for whoever looks. */ of: "computer" | "phone" | "below" | "pages" | "film" | "yours"; /** What the owner attached it as: a file of the project. */ path?: string };
+export type Shot = { src: string; w: number; h: number; /** What it shows, for the model and for whoever looks. */ of: "computer" | "phone" | "below" | "pages" | "film" | "yours"; /** What the owner attached it as. */ path?: string; /** The picture itself, for a project to use. Without it, it lies in the project already. */ file?: string };
 export type Film = { frames: string[]; /** When each was taken, in ms. */ at: number[]; ms: number };
 /** A picture the model took in the middle of its answer. It has no `shot` and no `film` while it is taken, and none when that failed. */
 export type View = { /** The page it shows, "" for the first. */ at: string; how: "computer" | "phone" | "below" | "film"; is: "run" | "done" | "failed"; shot?: Shot; film?: Film };
@@ -92,8 +97,14 @@ export const LIMIT = {
   picked: 500,
   /** What one goes at the microphone may hold. */
   said: 12_000,
-  body: 2_600_000,
+  body: 3_200_000,
   pictures: 5,
+  /** Documents of one question, and what all of a conversation may hold, in characters: about 60 full pages. */
+  docs: 10,
+  attached: 30,
+  attachedText: 200_000,
+  /** The largest file that is opened, in bytes. */
+  fileSize: 40_000_000,
   /** Pictures a model may take in one answer, and how many of them it is shown: each of those is a request more. */
   views: 8,
   viewsSeen: 4,

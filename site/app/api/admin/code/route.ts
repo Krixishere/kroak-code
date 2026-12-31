@@ -12,7 +12,7 @@ import { whoCodes } from "@/lib/code/guard";
 import { kitTools, pickKit, type KitTool } from "@/lib/code/kit";
 import { mockAnswer, mockThought } from "@/lib/code/mock";
 import { codePrompt } from "@/lib/code/prompts";
-import { isPath, LIMIT, slug, type CodeEvent, type CodeFile, type CodeRequest, type Kind } from "@/lib/code/shared";
+import { isPath, LIMIT, slug, type Attached, type CodeEvent, type CodeFile, type CodeRequest, type Kind } from "@/lib/code/shared";
 import { claudeBrain, oneProviderClaudeBrain, readCall, runCall, tomdacatBrain, type Brain } from "@/lib/kroak-agent";
 import { emptyAnswer } from "@/lib/refund";
 import { readJson } from "@/lib/throttle";
@@ -60,6 +60,14 @@ function read(raw: Partial<CodeRequest> | null): CodeRequest | null {
   }
   let light: number = LIMIT.picturesText;
   const pictures = (Array.isArray(raw.pictures) ? raw.pictures.slice(0, LIMIT.pictures) : []).filter((p): p is string => typeof p === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p) && (light -= p.length) >= 0);
+  let words: number = LIMIT.attachedText;
+  const attached: Attached[] = [];
+  for (const a of Array.isArray(raw.attached) ? raw.attached.slice(0, LIMIT.attached) : []) {
+    if (!a || typeof a.name !== "string" || typeof a.text !== "string") continue;
+    const text = a.text.slice(0, words);
+    words -= text.length;
+    attached.push({ name: a.name.slice(0, 120), text, parts: Number(a.parts) || undefined, cut: a.cut === true || text.length < a.text.length });
+  }
   return {
     kind: raw.kind as Kind,
     model: typeof raw.model === "string" ? raw.model : "",
@@ -73,6 +81,7 @@ function read(raw: Partial<CodeRequest> | null): CodeRequest | null {
     skills: raw.skills,
     servers: raw.servers,
     pictures,
+    attached,
     look: raw.look === true,
     tests: raw.tests === "auto" || raw.tests === "off" ? raw.tests : "always",
   };
@@ -153,7 +162,7 @@ export async function POST(request: NextRequest) {
   const pictures = sees ? ask.pictures : [];
   const servers = one?.tools === false ? [] : kit.servers;
   const onComputer = ask.kind === "code" && !ask.look && one?.tools !== false ? await aboutComputer() : "";
-  const system = codePrompt(ask.kind, { name: settings.name, own: ask.own ?? "", files: ask.files ?? [], folder: ask.folder ?? "", makes: ask.makes ?? "text", skills: kit.skills, tools: servers.some((s) => s.tools.some((t) => t.on)), sees, look: ask.look === true, tests: ask.tests ?? "always" }) + (onComputer && `\n\n${onComputer}`);
+  const system = codePrompt(ask.kind, { name: settings.name, own: ask.own ?? "", files: ask.files ?? [], attached: ask.attached ?? [], folder: ask.folder ?? "", makes: ask.makes ?? "text", skills: kit.skills, tools: servers.some((s) => s.tools.some((t) => t.on)), sees, look: ask.look === true, tests: ask.tests ?? "always" }) + (onComputer && `\n\n${onComputer}`);
   const messages: ChatTurn[] = ask.messages;
 
   const encoder = new TextEncoder();

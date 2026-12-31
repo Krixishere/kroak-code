@@ -146,6 +146,40 @@ await step("an old token is renewed", async () => {
   assert.notEqual(play.access, old);
   assert.equal(last("/v1/responses").headers.authorization, `Bearer ${play.access}`);
 });
+await step("photos and files go along with a question", async () => {
+  // A photo, a PDF of one line (so its page is looked at too), without its table of contents, a Polish text of old Windows and something that can't be read.
+  const line = "BT /F1 18 Tf 72 700 Td (The offer costs 4200) Tj ET";
+  const pdf = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>/Contents 4 0 R>>endobj\n4 0 obj<</Length ${line.length}>>stream\n${line}\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF`;
+  await app.run(
+    async (pdf) => {
+      const c = document.createElement("canvas");
+      [c.width, c.height] = [600, 400];
+      c.getContext("2d").fillRect(0, 0, 600, 400);
+      const photo = await fetch(c.toDataURL("image/png")).then((r) => r.blob()).catch(() => null);
+      const png = photo ?? new Blob([Uint8Array.from(atob(c.toDataURL("image/png").split(",")[1]), (x) => x.charCodeAt(0))]);
+      const d = new DataTransfer();
+      d.items.add(new File([png], "roll.png", { type: "image/png" }));
+      d.items.add(new File([pdf], "offer.pdf", { type: "application/pdf" }));
+      d.items.add(new File([new Uint8Array([0xbf, 0xf3, 0xb3, 0x74, 0x79])], "colour.txt", { type: "text/plain" }));
+      d.items.add(new File([new Uint8Array(300).map((_, i) => i)], "odd.bin"));
+      const box = document.querySelector('.cd-box input[type="file"]');
+      box.files = d.files;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    pdf,
+  );
+  await app.sees("odd.bin can’t be read");
+  await app.until(() => document.querySelectorAll(".cd-pinned li").length === 4 && !document.querySelector('.cd-pinned [aria-busy="true"]'));
+  await app.wait(400);
+  await picture("attached");
+  await app.press("Send");
+  await app.until((n) => document.body.innerText.split("It is done.").length > n, 3);
+  const body = JSON.parse(last("/v1/responses").body);
+  assert.match(body.instructions, /<attached name="offer\.pdf"[^>]*>\n(\[page 1\]\n)?The offer costs 4200/);
+  assert.match(body.instructions, /<attached name="colour\.txt"[^>]*>\nżółty\n/);
+  assert.match(JSON.stringify(body.input.at(-1)), /"type":"input_image","image_url":"data:image\/jpeg;base64,/);
+  await picture("attached-sent");
+});
 await step("a used-up plan offers its settings", async () => {
   play.limit = true;
   await ask("One more");

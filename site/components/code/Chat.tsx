@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconChevronRight, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconMicrophone, IconPencil, IconPhotoPlus, IconPlayerStopFilled, IconPlus, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
+import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconChevronRight, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconFolderPlus, IconMicrophone, IconPaperclip, IconPencil, IconPlayerStopFilled, IconPlus, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
 import Kropla from "@/components/kropla/Kropla";
 import { Clock, Meter } from "@/components/site/VoiceBar";
 import { CopyButton, Tick } from "@/components/ui/Feedback";
 import { isOneProvider, type ModelInfo } from "@/lib/ai-models";
-import { addFiles, chats, draft, folderOf, goOn, pin, pinned, rename, retry, send, stop, suggest, testAgain, type Chat as ChatType } from "@/lib/code/chats";
+import { addFiles, chats, draft, folderOf, goOn, pinned, rename, retry, send, stop, suggest, testAgain, type Chat as ChatType } from "@/lib/code/chats";
 import { flipServer, flipSkill, kit } from "@/lib/code/kit-client";
 import type { CodeFile, View } from "@/lib/code/shared";
-import { isPicture } from "@/lib/code/project";
 import { canTest } from "@/lib/code/look";
 import { siteOf } from "@/lib/code/site";
 import { chooseCodeModel, chooseThink, prefs } from "@/lib/code/store";
@@ -27,7 +26,9 @@ import { ComputerPick } from "./Computer";
 import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
 import Busy from "./Busy";
 import Checks, { stands, Thumb } from "./Checks";
-import { readFiles, shotOf } from "./files";
+import { attach } from "./attach";
+import DocChip, { Opening } from "./DocChip";
+import { readFiles } from "./files";
 import Steps from "./Steps";
 import Waves from "./Waves";
 import { many, say, tr } from "@/lib/code/i18n";
@@ -79,12 +80,15 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
   const tried = chat?.messages.findLast((m) => m.check)?.id;
   const isPage = chat && !["server", "other"].includes(siteOf(chat.files)?.kind ?? "") && (siteOf(chat.files) || chat.files.some((f) => /\.html?$/.test(f.path)));
 
+  const waits = pinned.use();
+  const taller = waits.shots.length + waits.docs.length + waits.reading.length > 0;
+
   const toEnd = () => {
     if (list.current && stick.current) list.current.scrollTop = list.current.scrollHeight;
   };
   useEffect(() => {
     if (count || live) toEnd();
-  }, [live, count, now]);
+  }, [live, count, now, taller]);
   /** Whether the end is in sight. Asked on every scroll, and when the page or what stands in it gets another size: then nothing may scroll at all. */
   const look = () => {
     const el = list.current;
@@ -130,8 +134,41 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
     return s.from;
   };
 
+  /** Files are held over the conversation. */
+  const [over, setOver] = useState(false);
+  const away = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(away.current), []);
+
   return (
-    <section className="cd-pane cd-chat" aria-label={tr("Conversation")} data-wide={p.wide || undefined} style={{ "--say": `${p.say}px` } as React.CSSProperties}>
+    <section
+      className="cd-pane cd-chat"
+      aria-label={tr("Conversation")}
+      data-wide={p.wide || undefined}
+      style={{ "--say": `${p.say}px` } as React.CSSProperties}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        setOver(true);
+        // It is told again and again as long as they are here. Leaving is also told for every part inside.
+        clearTimeout(away.current);
+        away.current = setTimeout(() => setOver(false), 450);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        clearTimeout(away.current);
+        setOver(false);
+        void attach([...e.dataTransfer.files]);
+      }}
+    >
+      <div className="cd-drop" data-on={over} aria-hidden="true">
+        <div>
+          <IconPaperclip size={26} strokeWidth={1.75} />
+          <b>{tr("Drop photos or files here")}</b>
+          <span>{tr("PDF, Word, Excel, PowerPoint, text and code")}</span>
+        </div>
+      </div>
       <Waves talking={count > 0 || Boolean(live)} busy={Boolean(live)} />
       {chat && (chat.title || count > 0) && (
         <header className="cd-title">
@@ -180,6 +217,13 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
               if (m.role === "user")
                 return (
                   <li key={m.id} className="cd-you">
+                    {m.docs && (
+                      <div className="cd-docs">
+                        {m.docs.map((d) => (
+                          <DocChip key={d.name} doc={d} />
+                        ))}
+                      </div>
+                    )}
                     {m.shots && (
                       <div className="cd-pics">
                         {m.shots.map((x, n) => (
@@ -187,13 +231,17 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                         ))}
                       </div>
                     )}
-                    <You text={m.content} lift={lift} />
+                    {m.content && <You text={m.content} lift={lift} />}
                     <footer>
                       {m.with && <small>{tr("With")} {m.with.map((id) => tr(skills.find((s) => s.id === id)?.name ?? id)).join(", ")}</small>}
-                      <CopyButton text={m.content} label={tr("Copy the question")} size={14} />
-                      <button type="button" className="icon-btn" aria-label={tr("Put it back in the box")} title={tr("Put it back in the box")} onClick={() => suggest(m.content)}>
-                        <IconPencil size={14} strokeWidth={1.75} />
-                      </button>
+                      {m.content && (
+                        <>
+                          <CopyButton text={m.content} label={tr("Copy the question")} size={14} />
+                          <button type="button" className="icon-btn" aria-label={tr("Put it back in the box")} title={tr("Put it back in the box")} onClick={() => suggest(m.content)}>
+                            <IconPencil size={14} strokeWidth={1.75} />
+                          </button>
+                        </>
+                      )}
                     </footer>
                   </li>
                 );
@@ -313,7 +361,7 @@ function Flowing({ text, on, onGrow, ...rest }: { text: string; views?: View[]; 
   return <Answer text={shown} live {...rest} />;
 }
 
-/** What a question can take along, behind one plus: files, and the skills and servers that go with every one. */
+/** What else a question can take along, behind one plus: files for the project itself, and the skills and servers that go with every one. */
 function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void }) {
   const [inside, setInside] = useState(false);
   const { skills, servers } = kit.use();
@@ -338,7 +386,7 @@ function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void })
     <Menu label={tr("Add to the question")} className="icon-btn" icon={<IconPlus size={19} strokeWidth={1.75} />} onOpen={() => setInside(false)}>
       {!inside ? (
         <>
-          <Item icon={<IconPhotoPlus size={16} strokeWidth={1.75} />} act={onFiles}>
+          <Item icon={<IconFolderPlus size={16} strokeWidth={1.75} />} act={onFiles}>
             {tr("Add files to the project")}
           </Item>
           <button
@@ -372,7 +420,6 @@ function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void })
 
 function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: { onKit: () => void; busy: boolean; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
   const [text, setText] = useState("");
-  const [over, setOver] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   // Words another part of the page puts in: they follow what is already written.
   const given = draft.use();
@@ -388,8 +435,11 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
     el.setSelectionRange(el.value.length, el.value.length);
   }, [given.n]);
   const pick = useRef<HTMLInputElement>(null);
+  const pickProject = useRef<HTMLInputElement>(null);
   const { skills } = kit.use();
-  const { shots } = pinned.use();
+  const { shots, docs, reading } = pinned.use();
+  /** There is something to send, and all of it is there. */
+  const full = !reading.length && Boolean(text.trim() || shots.length || docs.length);
   const { enter } = prefs.use();
   /** Skills for the next question only. */
   const [use, setUse] = useState<string[]>([]);
@@ -434,7 +484,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
     setAt(0);
   };
   const go = () => {
-    if (busy || !text.trim()) return;
+    if (busy || !full) return;
     // Typed out by hand it counts the same as picked from the list.
     const typed = /^\/([\w-]+)\s+(\S[\s\S]*)$/.exec(text.trim());
     const named = typed && skills.find((s) => s.id === typed[1]);
@@ -442,30 +492,13 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
     setText("");
     setUse([]);
   };
-  const take = async (files: File[]) => {
+  const toProject = async (files: File[]) => {
     const { files: good, bad } = await readFiles(files);
-    // A picture lies in the project like any file, and goes along with the question, so that the model sees it too.
-    const shots = (await Promise.all(good.filter(isPicture).map((f) => shotOf(f)))).filter((s) => s !== null);
-    if (shots.length) pin(shots);
     if (good.length) toast(addFiles(good) === 1 ? tr("{0} is in the project", good[0].path) : tr("In the project now: {0}", many(good.length, "file")));
     if (bad.length) toast.error(tr("Left out: {0}{1}", bad.slice(0, 3).join(", "), bad.length > 3 ? ` ${tr("and {0} more", bad.length - 3)}` : ""));
   };
   return (
-    <div
-      className="cd-box"
-      data-over={over}
-      onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes("Files")) return;
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        void take([...e.dataTransfer.files]);
-      }}
-    >
+    <div className="cd-box">
       <Kropla rim={20} bend={20} blur={3} />
       {found.length > 0 && (
         <ul id={list} className="cd-slash" role="listbox" aria-label={tr("Skills")}>
@@ -500,14 +533,27 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
           ))}
         </ul>
       )}
-      {shots.length > 0 && (
+      {shots.length + docs.length + reading.length > 0 && (
         <ul className="cd-pics cd-pinned" aria-label={tr("Goes along with the question")}>
+          {docs.map((d) => (
+            <li key={d.name}>
+              <DocChip doc={d} />
+              <button type="button" aria-label={tr("Take {0} out", d.name)} onClick={() => pinned.set({ docs: docs.filter((x) => x !== d) })}>
+                <IconX size={13} strokeWidth={2} />
+              </button>
+            </li>
+          ))}
           {shots.map((x, n) => (
             <li key={n}>
               <Thumb shot={x} />
               <button type="button" aria-label={tr("Take the picture out")} onClick={() => pinned.set({ shots: shots.filter((_, i) => i !== n) })}>
                 <IconX size={13} strokeWidth={2} />
               </button>
+            </li>
+          ))}
+          {reading.map((name) => (
+            <li key={`reading ${name}`}>
+              <Opening name={name} />
             </li>
           ))}
         </ul>
@@ -528,7 +574,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
         value={speaking ? after(text, voice.words) : text}
         readOnly={speaking}
         data-voice={speaking ? voice.state : undefined}
-        placeholder={speaking ? HEARS[voice.state] : over ? tr("Drop the files here") : tr("Describe it, or say what to change")}
+        placeholder={speaking ? HEARS[voice.state] : tr("Describe it, or say what to change")}
         aria-label={tr("Message")}
         onChange={(e) => {
           setText(e.target.value);
@@ -538,7 +584,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
           const files = [...e.clipboardData.files];
           if (!files.length) return;
           e.preventDefault();
-          void take(files);
+          void attach(files);
         }}
         onKeyDown={(e) => {
           if (speaking) return;
@@ -559,17 +605,26 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
         <VoiceRow voice={voice} />
       ) : (
         <div className="cd-box-row">
-          <AddMenu onFiles={() => pick.current?.click()} onKit={onKit} />
-          <input
-            ref={pick}
-            type="file"
-            multiple
-            hidden
-            onChange={(e) => {
-              void take([...(e.target.files ?? [])]);
-              e.target.value = "";
-            }}
-          />
+          <button type="button" className="icon-btn" aria-label={tr("Add photos or files")} title={tr("Add photos or files")} onClick={() => pick.current?.click()}>
+            <IconPaperclip size={18} strokeWidth={1.75} />
+          </button>
+          <AddMenu onFiles={() => pickProject.current?.click()} onKit={onKit} />
+          {[
+            { ref: pick, give: attach },
+            { ref: pickProject, give: toProject },
+          ].map(({ ref, give }, n) => (
+            <input
+              key={n}
+              ref={ref}
+              type="file"
+              multiple
+              hidden
+              onChange={(e) => {
+                void give([...(e.target.files ?? [])]);
+                e.target.value = "";
+              }}
+            />
+          ))}
           {children}
           <button type="button" className="icon-btn cd-mic" aria-label={tr("Dictate")} title={tr("Dictate")} onClick={voice.start}>
             <IconMicrophone size={17} strokeWidth={1.75} />
@@ -579,7 +634,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
               <IconPlayerStopFilled size={14} />
             </button>
           ) : (
-            <button type="button" className="cd-send" onClick={go} disabled={!text.trim()} aria-label={enter ? tr("Send") : tr("Send, Ctrl Enter")} title={enter ? undefined : tr("Send, Ctrl Enter")}>
+            <button type="button" className="cd-send" onClick={go} disabled={!full} aria-label={enter ? tr("Send") : tr("Send, Ctrl Enter")} title={enter ? undefined : tr("Send, Ctrl Enter")}>
               <IconArrowUp size={18} strokeWidth={2} />
             </button>
           )}

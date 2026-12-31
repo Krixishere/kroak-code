@@ -1,5 +1,6 @@
 // Everything the app is made of has to be open source: npm run licences
-// It reads what the packages say about themselves, for each one that gets into the app, and the notes of public/kit.
+// It reads what the packages say about themselves, for each one that gets into the app, and the notes of public/kit and
+// public/read.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -42,11 +43,11 @@ if (process.argv[1] === import.meta.filename) {
   for (const [at, p] of Object.entries(JSON.parse(read("package-lock.json")).packages)) if (at && !p.dev) all.push([`npm ${at.replace(/^.*node_modules\//, "")}`, p.license]);
   const crates = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked"], { cwd: path.join(root, "src-tauri"), maxBuffer: 2 ** 28 })).packages;
   for (const p of crates) if (p.source) all.push([`cargo ${p.name}`, p.license]);
-  for (const note of read("public/kit/licences.txt").split(/\n-{72}\n/)) {
+  for (const [from, note] of ["kit", "read"].flatMap((f) => read(`public/${f}/licences.txt`).split(/\n-{72}\n/).map((n) => [f, n]))) {
     // Either the text of a licence, or only its name.
-    const name = /^\s*(.+? \d[^\n]*)/.exec(note)?.[1];
+    const name = /^\s*(?:The files in this folder[^\n]*\s+)?(.+? \d[^\n]*)/.exec(note)?.[1];
     const said = /^Licen[cs]e: (.+)$/m.exec(note)?.[1];
-    if (name) all.push([`kit ${name}`, said ?? (/Permission is hereby granted, free of charge|Permission to use, copy, modify/.test(note) ? "MIT" : /Apache License/.test(note) ? "Apache-2.0" : /Redistribution and use in source and binary forms/.test(note) ? "BSD-3-Clause" : "unknown")]);
+    if (name) all.push([`${from} ${name}`, said ?? (/Permission is hereby granted, free of charge|Permission to use, copy, modify/.test(note) ? "MIT" : /Apache License/.test(note) ? "Apache-2.0" : /Redistribution and use in source and binary forms/.test(note) ? "BSD-3-Clause" : "unknown")]);
   }
   const no = all.filter(([, l]) => !free(l));
   for (const [name, l] of no) console.error(`${name}: ${l ?? "says nothing"}`);

@@ -55,6 +55,7 @@ const parts = ["look.js", "bot-room.js", ...fs.readdirSync(path.join(from, "publ
 fs.rmSync(path.join(here, "public"), { recursive: true, force: true });
 for (const f of parts) put(path.join(from, "public", f), path.join(here, "public", f));
 fs.cpSync(path.join(from, "public/kit"), path.join(here, "public/kit"), { recursive: true });
+fs.cpSync(path.join(from, "public/read"), path.join(here, "public/read"), { recursive: true });
 // Not open source, so not in the app.
 const kit = path.join(here, "public/kit");
 fs.rmSync(path.join(kit, "gsap.js"));

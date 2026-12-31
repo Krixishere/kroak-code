@@ -1,4 +1,4 @@
-import { IconFileCode, IconFileCss, IconFileHtml, IconFileImage, IconFileJs, IconFileJson, IconFileJsx, IconFileMd, IconFilePy, IconFileSvg, IconFileTerminal, IconFileText, IconFileTsx, type Icon } from "@/components/keyline";
+import { IconFileCode, IconFileCss, IconFileCsv, IconFileDoc, IconFilePdf, IconFilePpt, IconFileXls, IconFileHtml, IconFileImage, IconFileJs, IconFileJson, IconFileJsx, IconFileMd, IconFilePy, IconFileSvg, IconFileTerminal, IconFileText, IconFileTsx, type Icon } from "@/components/keyline";
 
 const KINDS: Record<string, Icon> = {
   html: IconFileHtml,
@@ -17,6 +17,21 @@ const KINDS: Record<string, Icon> = {
   py: IconFilePy,
   sh: IconFileTerminal,
   txt: IconFileText,
+  rtf: IconFileText,
+  log: IconFileText,
+  pdf: IconFilePdf,
+  doc: IconFileDoc,
+  docx: IconFileDoc,
+  odt: IconFileDoc,
+  xls: IconFileXls,
+  xlsx: IconFileXls,
+  xlsm: IconFileXls,
+  ods: IconFileXls,
+  csv: IconFileCsv,
+  tsv: IconFileCsv,
+  ppt: IconFilePpt,
+  pptx: IconFilePpt,
+  odp: IconFilePpt,
   png: IconFileImage,
   jpg: IconFileImage,
   jpeg: IconFileImage,

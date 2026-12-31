@@ -3,7 +3,7 @@
 import { isPath, LIMIT, type CodeFile, type Shot } from "@/lib/code/shared";
 
 const TEXT = /\.(html?|css|scss|less|m?[jt]sx?|cjs|json|jsonc|md|txt|svg|xml|csv|ya?ml|toml|lua|luau|py|rb|go|rs|java|kt|c|h|cpp|cs|php|sh|sql|vue|svelte|env\.example|gitignore)$/i;
-const safeName = (n: string) => n.replace(/[^\w@()[\]. -]+/g, "-").replace(/^(-|\.(?=\.|$))+/, "").slice(0, 80) || "file";
+export const safeName = (n: string) => n.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").replace(/[^\w@()[\]. -]+/g, "-").replace(/^(-|\.(?=\.|$))+/, "").slice(0, 80) || "file";
 
 /** A picture small enough to live among the files: at most `side` on its long edge, as WebP. */
 export async function shrink(blob: Blob, side = 1280): Promise<string | null> {

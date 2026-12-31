@@ -856,6 +856,10 @@ li[data-on="true"] > .cd-row > .icon-btn {
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
 }
+/* The box is taller with files in it */
+.cd-chat:has(.cd-pinned) > .cd-talk {
+  padding-bottom: 240px;
+}
 .cd-talk > ol {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1444,8 +1448,57 @@ li[data-on="true"] > .cd-row > .icon-btn {
 .cd-box:focus-within {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5);
 }
-.cd-box[data-over="true"] {
-  box-shadow: 0 0 0 2px #fff;
+/* Files are held over the conversation: all of it takes them */
+.cd-drop {
+  position: absolute;
+  z-index: 4;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgb(255 255 255 / 0.55);
+  border-radius: 26px;
+  background: rgb(0 0 0 / 0.92);
+  color: #fff;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms var(--ease-out),
+    visibility 0s 160ms;
+}
+.cd-drop[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.cd-drop > div {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 20px;
+  transform: scale(0.96);
+  transition: transform 260ms var(--pour);
+}
+.cd-drop[data-on="true"] > div {
+  transform: none;
+}
+.cd-drop svg {
+  margin-bottom: 6px;
+}
+.cd-drop b {
+  font-size: 18px;
+  font-weight: 580;
+}
+.cd-drop span {
+  color: var(--text-2);
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-drop > div {
+    transform: none;
+    transition: none;
+  }
 }
 .cd-box textarea {
   display: block;

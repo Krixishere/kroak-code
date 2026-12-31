@@ -4,8 +4,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { IconAppWindow, IconBot, IconCamera, IconCodeXml, IconDeviceGamepad2, IconDownload, IconFilePlus, IconFilm, IconHistory, IconMaximize, IconRefresh, IconTerminal, IconEye, type Icon } from "@/components/keyline";
 import Seg from "@/components/kropla/Seg";
 import { UndoMark } from "@/components/ui/Feedback";
-import { addFiles, chats, folderOf, restore, send, suggest, testAgain, writeFile, type Chat } from "@/lib/code/chats";
-import { applyAnswer, download, folderName, isFile, isPicture, readAnswer, zip } from "@/lib/code/project";
+import { addFiles, chats, folderOf, restore, send, settle, suggest, testAgain, writeFile, type Chat } from "@/lib/code/chats";
+import { download, folderName, isFile, isPicture, readAnswer, zip } from "@/lib/code/project";
 import { runsAs } from "@/lib/code/room";
 import type { CodeFile, Film, Shot } from "@/lib/code/shared";
 import { siteOf } from "@/lib/code/site";
@@ -41,8 +41,8 @@ export default function Project({ chat, siteModel, want, full, onFull }: { chat:
     if (!words) return null;
     const parts = readAnswer(words);
     const now = parts.at(-1);
-    return { folder: parts.findLast((x) => x.kind === "folder")?.name, files: applyAnswer(saved, parts.filter((x) => x.kind !== "edit" || !x.open)).files, path: now && isFile(now) && now.kind !== "delete" && now.open ? now.path : null };
-  }, [words, saved]);
+    return { folder: parts.findLast((x) => x.kind === "folder")?.name, files: (chat ? settle(chat, saved, parts.filter((x) => x.kind !== "edit" || !x.open)) : { files: saved }).files, path: now && isFile(now) && now.kind !== "delete" && now.open ? now.path : null };
+  }, [words, saved, chat]);
   const files = growing?.files ?? saved;
 
   const folder = !chat ? "" : growing ? growing.folder || chat.folder || folderName(saved, chat.title && saved.length ? chat.title : "") || folderName(files) || tr("New folder") : folderOf(chat);

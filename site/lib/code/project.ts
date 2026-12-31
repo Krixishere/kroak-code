@@ -1,7 +1,7 @@
 // A project of Kroak Code in the browser: reading files out of an answer, putting edits in place, the preview and the
 // download. Nothing here touches the server.
 import { diff, type Row } from "./diff";
-import { isPath, slug, type CodeFile, type View } from "./shared";
+import { isPath, LIMIT, slug, type CodeFile, type View } from "./shared";
 
 // ---------- reading an answer ----------
 
@@ -233,6 +233,42 @@ export function applyAnswer(files: CodeFile[], parts: Part[]): { files: CodeFile
     done.push({ path: p.path, act, plus, minus, note: missed ? (missed === 1 ? "One change didn’t find its place" : `${missed} changes didn’t find their place`) : undefined, ...(act === "changed" && rows?.length && !before?.startsWith("data:") && { rows, more: more || undefined }) });
   }
   return { files: [...now].map(([path, text]) => ({ path, text })).sort(byPath), done };
+}
+
+/**
+ * What the owner attached lies in no project. Once a file of the answer names it, it is put where that file looks for it.
+ * `served`: the project has a folder public/ that its addresses start from.
+ */
+export function bring(files: CodeFile[], done: Done[], gifts: CodeFile[], served: boolean): CodeFile[] {
+  const written = new Set(done.filter((d) => d.act === "new" || d.act === "changed").map((d) => d.path));
+  const has = new Set(files.map((f) => f.path));
+  const more: CodeFile[] = [];
+  for (const g of gifts) {
+    const find = new RegExp(`["'\u0060(=]((?:[^"'\u0060()\\s<>=]*/)?)${g.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=["'\u0060)?#\\s>])`, "g");
+    for (const f of files) {
+      if (!written.has(f.path) || isPicture(f) || !f.text.includes(g.path)) continue;
+      for (const [, before] of f.text.matchAll(find)) {
+        if (/^(\w+:|\/\/)/.test(before)) continue;
+        const beside = f.path.split("/").slice(0, -1);
+        const inside = files.some((x) => x.path.startsWith("src/")) ? ["src"] : [];
+        const [from, rest] = /^[@~]\//.test(before)
+          ? [inside, before.slice(2)]
+          : /^\.\.?\//.test(before)
+            ? [beside, before]
+            : before.startsWith("/") || served
+              ? [served && !/^\/?public\//.test(before) ? ["public"] : [], before]
+              : [/\.(html?|css|md)$/.test(f.path) ? beside : [], before];
+        const to = [...from];
+        for (const s of rest.split("/")) if (s === "..") to.pop();
+          else if (s && s !== ".") to.push(s);
+        const path = [...to, g.path].join("/");
+        if (has.has(path) || !isPath(path) || files.length + more.length >= LIMIT.files) continue;
+        has.add(path);
+        more.push({ path, text: g.text });
+      }
+    }
+  }
+  return more.length ? [...files, ...more].sort(byPath) : files;
 }
 
 const rank = (p: string) => (p === "index.html" ? 0 : p.endsWith(".html") ? 1 : /\.(css|scss)$/.test(p) ? 2 : /\.(m?[jt]sx?)$/.test(p) ? 3 : 4);
