@@ -31,8 +31,15 @@ export function reply(answer: "once" | "on" | "no") {
   void invoke("computer_answer", { id, answer }).then(() => answer === "on" && setTimeout(() => void wakeComputer(), 100));
 }
 
+/** What is asked for at once is still done one after the other, as it was written: the second command may live on the first. */
+let before: Promise<unknown> = Promise.resolve();
+function act(call: Record<string, unknown>, signal: AbortSignal): Promise<ToolResult> {
+  const mine = before.then(() => doIt(call, signal));
+  before = mine.catch(() => {});
+  return mine;
+}
 let count = 0;
-async function act(call: Record<string, unknown>, signal: AbortSignal): Promise<ToolResult> {
+async function doIt(call: Record<string, unknown>, signal: AbortSignal): Promise<ToolResult> {
   signal.throwIfAborted();
   const id = ++count;
   const on = new Channel<Omit<Question, "id">>((q) => computer.set({ question: { ...q, id } }));
@@ -102,7 +109,7 @@ You can work on the owner's computer, with the tools named computer_…. It runs
 - ${LEAVE[now.mode]}
 - Use it when the task is about this computer or needs a real program: files that lie here, npm, git, a build, a script. A page or a small app needs none of it: the preview runs that.
 - The project of this conversation lives in the app, and the preview and the test see only the blocks you write. To use it with real programs, lay it on the disk with computer_put_project first. What you then change on the disk doesn't come back by itself: when it belongs to the project, write it as a block too.
-- To look at files use list, find and read, and edit to change them: they are quicker than commands and ask less. Make several calls at once when none needs the result of another.
+- To look at files use list, find and read, and edit to change them: they are quicker than commands and ask less. Make several calls at once when none needs to read the answer of another; they are done in the order you write them.
 - One command, one purpose. Nobody can press a key, so use flags like -y. A server never ends: start one only to try something, with a short time limit. A program that is to stay open goes through computer_open.
 - Read what came back before you go on. When something fails, find out why instead of trying variations.
 - Delete, write over, install or change a setting only when the owner asked for that or the task can't be done without it. Leave passwords, keys and other people's data alone, don't switch off protection, and don't ask for administrator rights.

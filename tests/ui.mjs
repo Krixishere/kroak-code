@@ -218,16 +218,16 @@ await step("runs a command after a yes", async () => {
   await app.sees("Allowed until you close the app");
   await app.press("Close", "dialog");
 });
-await step("an answer never counts for the next question", async () => {
-  play.calls = [Array.from({ length: 6 }, (_, i) => ["computer_run", { command: `echo ${i}` }])];
+await step("several commands are asked for in their order, each by itself", async () => {
+  play.calls = [Array.from({ length: 6 }, (_, i) => ["computer_run", { command: `echo ${i} >> order.txt; cat order.txt | tr -d "\\n"` }])];
   await ask("Count");
   for (let i = 0; i < 6; i++) {
-    await app.until((i) => document.querySelector("dialog.ap-ask[open] .ap-what")?.innerText.trim() === `echo ${i}`, i);
+    await app.until((i) => document.querySelector("dialog.ap-ask[open] .ap-what")?.innerText.startsWith(`echo ${i} `), i);
     await app.wait(500);
     await app.press("Allow once", "dialog.ap-ask");
   }
   await rest();
-  assert.deepEqual(came(), ["0", "1", "2", "3", "4", "5"]);
+  assert.deepEqual(came(), ["0", "01", "012", "0123", "01234", "012345"]);
 });
 await step("Stop takes the question away", async () => {
   play.calls = [[["computer_run", { command: "touch late.txt" }]]];
