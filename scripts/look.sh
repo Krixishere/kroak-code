@@ -5,6 +5,7 @@ set -euo pipefail
 mkdir -p pictures
 sw_vers
 defaults write com.apple.universalaccess reduceTransparency -bool false || sudo defaults write com.apple.universalaccess reduceTransparency -bool false || true
+defaults write com.apple.universalaccess reduceMotion -bool false || sudo defaults write com.apple.universalaccess reduceMotion -bool false || true
 echo "Reduced transparency: $(defaults read com.apple.universalaccess reduceTransparency 2> /dev/null || echo unset)"
 python3 scripts/wall.py /tmp/wall.png
 osascript -e 'tell application "System Events" to tell every desktop to set picture to "/tmp/wall.png"' || true

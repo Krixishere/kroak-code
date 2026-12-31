@@ -32,22 +32,22 @@ const parts = {
     await press("Send");
   })().catch((e) => document.title = String(e)); 1`,
   settings: `(async () => {${tools} await press("Settings"); })(); document.title`,
-  // The drop of the row, picked up and held between two words
+  // The drop of the row, picked up and held between two words, by a finger of its own: the mouse of the Mac would let go
   held: `(() => {
     Element.prototype.setPointerCapture = () => {};
     const [, one, two] = document.querySelectorAll("dialog.cd-prefs .kp-seg:first-of-type > button");
     const [a, b] = [one, two].map((e) => e.getBoundingClientRect());
-    const send = (name, x, buttons) => one.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, buttons, pointerId: 1, clientX: x, clientY: a.top + a.height / 2 }));
+    const send = (name, x, buttons) => one.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, buttons, pointerId: 77, clientX: x, clientY: a.top + a.height / 2 }));
     send("pointerdown", a.left + a.width / 2, 1);
     setTimeout(() => send("pointermove", (a.right + b.left) / 2, 1), 600);
     setTimeout(() => send("pointerup", a.left + a.width / 2, 0), 9000);
-  })(); 1`,
+  })(); JSON.stringify({ calm: matchMedia("(prefers-reduced-motion: reduce)").matches, line: document.querySelector("dialog.cd-prefs .kp-seg").dataset.line })`,
   // The mouse over a button: its help tag
   tip: `document.querySelector("dialog[open]")?.close(); (() => {
-    const key = [...document.querySelectorAll(".cd-left .cd-key")].find((e) => /Ctrl/.test(e.getAttribute("aria-label")));
-    key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    const key = [...document.querySelectorAll(".cd-left .cd-key")].find((e) => e.ariaExpanded !== "true");
+    setTimeout(() => key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })), 1500);
   })(); 1`,
-  folded: `(async () => {${tools} await press("Close", "dialog"); await wait(500); document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
+  folded: `(async () => {${tools} document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
 };
 const what = process.argv[2];
 if (what === "serve") await serve();
