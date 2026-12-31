@@ -2,6 +2,22 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.4
+
+- Your name and your picture are part of your account now, the same on every computer. Change them under Settings, Accounts.
+- What you change on one computer is on the others within about a minute.
+- Models are sorted by who made them: Anthropic, OpenAI, Google, xAI and the rest, in the list and on the Models page.
+- The coloured dots are back while Kroak thinks, smoother than before. When it takes long, look out for a frog and press it.
+- Frog hop is drawn anew, with flies to catch and pads that give way.
+
+### Po polsku
+
+- Twoja nazwa i zdjęcie należą teraz do konta i są takie same na każdym komputerze. Zmienisz je w Ustawieniach, w zakładce Konta.
+- To, co zmienisz na jednym komputerze, jest na pozostałych w około minutę.
+- Modele są podzielone według twórców: Anthropic, OpenAI, Google, xAI i pozostali, na liście i na stronie Modele.
+- Wróciły kolorowe kropki, gdy Kroak myśli, płynniejsze niż wcześniej. Gdy trwa to dłużej, wypatruj żabki i kliknij ją.
+- Gra z żabką jest narysowana od nowa: można łapać muchy, a liście uginają się pod żabką.
+
 ## 0.2.3
 
 - A new sign that Kroak is at work: six drops that go round, melt into one and burst apart again.
