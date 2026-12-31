@@ -1434,6 +1434,66 @@
   color: #fff;
   font-size: 11.5px;
 }
+/* A picture the model took, where it stands in the answer */
+.cd-sight {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  margin: 4px 0;
+}
+.cd-sight > :is(button, span) {
+  display: block;
+  width: min(100%, 520px);
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.cd-sight > button {
+  cursor: zoom-in;
+  transition: transform 160ms var(--ease-out);
+  animation: cd-sight 420ms var(--ease-out) backwards;
+}
+.cd-sight > button:active {
+  transform: scale(0.985);
+}
+.cd-sight[data-how="phone"] > :is(button, span) {
+  width: min(62%, 210px);
+}
+.cd-sight img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cd-sight > span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 8 / 5;
+  color: var(--text-3);
+  font-size: 13px;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.07) 50%, transparent 65%) 0 0 / 220% 100%;
+  animation: cd-sweep 1.5s linear infinite;
+}
+.cd-sight[data-how="phone"] > span {
+  aspect-ratio: 390 / 844;
+}
+.cd-sight figcaption {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+@keyframes cd-sight {
+  from {
+    opacity: 0;
+    filter: blur(8px) brightness(1.8);
+  }
+}
+@keyframes cd-sweep {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
 .cd-pinned {
   padding: 8px 10px 2px;
 }
@@ -1513,6 +1573,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cd-thumb,
+  .cd-sight > *,
   .cd-bar .cd-filming {
     animation: none;
   }

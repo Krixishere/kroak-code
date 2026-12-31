@@ -128,7 +128,8 @@ function Pick<T extends string | number>({ name, note, value, options, onChange,
 }
 
 const CHECKS: Record<Prefs["check"], string> = {
-  look: "The project is run and tested, and the model sees pictures of it and mends what is wrong. That is one more request, sometimes two.",
+  auto: "The model decides: it tests what could be broken and leaves out small changes. A test it looks at is one more request.",
+  always: "The project is run and tested, and the model sees pictures of it and mends what is wrong. That is one more request, sometimes two.",
   test: "The project is run and tested in your browser. It costs nothing.",
   off: "You look at it yourself.",
 };
@@ -152,7 +153,7 @@ function Answers({ models, siteModel }: Props) {
       <Pick name={tr("Answers in")} note={tr("Auto answers in the one you write in.")} value={p.speak} onChange={(speak) => setPrefs({ speak })} options={[{ value: "auto", label: tr("Auto") }, { value: "pl", label: "Polski" }, { value: "en", label: "English" }]} />
       <Pick wrap name={tr("Build with")} note={tr("New projects. Auto takes what fits.")} value={p.stack} onChange={(stack) => setPrefs({ stack })} options={[{ value: "any", label: tr("Auto") }, { value: "html", label: "HTML" }, { value: "next", label: "Next.js" }, { value: "react", label: "React" }, { value: "vue", label: "Vue" }, { value: "svelte", label: "Svelte" }]} />
       <Flip of="plan" name={tr("Plan first")} note={tr("A list of steps above the files, ticked off as they are done.")} />
-      <Pick wrap name={tr("When it is done")} note={tr(CHECKS[p.check])} value={p.check} onChange={(check) => setPrefs({ check })} options={[{ value: "look", label: tr("Test and look") }, { value: "test", label: tr("Only test") }, { value: "off", label: tr("Nothing") }]} />
+      <Pick wrap name={tr("When it is done")} note={tr(CHECKS[p.check])} value={p.check} onChange={(check) => setPrefs({ check })} options={[{ value: "auto", label: tr("Up to the AI") }, { value: "always", label: tr("Test and look") }, { value: "test", label: tr("Only test") }, { value: "off", label: tr("Nothing") }]} />
       <Pick name={tr("Words around the files")} value={p.long} onChange={(long) => setPrefs({ long })} options={[{ value: "short", label: tr("Few") }, { value: "normal", label: tr("Normal") }, { value: "full", label: tr("Explain") }]} />
       <Pick name={tr("Comments in the code")} value={p.notes} onChange={(notes) => setPrefs({ notes })} options={[{ value: "few", label: tr("Few") }, { value: "some", label: tr("Some") }, { value: "many", label: tr("Many") }]} />
       <label>

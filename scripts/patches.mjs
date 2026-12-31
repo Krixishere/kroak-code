@@ -98,12 +98,17 @@ export const patches = {
     { find: `<IconPlugConnected size={16} strokeWidth={1.75} />`, put: `{s.at ? <IconPlugConnected size={16} strokeWidth={1.75} /> : <IconTerminal size={16} strokeWidth={1.75} />}` },
     { find: `<dt>{tr("Server")}</dt>`, put: `<dt>{tr(s.at ? "Server" : "Where")}</dt>` },
   ],
+  // Light on nothing instead of light on black, so that the glass of the window goes on between the shapes.
+  "components/code/wave-field.ts": [
+    { find: `alpha: false, antialias`, put: `alpha: true, antialias` },
+    { find: `color = vec4(texelFetch(uScene, at, 0).rgb + glow, 1.0);`, put: `vec3 light = min(texelFetch(uScene, at, 0).rgb + glow, 1.0);\n  color = vec4(light, max(light.r, max(light.g, light.b)));` },
+  ],
   "app/api/admin/code/route.ts": [
     { find: `import { whoCodes }`, put: `import { aboutComputer, computerTools } from "@/lib/computer";\nimport { whoCodes }` },
     // On the computer an answer takes as many steps as the work does; whoever asked can stop it.
     { find: `const ROUNDS = 7;`, put: `const ROUNDS = 7;\nconst COMPUTER_ROUNDS = 60;\nconst COMPUTER_MS = 2 * 3600e3;` },
     { find: `  const system = codePrompt(`, put: `  const onComputer = ask.kind === "code" && !ask.look && one?.tools !== false ? await aboutComputer() : "";\n  const system = codePrompt(` },
-    { find: `look: ask.look === true });\n  const messages`, put: `look: ask.look === true }) + (onComputer && \`\\n\\n\${onComputer}\`);\n  const messages` },
+    { find: `tests: ask.tests ?? "always" });\n  const messages`, put: `tests: ask.tests ?? "always" }) + (onComputer && \`\\n\\n\${onComputer}\`);\n  const messages` },
     { find: `AbortSignal.timeout(TOTAL_MS)`, put: `AbortSignal.timeout(onComputer ? COMPUTER_MS : TOTAL_MS)` },
     { find: `const { tools, close } = kitTools(servers, signal);`, put: `const hands = onComputer ? computerTools(ask.files ?? [], ask.folder ?? "", signal) : [];\n      const { tools: theirs, close } = kitTools(servers, signal);\n      const tools = [...hands, ...theirs.filter((t) => !hands.some((h) => h.name === t.name))];` },
     { find: `round === ROUNDS;`, put: `round === (onComputer ? COMPUTER_ROUNDS : ROUNDS);` },

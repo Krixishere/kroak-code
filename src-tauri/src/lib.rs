@@ -38,16 +38,18 @@ pub fn run() {
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(420.0, 520.0)
                 .theme(Some(tauri::Theme::Dark))
-                .background_color(tauri::window::Color(0, 0, 0, 255))
+                .background_color(system::GROUND)
                 // The page takes files itself, dropped ones too.
                 .disable_drag_drop_handler()
                 // It never leaves the app: links open in the browser. A project runs in a frame, on an address without a server.
                 .on_navigation(|url| url.scheme() == "tauri" || matches!(url.scheme(), "about" | "blob" | "data") || url.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && url.host_str() == Some("localhost")))
                 .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
             #[cfg(target_os = "macos")]
-            let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(18.0, 24.0));
+            let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(18.0, 24.0)).initialization_script("document.documentElement.dataset.glass = ''");
             let window = window.build()?;
             system::glass(&window);
+            #[cfg(debug_assertions)]
+            system::drive(&window);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

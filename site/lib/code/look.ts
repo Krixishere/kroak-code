@@ -2,7 +2,7 @@
 // looking inside the frame; this opens the frame, asks, and writes down what came back.
 import { buildPreview, POLICY } from "./project";
 import { buildRoom, runsAs } from "./room";
-import type { Check, CodeFile, Film, Finding, Shot, TestId } from "./shared";
+import type { Check, CodeFile, Film, Finding, Shot, TestId, View } from "./shared";
 import { buildSite, pagesOf, shows, siteOf } from "./site";
 
 let eyes: Promise<string> | undefined;
@@ -65,15 +65,78 @@ function open(page: string, w: number, h: number) {
   return { frame, size, close: () => box.remove() };
 }
 
+/** The project in such a frame, with the eyes in it, once its page has loaded. null: there is no page. */
+async function begin(files: CodeFile[], run: string, path: string, size: readonly [number, number], opened: (f: ReturnType<typeof open>) => void, signal: AbortSignal) {
+  const site = siteOf(files);
+  const [look, made] = await Promise.all([script(), site ? buildSite(files, site, run, path) : buildPreview(files, run)]);
+  if (!made) return null;
+  signal.throwIfAborted();
+  const policy = `<meta http-equiv="Content-Security-Policy" content="${POLICY}">`;
+  const f = open(made.replace(policy, () => `${policy}<script data-run="${run}">${look}</script>`), ...size);
+  opened(f);
+  await new Promise<void>((r) => {
+    const t = setTimeout(r, 15_000);
+    f.frame.onload = () => (clearTimeout(t), r());
+  });
+  return { f, ask: talkTo(() => f.frame.contentWindow, run, signal) };
+}
+
+const readFilm = (raw: unknown): Film | null => {
+  const v = raw as Film | null;
+  return v && Array.isArray(v.frames) && Array.isArray(v.at) && v.frames.length > 2 && v.frames.every(isShot) ? { frames: v.frames.slice(0, 16), at: v.at.slice(0, 16).map(Number), ms: Math.min(10_000, Number(v.ms) || 3000) } : null;
+};
+
+/** One picture of the project as these files make it, for a place in the middle of an answer. Without one it failed. */
+export async function glimpse(files: CodeFile[], { at, how }: Pick<View, "at" | "how">, signal: AbortSignal): Promise<View> {
+  let close = () => {};
+  const failed: View = { at, how, is: "failed" };
+  try {
+    if (!shows(files)) return failed;
+    const size = how === "phone" ? PHONE : COMPUTER;
+    const page = await begin(files, `look-${crypto.randomUUID()}`, at || "/", size, (f) => ({ close } = f), signal);
+    if (!page) return failed;
+    const { ask } = page;
+    await ask("ready", { most: 7000 }, 15_000);
+    await ask("calm");
+    if (how === "film") {
+      const film = readFilm(await ask("film", { ms: 3000, scale: 0.45 }, 25_000));
+      return film ? { at, how, is: "done", film } : failed;
+    }
+    if (how === "below") {
+      await ask("scroll", { to: COMPUTER[1] * 0.9 });
+      await ask("calm");
+    }
+    const scale = how === "phone" ? 0.9 : 0.8;
+    const src = await ask("shot", { scale, quality: 0.8 });
+    return isShot(src) ? { at, how, is: "done", shot: { src, of: at && at !== "/" && how === "computer" ? "pages" : how, w: Math.round(size[0] * scale), h: Math.round(size[1] * scale) } } : failed;
+  } catch (e) {
+    if (signal.aborted) throw e;
+    return failed;
+  } finally {
+    close();
+  }
+}
+
+/** What goes back to the model once the picture it waits for is there. */
+export async function handOver(v: View | undefined): Promise<{ text: string; pictures: string[] }> {
+  const src = v?.film ? await sheet(v.film) : v?.shot?.src;
+  return src
+    ? {
+        text: `[The studio took the picture you asked for, of the project as it stands now: ${SHOWS[v!.film ? "film" : v!.how]}${v!.at && v!.at !== "/" ? `, at ${v!.at}` : ""}. The owner sees it at this place of your answer.]\nGo on with the same answer after the picture: use what you see in it, with no introduction and no repeats, and don't describe what the owner can see anyway.`,
+        pictures: [src],
+      }
+    : { text: "[The studio couldn't take that picture: the project has no page there yet, or it didn't start.]\nGo on with the same answer without it, with no introduction and no repeats, and don't ask for the same picture again.", pictures: [] };
+}
+
 const COMPUTER = [1280, 800] as const;
 const PHONE = [390, 844] as const;
 const STARTS = "This comes up as it starts: {0}";
 
-export async function test(files: CodeFile[], tell: (c: Check) => void, signal: AbortSignal, want: { path?: string; film?: boolean } = {}): Promise<Check> {
+export async function test(files: CodeFile[], tell: (c: Check) => void, signal: AbortSignal): Promise<Check> {
   const from = Date.now();
   const site = siteOf(files);
   const page = shows(files);
-  const pages = page && site ? pagesOf(files, site.kind).filter((p) => p !== (want.path || "/")).slice(0, 3) : [];
+  const pages = page && site ? pagesOf(files, site.kind).filter((p) => p !== "/").slice(0, 3) : [];
   const order: TestId[] = page ? ["run", "fit", "colour", "press", ...(pages.length ? (["pages"] as const) : [])] : ["run"];
   let c: Check = { rows: order.map((id) => ({ id, is: "wait" })), found: [], shots: [] };
   const set = (next: Partial<Check>) => tell((c = { ...c, ...next }));
@@ -115,18 +178,9 @@ export async function test(files: CodeFile[], tell: (c: Check) => void, signal: 
       return c;
     }
 
-    const [look, made] = await Promise.all([script(), site ? buildSite(files, site, run, want.path || "/") : buildPreview(files, run)]);
+    const made = await begin(files, run, "/", COMPUTER, (f) => ({ close, frame } = f), signal);
     if (!made) throw new Error("nothing to show");
-    signal.throwIfAborted();
-    const policy = `<meta http-equiv="Content-Security-Policy" content="${POLICY}">`;
-    const f = open(made.replace(policy, () => `${policy}<script data-run="${run}">${look}</script>`), ...COMPUTER);
-    ({ close } = f);
-    frame = f.frame;
-    await new Promise<void>((r) => {
-      const t = setTimeout(r, 15_000);
-      f.frame.onload = () => (clearTimeout(t), r());
-    });
-    const ask = talkTo(() => f.frame.contentWindow, run, signal);
+    const { f, ask } = made;
     const shoot = async (of: Shot["of"], size: readonly [number, number], scale: number) => {
       const src = await ask("shot", { scale, quality: 0.78 }).catch(no);
       if (isShot(src)) set({ shots: [...c.shots, { src, of, w: Math.round(size[0] * scale), h: Math.round(size[1] * scale) }] });
@@ -156,10 +210,10 @@ export async function test(files: CodeFile[], tell: (c: Check) => void, signal: 
     if (first) {
       await wait(400);
       const second = await ask("shot", { scale: 0.8, quality: 0.78 }).catch(no);
-      // It moves by itself, or somebody asked for it.
-      if (want.film || (isShot(second) && second !== first)) {
-        const v = (await ask("film", { ms: 3000, scale: 0.45 }, 25_000).catch(no)) as Film | null;
-        if (v && Array.isArray(v.frames) && Array.isArray(v.at) && v.frames.length > 2 && v.frames.every(isShot)) set({ film: { frames: v.frames.slice(0, 16), at: v.at.slice(0, 16).map(Number), ms: Math.min(10_000, Number(v.ms) || 3000) } });
+      // It moves by itself.
+      if (isShot(second) && second !== first) {
+        const film = readFilm(await ask("film", { ms: 3000, scale: 0.45 }, 25_000).catch(no));
+        if (film) set({ film });
       }
       const down = (await ask("scroll", { to: COMPUTER[1] * 0.9 }).catch(no)) as { y?: number } | null;
       if (Number(down?.y) > 200) {

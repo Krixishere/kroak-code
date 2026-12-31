@@ -69,6 +69,7 @@ function read(raw: Partial<CodeRequest> | null): CodeRequest | null {
     servers: raw.servers,
     pictures,
     look: raw.look === true,
+    tests: raw.tests === "auto" || raw.tests === "off" ? raw.tests : "always",
   };
 }
 
@@ -147,7 +148,7 @@ export async function POST(request: NextRequest) {
   const pictures = sees ? ask.pictures : [];
   const servers = one?.tools === false ? [] : kit.servers;
   const onComputer = ask.kind === "code" && !ask.look && one?.tools !== false ? await aboutComputer() : "";
-  const system = codePrompt(ask.kind, { name: settings.name, own: ask.own ?? "", files: ask.files ?? [], folder: ask.folder ?? "", makes: ask.makes ?? "text", skills: kit.skills, tools: servers.some((s) => s.tools.some((t) => t.on)), sees, look: ask.look === true }) + (onComputer && `\n\n${onComputer}`);
+  const system = codePrompt(ask.kind, { name: settings.name, own: ask.own ?? "", files: ask.files ?? [], folder: ask.folder ?? "", makes: ask.makes ?? "text", skills: kit.skills, tools: servers.some((s) => s.tools.some((t) => t.on)), sees, look: ask.look === true, tests: ask.tests ?? "always" }) + (onComputer && `\n\n${onComputer}`);
   const messages: ChatTurn[] = ask.messages;
 
   const encoder = new TextEncoder();

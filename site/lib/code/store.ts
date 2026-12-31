@@ -91,9 +91,9 @@ export type Prefs = {
   /** Dictation: the language spoken, "" for the browser's, and how much is made of the words. */
   talk: "" | "pl-PL" | "en-US";
   tidy: "pro" | "clean" | "off";
-  /** The plan before the files, and what happens after them: a test, and a look at it by the model. */
+  /** The plan before the files, and what happens after them. "auto": the model says when a test is worth it. "always": a test, and a look at it by the model. */
   plan: boolean;
-  check: "look" | "test" | "off";
+  check: "auto" | "always" | "test" | "off";
   /** A sound when an answer is done. */
   ding: boolean;
   /** Size of the words in the conversation, and whether they may run wide. */
@@ -121,7 +121,7 @@ export type Prefs = {
   skills: string[];
   servers: string[];
 };
-const FIRST: Prefs = { model: "", think: "off", thinkConfigured: false, own: "", font: 13, wrap: false, auto: true, folded: false, split: 42, panel: true, tree: true, device: "", waves: true, speak: "auto", long: "normal", notes: "some", stack: "any", enter: true, talk: "", tidy: "pro", plan: true, check: "look", ding: false, say: 15, wide: false, flow: true, thoughts: false, numbers: true, next: true, after: "makes", indent: 2, rows: true, line: true, tabs: true, keep: 15, skills: [], servers: [] };
+const FIRST: Prefs = { model: "", think: "off", thinkConfigured: false, own: "", font: 13, wrap: false, auto: true, folded: false, split: 42, panel: true, tree: true, device: "", waves: true, speak: "auto", long: "normal", notes: "some", stack: "any", enter: true, talk: "", tidy: "pro", plan: true, check: "auto", ding: false, say: 15, wide: false, flow: true, thoughts: false, numbers: true, next: true, after: "makes", indent: 2, rows: true, line: true, tabs: true, keep: 15, skills: [], servers: [] };
 /** What the settings window sets. The model, the skills and where things stand are no part of it. */
 const LOOKS: (keyof Prefs)[] = ["font", "wrap", "auto", "waves", "speak", "long", "notes", "stack", "enter", "talk", "tidy", "plan", "check", "ding", "say", "wide", "flow", "thoughts", "numbers", "next", "after", "indent", "rows", "line", "tabs", "keep"];
 export const prefs = makeState<Prefs>(FIRST);
@@ -134,6 +134,8 @@ export function loadPrefs() {
     const saved = JSON.parse(localStorage.getItem(space) ?? "{}") as Partial<Prefs>;
     const next = { ...FIRST };
     for (const k of Object.keys(FIRST) as (keyof Prefs)[]) if (typeof saved[k] === typeof FIRST[k] && Array.isArray(saved[k]) === Array.isArray(FIRST[k])) (next as Record<string, unknown>)[k] = saved[k];
+    // Named otherwise before the model could decide it.
+    if (!["auto", "always", "test", "off"].includes(next.check)) next.check = FIRST.check;
     if (thinksFirst(next.model) && !next.thinkConfigured) {
       if (next.think === "off") next.think = "medium";
       next.thinkConfigured = true;

@@ -16,14 +16,25 @@ html[data-os="macos"] {
     inset: 0 0 auto;
     height: 14px;
   }
+  /* In one line with the three buttons of the window */
   .cd-left > header {
-    padding-top: 40px;
+    padding-left: 68px;
   }
   .cd-open {
-    top: 44px;
+    top: 2px;
+    left: 70px;
   }
   .cd-top {
     padding-left: 84px;
+  }
+  .studio[data-folded="true"] {
+    .cd-title,
+    .cd-two[data-full] .cd-bar {
+      padding-left: 162px;
+    }
+    .cd-float-top {
+      transform: translateX(148px);
+    }
   }
 }
 

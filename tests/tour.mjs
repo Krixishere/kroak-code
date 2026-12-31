@@ -1,0 +1,38 @@
+// A walk through the app for pictures, where no driver can press the buttons (scripts/look.sh):
+//   node tests/tour.mjs serve    plays the servers
+//   node tests/tour.mjs build    prints what the page is to run for that part
+import { serve } from "./fake.mjs";
+
+const tools = `
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f) => { for (let i = 0; i < 80; i++) { const v = f(); if (v) return v; await wait(100); } throw new Error("It never came: " + f); };
+const press = (words, inside = "body") => until(() => {
+  const all = [...document.querySelectorAll(inside + " :is(button, a)")].filter((e) => e.checkVisibility() && !e.disabled);
+  const e = all.find((e) => e.getAttribute("aria-label")?.startsWith(words) || e.innerText.trim() === words) ?? all.find((e) => e.innerText.includes(words));
+  e?.click();
+  return e;
+});`;
+const parts = {
+  start: `JSON.stringify({
+    vibrancy: CSS.supports("-apple-visual-effect", "-apple-system-glass-material"),
+    root: document.documentElement.outerHTML.slice(0, 120),
+    ground: getComputedStyle(document.documentElement).backgroundColor,
+    sheet: getComputedStyle(document.querySelector(".cd-main")).backgroundColor,
+    less: matchMedia("(prefers-reduced-transparency: reduce)").matches,
+    agent: navigator.userAgent,
+  })`,
+  build: `(async () => {${tools}
+    await press("Continue with ChatGPT"); await press("Continue with ChatGPT", "dialog"); await press("Got it"); await press("Close", "dialog");
+    await until(() => !document.querySelector("dialog[open]"));
+    const box = document.querySelector(".cd-box textarea");
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, "Make a small page that says hello");
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(200);
+    await press("Send");
+  })().catch((e) => document.title = String(e)); 1`,
+  settings: `(async () => {${tools} await press("Settings"); })(); document.title`,
+  folded: `(async () => {${tools} await press("Close", "dialog"); await wait(500); document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
+};
+const what = process.argv[2];
+if (what === "serve") await serve();
+else console.log(`/* ${what} */ ${parts[what]}`);

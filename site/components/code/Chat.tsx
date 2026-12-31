@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconDeviceGamepad2, IconDeviceMobile, IconFileCode, IconLayers, IconMicrophone, IconPencil, IconPhotoPlus, IconPlayerStopFilled, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
+import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconMicrophone, IconPencil, IconPhotoPlus, IconPlayerStopFilled, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
 import Kropla from "@/components/kropla/Kropla";
 import { Clock, Meter } from "@/components/site/VoiceBar";
 import { CopyButton, Tick } from "@/components/ui/Feedback";
 import { isOneProvider, type ModelInfo } from "@/lib/ai-models";
-import { addFiles, chats, draft, folderOf, goOn, pin, pinned, rename, retry, send, stop, suggest, type Chat as ChatType } from "@/lib/code/chats";
+import { addFiles, chats, draft, folderOf, goOn, pin, pinned, rename, retry, send, stop, suggest, testAgain, type Chat as ChatType } from "@/lib/code/chats";
 import { flipServer, flipSkill, kit } from "@/lib/code/kit-client";
-import type { CodeFile } from "@/lib/code/shared";
+import type { CodeFile, View } from "@/lib/code/shared";
 import { isPicture } from "@/lib/code/project";
+import { canTest } from "@/lib/code/look";
 import { siteOf } from "@/lib/code/site";
 import { chooseCodeModel, chooseThink, prefs } from "@/lib/code/store";
 import { useDictation, type Dictation } from "@/lib/code/useDictation";
@@ -204,7 +205,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                 <li key={m.id} className="cd-it" data-last={last || undefined}>
                   <Thought text={m.thought} mused={m.mused} ms={m.ms} shown={showThoughts} asked={m.asked} model={m.model} name={models.find((x) => x.id === m.model)?.label} chat={chat.id} answer={m.id} />
                   {m.steps && <Steps list={m.steps} />}
-                  <Answer text={m.content} done={m.done} folder={folderOf(chat)} shown={last || now?.of === m.id} test={stands(check, now?.of === m.id)} onOpen={onOpenFile} />
+                  <Answer text={m.content} views={m.views} done={m.done} folder={folderOf(chat)} shown={last || now?.of === m.id} test={stands(check, now?.of === m.id)} onOpen={onOpenFile} />
                   {check && <Checks check={check} busy={busy} running={now?.of === m.id} onFix={m.id === tried && !busy ? (text) => go(text) : undefined} />}
                   {m.error && (
                     <p className="cd-error" role="alert">
@@ -233,6 +234,12 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                         <IconRefresh size={15} strokeWidth={1.75} />
                       </button>
                     )}
+                    {/* The model saw no need for one. */}
+                    {last && !busy && !m.check && !m.cut && m.done && canTest(chat.files) && (
+                      <button type="button" className="icon-btn" aria-label={tr("Test it now")} title={tr("Test it now")} onClick={() => void testAgain(chat.id)}>
+                        <IconEye size={15} strokeWidth={1.75} />
+                      </button>
+                    )}
                     <span>
                       {m.stopped ? `${tr("Stopped.")} ` : ""}
                       {models.find((x) => x.id === m.model)?.label ?? m.model}
@@ -255,7 +262,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
               <li className="cd-it" aria-busy="true">
                 {live.text && <Thought text={live.thought} mused={live.mused} shown={showThoughts} asked={live.asked} now={live.id} model={live.model} name={models.find((x) => x.id === live.model)?.label} chat={chat?.id} />}
                 {live.steps && <Steps list={live.steps} />}
-                {live.text && <Flowing text={live.text} on={p.flow} folder={chat?.files.length ? folderOf(chat) : chat?.folder} test={p.check === "off" ? undefined : "wait"} onOpen={onOpenFile} onGrow={toEnd} />}
+                {live.text && <Flowing text={live.text} views={live.views} on={p.flow} folder={chat?.files.length ? folderOf(chat) : chat?.folder} test={p.check === "always" || p.check === "test" ? "wait" : undefined} onOpen={onOpenFile} onGrow={toEnd} />}
                 <Busy {...live} first={tr("Reading the project")} name={models.find((x) => x.id === live.model)?.label} chat={chat?.id} />
               </li>
             )}
@@ -301,7 +308,7 @@ function You({ text, lift }: { text: string; lift: (text: string) => Spot | unde
 }
 
 /** The answer being written, its words at an even pace. */
-function Flowing({ text, on, onGrow, ...rest }: { text: string; on: boolean; folder?: string; test?: "wait"; onOpen: (path: string, line?: number) => void; onGrow: () => void }) {
+function Flowing({ text, on, onGrow, ...rest }: { text: string; views?: View[]; on: boolean; folder?: string; test?: "wait"; onOpen: (path: string, line?: number) => void; onGrow: () => void }) {
   const shown = useFlow(text, on);
   const grow = useRef(onGrow);
   useEffect(() => {

@@ -42,11 +42,25 @@ pub fn supported() -> bool {
     true
 }
 
-/// Lets the page use the material of the system: Liquid Glass on macOS 26 (see app/glass.css). The switch has no public
-/// name, so it is thrown only where it exists; without it the page draws its own glass.
+/// What the window is filled with before the page is there: black, and on a Mac nothing, so that its glass shows.
+#[cfg(target_os = "macos")]
+pub const GROUND: tauri::window::Color = tauri::window::Color(0, 0, 0, 0);
+#[cfg(not(target_os = "macos"))]
+pub const GROUND: tauri::window::Color = tauri::window::Color(0, 0, 0, 255);
+
+/// The glass of a Mac, in two places. The window is one pane of it: NSGlassEffectView under the page on macOS 26, the older
+/// blur on 15. Both show what is behind the window, so the window may not be opaque and the page leaves the ground open
+/// (app/glass.css). And the panes in the page may be made of the same material: that switch has no public name, so it is
+/// thrown only where it exists; without it the page draws its own glass.
 #[cfg(target_os = "macos")]
 pub fn glass(window: &tauri::WebviewWindow) {
     use objc2::{msg_send, runtime::AnyObject, sel};
+    use tauri::window::{Effect, EffectState, EffectsBuilder};
+    if let Ok(w) = window.ns_window() {
+        let w = w as *mut AnyObject;
+        let _: () = unsafe { msg_send![w, setOpaque: false] };
+    }
+    let _ = window.set_effects(EffectsBuilder::new().effects([Effect::LiquidGlassRegular, Effect::UnderWindowBackground]).state(EffectState::FollowsWindowActiveState).build());
     let _ = window.with_webview(|view| unsafe {
         let view = view.inner() as *mut AnyObject;
         let config: *mut AnyObject = msg_send![view, configuration];
@@ -64,6 +78,27 @@ pub fn glass(window: &tauri::WebviewWindow) {
 }
 #[cfg(not(target_os = "macos"))]
 pub fn glass(_: &tauri::WebviewWindow) {}
+
+/// For pictures of a build for development, where no driver can press the buttons (a Mac): runs $KROAK_DRIVE in the page
+/// each time that file changes, and says what came of it.
+#[cfg(debug_assertions)]
+pub fn drive(window: &tauri::WebviewWindow) {
+    let Ok(file) = std::env::var("KROAK_DRIVE") else { return };
+    let window = window.clone();
+    std::thread::spawn(move || {
+        let mut last = String::new();
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            match std::fs::read_to_string(&file) {
+                Ok(text) if text != last => {
+                    let _ = window.eval_with_callback(text.clone(), |said| eprintln!("drive: {said}"));
+                    last = text;
+                }
+                _ => {}
+            }
+        }
+    });
+}
 
 #[cfg(test)]
 mod tests {

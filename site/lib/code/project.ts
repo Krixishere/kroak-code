@@ -1,7 +1,7 @@
 // A project of Kroak Code in the browser: reading files out of an answer, putting edits in place, the preview and the
 // download. Nothing here touches the server.
 import { diff, type Row } from "./diff";
-import { isPath, slug, type CodeFile } from "./shared";
+import { isPath, slug, type CodeFile, type View } from "./shared";
 
 // ---------- reading an answer ----------
 
@@ -14,8 +14,10 @@ export type Part =
   | { kind: "folder"; name: string }
   /** What it is going to do, step by step, and the files each step is about. */
   | { kind: "plan"; steps: PlanStep[]; open: boolean }
-  /** It wants to see the page: at which address, and whether as a film. */
-  | { kind: "look"; at: string; film: boolean }
+  /** A picture of the page, taken at this place of the answer: at which address, and how. `open`: the line is still being written. */
+  | { kind: "look"; at: string; how: View["how"]; open: boolean }
+  /** It wants the project tested once the answer is there. */
+  | { kind: "test" }
   /** `open`: still being written. */
   | { kind: "file"; path: string; text: string; open: boolean }
   | { kind: "edit"; path: string; changes: Change[]; open: boolean }
@@ -82,24 +84,48 @@ export function readAnswer(answer: string): Part[] {
         continue;
       }
     }
-    const own = /^\s*(plan|look)\b(.*)$/i.exec(oneLine ? oneLine[1] : fence[2]);
+    const head = oneLine ? oneLine[1] : fence[2];
+    // ```test``` and ```look /about``` are lines of their own. They hold nothing, so they also end where they were never closed.
+    const line = /^\s*(?:(test)|look(?:[\s:]+(.*))?)\s*$/i.exec(head);
+    if (line) {
+      const shut = (n: number) => /^\s{0,3}[`~]{3,}\s*$/.test(lines[n] ?? "");
+      let end = i;
+      if (!oneLine) {
+        let next = i + 1;
+        while (next < lines.length && !lines[next].trim()) next++;
+        // The address may stand on a line between the two.
+        if (shut(next)) end = next;
+        else if (!line[1] && shut(next + 1) && lines[next].length < 200) end = next + 1;
+      }
+      // A block of code in the language "test" is no wish of its own.
+      if (!line[1] || oneLine || end > i || i === lines.length - 1) {
+        flush();
+        const said = [line[2] ?? "", ...lines.slice(i + 1, end)].join(" ");
+        if (line[1]) parts.push({ kind: "test" });
+        else
+          parts.push({
+            kind: "look",
+            at: /(?:^|\s)(\/[^\s`]*)/.exec(said)?.[1].slice(0, 200) ?? "",
+            how: /\b(film|video|clip|record)/i.test(said) ? "film" : /\b(phone|mobile)\b/i.test(said) ? "phone" : /\b(below|down)\b/i.test(said) ? "below" : "computer",
+            open: !oneLine && i === lines.length - 1,
+          });
+        i = end;
+        continue;
+      }
+    }
+    const own = /^\s*(plan)\b(.*)$/i.exec(head);
     if (own) {
       let end = i;
       if (!oneLine) for (end = i + 1; end < lines.length && !/^\s{0,3}[`~]{3,}/.test(lines[end]); ) end++;
       const body = oneLine ? [] : lines.slice(i + 1, end);
       flush();
-      if (own[1].toLowerCase() === "plan") {
-        const steps = body.map(readStep).filter((x) => x !== null).slice(0, 12);
-        parts.push({ kind: "plan", steps, open: end >= lines.length && !oneLine });
-      } else {
-        const said = [own[2], ...body].join(" ");
-        parts.push({ kind: "look", at: /(?:^|\s)(\/[^\s`]*)/.exec(said)?.[1].slice(0, 200) ?? "", film: /\b(film|video|clip|record)/i.test(said) });
-      }
+      const steps = body.map(readStep).filter((x) => x !== null).slice(0, 12);
+      parts.push({ kind: "plan", steps, open: end >= lines.length && !oneLine });
       // The next block began where this one was never closed.
       i = !oneLine && end < lines.length && !/^\s{0,3}[`~]{3,}\s*$/.test(lines[end]) ? end - 1 : end;
       continue;
     }
-    const info = readInfo(oneLine ? oneLine[1] : fence[2]);
+    const info = readInfo(head);
     // Paths start inside the folder, whether or not the model wrote its name in front.
     if (info && folder && info.path.startsWith(`${folder}/`)) info.path = info.path.slice(folder.length + 1);
     const close = new RegExp(`^\\s{0,3}\\${fence[1][0]}{${fence[1].length},}\\s*$`);

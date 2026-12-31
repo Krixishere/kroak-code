@@ -7,7 +7,7 @@ import { pin } from "@/lib/code/chats";
 import { many, tr } from "@/lib/code/i18n";
 import { fill, filmFile, filmShot } from "@/lib/code/look";
 import { download } from "@/lib/code/project";
-import type { Check, Film, Shot, TestId } from "@/lib/code/shared";
+import type { Check, Film, Shot, TestId, View } from "@/lib/code/shared";
 import { calm } from "@/lib/settings";
 import { toast } from "@/lib/toast";
 import { Mark, type Test } from "./Plan";
@@ -90,6 +90,30 @@ function Play({ film, still }: { film: Film; still?: boolean }) {
   }, [film, i, still]);
   // eslint-disable-next-line @next/next/no-img-element -- taken here, a data address
   return <img src={film.frames[i] ?? film.frames[0]} alt={tr("A film of the page")} />;
+}
+
+/** A picture the model took, in the place of its answer where it did. One that failed leaves nothing behind. */
+export function Sight({ view: v, live }: { view?: View; live?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const shot = v?.film ?? v?.shot;
+  if (!shot && !(live && (!v || v.is === "run"))) return null;
+  const name = v?.film ? tr("A film of the page") : tr(SHOWS[v?.shot?.of ?? "computer"]);
+  return (
+    <figure className="cd-sight" data-how={v?.how ?? "computer"} aria-busy={!shot}>
+      {shot ? (
+        <button type="button" aria-label={tr("{0}, open", name)} onClick={() => setOpen(true)}>
+          {isFilm(shot) ? <Play film={shot} still={calm()} /> : (
+            // eslint-disable-next-line @next/next/no-img-element -- taken here, a data address
+            <img src={shot.src} width={shot.w} height={shot.h} alt="" />
+          )}
+        </button>
+      ) : (
+        <span />
+      )}
+      {shot && v?.at && v.at !== "/" && <figcaption>{v.at}</figcaption>}
+      {open && shot && <Viewer list={[shot]} onClose={() => setOpen(false)} />}
+    </figure>
+  );
 }
 
 export function Thumb({ shot, onOpen }: { shot: Shot | Film; onOpen?: () => void }) {

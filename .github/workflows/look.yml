@@ -1,0 +1,45 @@
+# Pictures of the app on macOS, by hand: how its glass looks can only be seen there. `css` is put after the styles of the app,
+# to try something without a commit.
+name: Look
+on:
+  workflow_dispatch:
+    inputs:
+      css:
+        description: Styles to try
+        default: ""
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: look-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - env:
+          CSS: ${{ inputs.css }}
+        run: |
+          printf '\n%s\n' "$CSS" >> app/glass.css
+          npx tauri build --debug --no-bundle
+          python3 -m pip install -q --break-system-packages pillow
+      - run: bash scripts/look.sh
+      - if: always()
+        name: Pictures as text
+        run: |
+          for p in pictures/*.png; do
+            echo "::group::$p"
+            python3 scripts/small.py "$p" 1400
+            echo "::endgroup::"
+          done

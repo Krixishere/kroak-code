@@ -8,7 +8,9 @@ import { diff } from "@/lib/code/diff";
 import Diff from "./Diff";
 import FileIcon from "./FileIcon";
 import Md from "./Md";
+import { Sight } from "./Checks";
 import Plan, { type Test } from "./Plan";
+import type { View } from "@/lib/code/shared";
 import { many, say, tr } from "@/lib/code/i18n";
 
 /** Opens a file, at a line of it. */
@@ -135,7 +137,7 @@ function Folder({ name, files, live, shown, onOpen }: { name: string; files: { p
 }
 
 /** An answer: its words, and one folder with all its files, where the first of them stands. */
-export function Answer({ text, done, live, folder, shown = true, test, onOpen }: { text: string; done?: Done[]; live?: boolean; /** What the project's folder is called. */ folder?: string; /** The folder shows its files from the start. */ shown?: boolean; /** How the test of it stands: the last step of its plan. */ test?: Test; onOpen?: Open }) {
+export function Answer({ text, views, done, live, folder, shown = true, test, onOpen }: { text: string; /** The pictures it took, in the order they stand in it. */ views?: View[]; done?: Done[]; live?: boolean; /** What the project's folder is called. */ folder?: string; /** The folder shows its files from the start. */ shown?: boolean; /** How the test of it stands: the last step of its plan. */ test?: Test; onOpen?: Open }) {
   const parts = readAnswer(text);
   const left = [...(done ?? [])];
   const files = parts.filter(isFile).map((p) => {
@@ -146,10 +148,13 @@ export function Answer({ text, done, live, folder, shown = true, test, onOpen }:
   const guess = () => folderName(files.flatMap(({ part: p }) => (p.kind === "file" ? [p] : [])));
   const name = live ? said || folder || guess() || tr("New folder") : folder || said || guess() || "project";
   const first = parts.findIndex((p) => p.kind === "folder" || isFile(p));
+  const looks = parts.filter((p) => p.kind === "look");
+  // The test it asks for is the last step from the moment it does.
+  const last = test ?? (live && parts.some((p) => p.kind === "test") ? "wait" : undefined);
   return (
     <div className="cd-answer">
       {parts.map((p, i) =>
-        p.kind === "text" ? <Md key={i} text={live && i === parts.length - 1 ? sofar(p.text) : p.text} className="kroak-reply" /> : p.kind === "plan" ? <Plan key={i} steps={p.steps} files={files.map((f) => f.part)} begun={parts.slice(i + 1).some(isFile)} live={live} test={test} onOpen={onOpen} /> : i === first && (files.length > 0 || live) ? <Folder key="folder" name={name} files={files} live={live} shown={shown} onOpen={onOpen} /> : null,
+        p.kind === "text" ? <Md key={i} text={live && i === parts.length - 1 ? sofar(p.text) : p.text} className="kroak-reply" /> : p.kind === "plan" ? <Plan key={i} steps={p.steps} files={files.map((f) => f.part)} begun={parts.slice(i + 1).some(isFile)} live={live} test={last} onOpen={onOpen} /> : p.kind === "look" ? <Sight key={i} view={views?.[looks.indexOf(p)]} live={live} /> : i === first && (files.length > 0 || live) ? <Folder key="folder" name={name} files={files} live={live} shown={shown} onOpen={onOpen} /> : null,
       )}
     </div>
   );

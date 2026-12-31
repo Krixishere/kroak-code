@@ -11,13 +11,13 @@ import { many, say, tr } from "@/lib/code/i18n";
 import { Behind } from "./Thought";
 
 /** What it is at: the words and the lights that go with it. */
-export function doing(live: Pick<Live, "text" | "thought" | "steps" | "again">, s: number, first: string): [text: string, pattern: Pattern] {
+export function doing(live: Pick<Live, "text" | "thought" | "steps" | "again" | "views">, s: number, first: string): [text: string, pattern: Pattern] {
   const asked = live.steps?.findLast((x) => x.is === "run");
   if (asked) return [asked.at ? tr("Asking {0}", asked.server) : tr("On the computer"), "roam"];
   const part = live.text ? readAnswer(live.text).at(-1) : undefined;
   if (part?.kind === "folder") return [tr("Making the folder"), "wave"];
   if (part?.kind === "plan" && part.open) return [tr("Making a plan"), "scan"];
-  if (part?.kind === "look") return [tr("Wants to see the page"), "ripple"];
+  if (part?.kind === "look") return [live.views?.at(-1)?.is === "done" ? tr("Looking at the picture") : tr("Taking a picture"), "ripple"];
   if (part && isFile(part) && part.kind !== "delete" && part.open) return part.kind === "file" ? [tr("Writing {0}", part.path), "wave"] : [tr("Changing {0}", part.path), "scan"];
   if (live.text) return [tr("Writing"), "wave"];
   if (live.again) return [tr("Turning thoughts into the answer"), "scan"];

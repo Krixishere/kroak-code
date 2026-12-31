@@ -27,3 +27,134 @@
     box-shadow: none;
   }
 }
+
+/*
+ * The window itself. On a Mac there is no black behind the page: it is one sheet of the system's glass, NSGlassEffectView on
+ * macOS 26 and the older blur on 15, with the desktop behind it (system.rs, which also sets data-glass). The sidebar lies
+ * straight on it. The work lies on a dark sheet with round corners, clear enough for the glass to go on under it.
+ */
+html[data-glass] {
+  --sheet: rgb(0 0 0 / 0.62);
+  --gap: 8px;
+  /* Greys that hold on glass, where the ground isn't black */
+  --text-2: rgb(255 255 255 / 0.76);
+  --text-3: rgb(255 255 255 / 0.62);
+  --line: rgb(255 255 255 / 0.11);
+  --line-strong: rgb(255 255 255 / 0.17);
+  &,
+  body,
+  .bg-bg,
+  .sh-page,
+  .sh-main,
+  .studio {
+    background: none;
+  }
+  .cd-left {
+    border: 0;
+    background: none;
+  }
+  .cd-main {
+    margin: var(--gap) var(--gap) var(--gap) 0;
+    border-radius: 18px;
+    background: var(--sheet);
+    /* Light on the edge, drawn over what lies in it */
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 5;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow:
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.16),
+        inset 0 1px 0 rgb(255 255 255 / 0.12);
+      pointer-events: none;
+    }
+  }
+  /* The page's own overlays reach past the sheet; what scrolls in it doesn't */
+  .cd-main > * {
+    border-radius: inherit;
+  }
+  /* Black buttons and boxes of the site, made for a black ground */
+  .cd-two > .cd-reveal,
+  .cd-open > .cd-key {
+    background: none;
+  }
+  .cd-beta:not(.cd-beta-long) {
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+  }
+  .cd-folder {
+    background: rgb(0 0 0 / 0.34);
+  }
+  /* What scrolls under the title fades and blurs, and no black bar shows on the glass */
+  .cd-title {
+    background: linear-gradient(rgb(0 0 0 / 0.5), transparent);
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      -webkit-mask-image: linear-gradient(#000 45%, transparent);
+      mask-image: linear-gradient(#000 45%, transparent);
+      pointer-events: none;
+    }
+  }
+  /* Closed, the sidebar comes out over the work: a pane of its own */
+  .studio[data-folded="true"] {
+    .cd-main {
+      margin-left: var(--gap);
+    }
+    .cd-left[data-open="true"] {
+      inset: var(--gap) auto var(--gap) var(--gap);
+      border-radius: 18px;
+      background: rgb(20 20 20 / 0.72);
+      -webkit-backdrop-filter: blur(30px) saturate(1.6);
+      backdrop-filter: blur(30px) saturate(1.6);
+      box-shadow: 0 18px 50px rgb(0 0 0 / 0.5);
+    }
+  }
+  /* Windows within the window */
+  :is(.cd-prefs, .cd-sheet-window) {
+    border-color: transparent;
+    background: rgb(12 12 12 / 0.78);
+    -webkit-backdrop-filter: blur(40px) saturate(1.6);
+    backdrop-filter: blur(40px) saturate(1.6);
+    &::backdrop {
+      background: rgb(0 0 0 / 0.36);
+    }
+  }
+}
+@supports (-apple-visual-effect: -apple-system-glass-material) {
+  html[data-glass] {
+    .studio[data-folded="true"] .cd-left[data-open="true"],
+    :is(.cd-prefs, .cd-sheet-window) {
+      background: rgb(0 0 0 / 0.42);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      -apple-visual-effect: -apple-system-glass-material;
+    }
+  }
+}
+@media (max-width: 900px) {
+  html[data-glass] {
+    .cd-main {
+      margin-left: var(--gap);
+    }
+    .cd-left {
+      background: rgb(14 14 14 / 0.86);
+      -webkit-backdrop-filter: blur(30px) saturate(1.6);
+      backdrop-filter: blur(30px) saturate(1.6);
+    }
+  }
+}
+/* Whoever asks the system for less transparency gets none; it makes the glass itself solid too. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass] {
+    --sheet: #000;
+    :is(.cd-prefs, .cd-sheet-window) {
+      background: #0c0c0c;
+    }
+  }
+}

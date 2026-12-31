@@ -153,11 +153,12 @@ out vec4 color;
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
   float glow = uStrength > 0.0 ? textureLod(uGlow, gl_FragCoord.xy / vec2(textureSize(uScene, 0)), 0.0).r * uStrength : 0.0;
-  color = vec4(texelFetch(uScene, at, 0).rgb + glow, 1.0);
+  vec3 light = min(texelFetch(uScene, at, 0).rgb + glow, 1.0);
+  color = vec4(light, max(light.r, max(light.g, light.b)));
 }`;
 
 export function createWaves(canvas: HTMLCanvasElement, look: WavesLook): Waves | null {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" });
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, powerPreference: "low-power" });
   if (!gl) return null;
   const build = (source: string) => {
     const program = gl.createProgram();

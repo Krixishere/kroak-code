@@ -32,7 +32,10 @@ export type CodeRequest = {
   pictures?: string[];
   /** Not asked by the owner: the studio has tested the last answer and wants it looked at. */
   look?: boolean;
+  /** Whether an answer is tested: where the model asks for it, after every one that changes files, or only where the owner asks. */
+  tests?: Tests;
 };
+export type Tests = "auto" | "always" | "off";
 
 // ---------- the test after an answer ----------
 
@@ -42,6 +45,8 @@ export type TestId = "run" | "fit" | "colour" | "press" | "pages";
 export type Finding = { of: TestId; say: string; with: string[] };
 export type Shot = { src: string; w: number; h: number; /** What it shows, for the model and for whoever looks. */ of: "computer" | "phone" | "below" | "pages" | "film" | "yours"; /** What the owner attached it as: a file of the project. */ path?: string };
 export type Film = { frames: string[]; /** When each was taken, in ms. */ at: number[]; ms: number };
+/** A picture the model took in the middle of its answer. It has no `shot` and no `film` while it is taken, and none when that failed. */
+export type View = { /** The page it shows, "" for the first. */ at: string; how: "computer" | "phone" | "below" | "film"; is: "run" | "done" | "failed"; shot?: Shot; film?: Film };
 export type Check = {
   rows: { id: TestId; is: "wait" | "run" | "good" | "bad"; /** Buttons pressed, pages opened. */ n?: number }[];
   found: Finding[];
@@ -89,6 +94,9 @@ export const LIMIT = {
   said: 12_000,
   body: 2_600_000,
   pictures: 5,
+  /** Pictures a model may take in one answer, and how many of them it is shown: each of those is a request more. */
+  views: 8,
+  viewsSeen: 4,
   /** All pictures of one question together, in characters. */
   picturesText: 900_000,
   /** One conversation kept on the site. */

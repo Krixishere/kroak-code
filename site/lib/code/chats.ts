@@ -2,9 +2,9 @@ import type { Cost, Tally } from "@/lib/tally";
 import { toast } from "@/lib/toast";
 import { ask, AskError, type Answer } from "./ask";
 import { along } from "./kit-client";
-import { applyAnswer, byPath, folderName, forModel, isFile, readAnswer, type Done } from "./project";
-import { canTest, report, test } from "./look";
-import { isPath, LIMIT, slug, type Asked, type Check, type CodeFile, type SavedEntry, type Shot, type Step } from "./shared";
+import { applyAnswer, byPath, folderName, forModel, isFile, readAnswer, type Done, type Part } from "./project";
+import { canTest, glimpse, handOver, report, test } from "./look";
+import { isPath, LIMIT, slug, type Asked, type Check, type CodeFile, type SavedEntry, type Shot, type Step, type View } from "./shared";
 import { ding } from "./ding";
 import { makeState, ownWords, prefs, setPrefs, shelf, uid } from "./store";
 import { say, tr } from "./i18n";
@@ -37,6 +37,8 @@ export type Message = {
   done?: Done[];
   /** The test of what it left behind. */
   check?: Check;
+  /** The pictures it took on the way, in the order they stand in it. */
+  views?: View[];
   /** A report of the studio for the model, not a question of the owner. It isn't shown. */
   auto?: boolean;
   /** Pictures of the page that go along with a question. */
@@ -50,7 +52,7 @@ export type Message = {
 export type Version = { id: string; at: number; label: string; files: CodeFile[] };
 export type Chat = { id: string; title: string; /** The folder its files lie in. It is only a name: paths start inside it. */ folder?: string; at: number; pinned?: boolean; messages: Message[]; files: CodeFile[]; versions: Version[] };
 /** An answer on its way. */
-export type Live = { text: string; thought: string; since: number; mused?: number; /** Tokens that went in, and the price. */ read?: number; cost?: Cost; steps?: Step[]; /** It has thought enough and was told to write. */ again?: boolean; /** What it runs on, and the requests: the one being answered and those before it. */ model?: string; id?: string; asked?: Asked[] };
+export type Live = { text: string; thought: string; since: number; mused?: number; /** Tokens that went in, and the price. */ read?: number; cost?: Cost; steps?: Step[]; views?: View[]; /** It has thought enough and was told to write. */ again?: boolean; /** What it runs on, and the requests: the one being answered and those before it. */ model?: string; id?: string; asked?: Asked[] };
 
 export const chats = makeState<{ ready: boolean; list: Chat[]; open: string | null; live: Record<string, Live>; /** The test that runs, and the answer it is of. */ testing: Record<string, { of: string; check: Check }> }>({ ready: false, list: [], open: null, live: {}, testing: {} });
 /** Models that can look at a picture. The page knows, and says so. */
@@ -224,7 +226,7 @@ export const suggest = (text: string) => draft.set((d) => ({ text, n: d.n + 1 })
 /** Earlier answers without their files: the project as it is now goes along anyway. */
 const short = (content: string) =>
   readAnswer(content)
-    .map((p) => (p.kind === "text" ? p.text : p.kind === "plan" ? `[plan: ${p.steps.map((s) => s.text).join("; ")}]` : p.kind === "look" ? `[looked at ${p.at || "the page"}]` : p.kind === "folder" ? `[named the folder ${p.name}]` : `[${p.kind === "delete" ? "deleted" : p.kind === "edit" ? "changed" : "wrote"} ${p.path}]`))
+    .map((p) => (p.kind === "text" ? p.text : p.kind === "plan" ? `[plan: ${p.steps.map((s) => s.text).join("; ")}]` : p.kind === "look" ? `[a picture of ${p.at || "the page"}]` : p.kind === "test" ? "[asked for a test]" : p.kind === "folder" ? `[named the folder ${p.name}]` : `[${p.kind === "delete" ? "deleted" : p.kind === "edit" ? "changed" : "wrote"} ${p.path}]`))
     .join("\n\n");
 
 /** What it did on the way, in a few words, so that it doesn't do it all again. */
@@ -240,14 +242,19 @@ const titleFrom = (text: string) => {
   return line.length > 48 ? `${line.slice(0, 46).replace(/\s+\S*$/, "")}…` : line;
 };
 
-/** Sends what stands last in the conversation. `more`: go on with the answer that ran out of room. */
-async function answer(id: string, siteModel: string, { more, pictures, look }: { more?: Message; pictures?: string[]; look?: boolean } = {}): Promise<Message | null> {
+/** What the files were before the answer that stands there: it is put over them whole, however many goes it took. */
+const baseFor = (c: Chat, more?: Message) => (more?.done && c.versions[0]?.label === `Before “${titleFrom(lastAsked(c))}”` ? c.versions[0].files : c.files);
+/** A file that was still being written is not put over a whole one. */
+const whole = (parts: Part[]) => parts.filter((x) => !isFile(x) || x.kind === "delete" || !x.open);
+
+/** Sends what stands last in the conversation. `more`: go on with that answer, which ran out of room, or with `seen` waited for a picture. */
+async function answer(id: string, siteModel: string, { more, seen, pictures, look, bare = look }: { more?: Message; seen?: string; pictures?: string[]; look?: boolean; /** The owner's own pictures don't go along. */ bare?: boolean } = {}): Promise<Message | null> {
   const p = prefs.get();
   const chat = chats.get().list.find((c) => c.id === id)!;
   const ctrl = new AbortController();
   stops.set(id, ctrl);
   const since = Date.now();
-  const before = more?.content ?? "";
+  const before = more ? more.content + (seen ? "\n\n" : "") : "";
   const setLive = (l: Live | null) =>
     chats.set((s) => {
       const live = { ...s.live };
@@ -255,7 +262,29 @@ async function answer(id: string, siteModel: string, { more, pictures, look }: {
       else delete live[id];
       return { live };
     });
-  setLive({ text: before, thought: more?.thought ?? "", since });
+  setLive({ text: before, thought: more?.thought ?? "", since, views: more?.views });
+
+  /** Pictures it takes: each of the project as the lines above it leave it, one after the other. */
+  let views = more?.views ?? [];
+  let taking = Promise.resolve();
+  const peek = (text: string, over: boolean) => {
+    if (!/[`~]{3}\s*look/i.test(text)) return;
+    const parts = readAnswer(text);
+    parts
+      .flatMap((p, i) => (p.kind === "look" ? [{ p, i }] : []))
+      .slice(views.length, LIMIT.views)
+      .forEach(({ p, i }) => {
+        if (p.open && !over) return;
+        const n = views.length;
+        const put = (v: View) => {
+          views = views.map((o, k) => (k === n ? v : o));
+          chats.set((s) => (s.live[id]?.since === since ? { live: { ...s.live, [id]: { ...s.live[id], views } } } : {}));
+        };
+        views = [...views, { at: p.at, how: p.how, is: "run" }];
+        const { files } = applyAnswer(baseFor(chat, more), whole(parts.slice(0, i)));
+        taking = taking.then(() => glimpse(files, p, ctrl.signal)).catch((): View => ({ at: p.at, how: p.how, is: "failed" })).then(put);
+      });
+  };
 
   // At most twenty redraws a second, however small the pieces come.
   let due = 0;
@@ -264,11 +293,11 @@ async function answer(id: string, siteModel: string, { more, pictures, look }: {
   let mused = more?.mused;
   let late: ReturnType<typeof setTimeout> | undefined;
   const said = chat.messages.filter((m) => m.content && m.id !== more?.id);
-  const messages = said.map((m) => ({ role: m.role, content: m.role === "assistant" ? (short(m.content) || "(files)") + did(m.steps) : m.shots ? `${m.content}\n\n${aboutShots(m.shots, m === asked(chat) && !look)}` : m.content }));
+  const messages = said.map((m) => ({ role: m.role, content: m.role === "assistant" ? (short(m.content) || "(files)") + did(m.steps) : m.shots ? `${m.content}\n\n${aboutShots(m.shots, m === asked(chat) && !bare)}` : m.content }));
   if (more)
     messages.push(
       { role: "assistant", content: before },
-      { role: "user", content: "Your answer was cut off there. Go on from the exact character where it stopped: no repeats, no introduction, no new fence for a file that is still open." },
+      { role: "user", content: seen ?? "Your answer was cut off there. Go on from the exact character where it stopped: no repeats, no introduction, no new fence for a file that is still open." },
     );
   /** What it took, on top of what the first half of it did. */
   const took = (t: Tally | undefined, asked: Asked[]): Partial<Message> => ({
@@ -284,7 +313,7 @@ async function answer(id: string, siteModel: string, { more, pictures, look }: {
   const add = (steps?: Step[]) => (more?.steps || steps ? [...(more?.steps ?? []), ...(steps ?? []).map((s) => ({ ...s, id: `${since}-${s.id}` }))] : undefined);
   try {
     const a = await ask(
-      { kind: "code", model: p.model || siteModel, think: p.think !== "off", effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, ...along(asked(chat)?.with), pictures, look },
+      { kind: "code", model: p.model || siteModel, think: p.think !== "off", effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },
       ctrl.signal,
       (now) => {
         if (now.text.trim()) mused ??= Date.now() - since;
@@ -296,7 +325,8 @@ async function answer(id: string, siteModel: string, { more, pictures, look }: {
             showed = true;
             setPrefs({ panel: true });
           }
-          setLive({ text: before + now.text, thought: now.thought, since, mused, read: now.read, cost: now.cost, steps: add(now.steps), again: now.again, model: now.model, id: now.id, asked: now.asked });
+          peek(before + now.text, false);
+          setLive({ text: before + now.text, thought: now.thought, since, views, mused, read: now.read, cost: now.cost, steps: add(now.steps), again: now.again, model: now.model, id: now.id, asked: now.asked });
         };
         if (Date.now() >= due) show();
         else late ??= setTimeout(show, 50);
@@ -313,18 +343,25 @@ async function answer(id: string, siteModel: string, { more, pictures, look }: {
     }
   }
   clearTimeout(late);
+  if (!result.stopped) {
+    peek(text, true);
+    // Also shows what came with the last piece.
+    const now = chats.get().live[id];
+    if (now && views.some((v) => v.is === "run")) setLive({ ...now, text, views });
+    await taking;
+    if (ctrl.signal.aborted) result.stopped = true;
+  }
   stops.delete(id);
   setLive(null);
   if (!chats.get().list.some((c) => c.id === id)) return null;
   let out: Message | null = null;
-  // A file that was still being written is not put over a whole one.
-  const parts = readAnswer(text).filter((x) => !isFile(x) || x.kind === "delete" || !x.open);
+  const parts = whole(readAnswer(text));
   const named = parts.findLast((x) => x.kind === "folder")?.name;
   change(id, (c) => {
-    const base = more?.done && c.versions[0]?.label === `Before “${titleFrom(lastAsked(c))}”` ? c.versions[0].files : c.files;
+    const base = baseFor(c, more);
     const { files, done } = applyAnswer(base, parts);
     const moved = done.some((d) => d.act !== "missed" && d.act !== "same");
-    const msg: Message = { id: more?.id ?? uid(), role: "assistant", content: text, mused, ms: Date.now() - since, done: done.length ? done : undefined, ...result };
+    const msg: Message = { id: more?.id ?? uid(), role: "assistant", content: text, mused, ms: (more?.ms ?? 0) + Date.now() - since, views: views.length ? views : undefined, done: done.length ? done : undefined, ...result };
     out = msg;
     return {
       at: Date.now(),
@@ -343,16 +380,36 @@ const lastAsked = (c: Chat) => asked(c)?.content ?? "the start";
 /** How often it is shown its own work for one question: the first time always, the second when a fault is left. */
 const LOOKS = 2;
 
+const isWell = (m: Message | null): m is Message => Boolean(m && !m.error && !m.stopped && !m.cut);
+const moves = (m: Message | null) => Boolean(m?.done?.some((d) => d.act !== "same" && d.act !== "missed"));
+
+/** An answer to its end. One that ends with a picture waits for it: the model sees it and goes on from there. */
+async function write(id: string, siteModel: string, first: Parameters<typeof answer>[2] = {}) {
+  let msg = await answer(id, siteModel, first);
+  for (let n = 0; n < LIMIT.viewsSeen && isWell(msg) && seeing.has(prefs.get().model || siteModel); n++) {
+    const parts = readAnswer(msg.content);
+    if (parts.at(-1)?.kind !== "look") break;
+    const { text, pictures } = await handOver(msg.views?.[parts.filter((p) => p.kind === "look").length - 1]);
+    if (!chats.get().list.some((c) => c.id === id)) return null;
+    // What the owner attached goes along as long as there is room for it.
+    const all = [...(first.pictures ?? []), ...pictures];
+    const bare = first.look || all.length > LIMIT.pictures || all.reduce((n, p) => n + p.length, 0) > LIMIT.picturesText;
+    msg = await answer(id, siteModel, { more: msg, seen: text, pictures: bare ? pictures : all, look: first.look, bare });
+  }
+  return msg;
+}
+
 /** An answer, and what follows by itself: the project is run and tested, the model looks at it, and mends what is wrong. */
 async function work(id: string, siteModel: string, more?: Message) {
   const find = () => chats.get().list.find((c) => c.id === id);
   const shots = asked(find()!)?.shots?.map((s) => s.src);
-  let msg = await answer(id, siteModel, { more, pictures: shots });
-  for (let looks = 0; msg && !msg.error && !msg.stopped && !msg.cut; ) {
-    const wish = readAnswer(msg.content).findLast((x) => x.kind === "look");
+  let msg = await write(id, siteModel, { more, pictures: shots });
+  for (let looks = 0; isWell(msg); ) {
+    const { check: when } = prefs.get();
+    const wish = readAnswer(msg.content).some((x) => x.kind === "test");
     const files = find()?.files ?? [];
-    if (prefs.get().check === "off" && !wish) break;
-    if (!(wish || msg.done?.some((d) => d.act !== "same" && d.act !== "missed")) || !canTest(files)) break;
+    // What was mended after a test is tested once more.
+    if (!(wish || (moves(msg) && (when === "always" || when === "test" || (when === "auto" && looks > 0)))) || !canTest(files)) break;
     const { id: of } = msg;
     const save = (check: Check) => change(id, (c) => ({ messages: c.messages.map((m) => (m.id === of ? { ...m, check } : m)) }));
     const show = (check: Check | null) =>
@@ -366,7 +423,7 @@ async function work(id: string, siteModel: string, more?: Message) {
     stops.set(id, ctrl);
     let check: Check;
     try {
-      check = await test(files, show, ctrl.signal, wish && { path: wish.at, film: wish.film });
+      check = await test(files, show, ctrl.signal);
     } catch {
       // Stopped. What was tested until then isn't worth keeping.
       show(null);
@@ -381,9 +438,9 @@ async function work(id: string, siteModel: string, more?: Message) {
       return { messages: c.messages.map((m) => (m.check && m.id !== of ? { ...m, check: { ...m.check, film: undefined, shots: m.id === with_.at(-1)?.id ? m.check.shots : [] } } : m)) };
     });
     const sees = seeing.has(prefs.get().model || siteModel);
-    const wants = wish || (prefs.get().check === "look" && (looks === 0 ? sees || check.found.length > 0 : check.found.length > 0));
+    const wants = (wish || when !== "test") && (check.found.length > 0 || (sees && looks === 0));
     if (!wants || looks >= LOOKS) {
-      save({ ...check, ...(prefs.get().check === "look" && !sees && { look: "blind" as const }) });
+      save({ ...check, ...((wish || when !== "test") && !sees && { look: "blind" as const }) });
       show(null);
       break;
     }
@@ -392,8 +449,8 @@ async function work(id: string, siteModel: string, more?: Message) {
     const { text, pictures } = await report(check, { count: LIMIT.pictures, text: LIMIT.picturesText });
     change(id, (c) => ({ messages: [...c.messages, { id: uid(), role: "user", auto: true, content: text }] }));
     show(null);
-    msg = await answer(id, siteModel, { pictures: sees ? pictures : undefined, look: true });
-    const moved = msg?.done?.some((d) => d.act !== "same" && d.act !== "missed");
+    msg = await write(id, siteModel, { pictures: sees ? pictures : undefined, look: true });
+    const moved = moves(msg);
     save({ ...check, look: !msg || msg.error || msg.stopped ? undefined : moved ? "fixed" : sees ? "good" : "blind" });
   }
   if (prefs.get().ding && msg && !msg.stopped) ding();
@@ -463,7 +520,7 @@ export function importChats(raw: unknown): number {
   list.forEach((c) => keep(c.id));
   return list.length;
 }
-const plain = (c: Chat) => ({ id: c.id, title: c.title, folder: c.folder, at: c.at, /* What became of each file, and its pictures, aren't read back in, see readChat. */ messages: c.messages.map((m) => ({ ...m, done: undefined, check: undefined, shots: undefined })), files: c.files });
+const plain = (c: Chat) => ({ id: c.id, title: c.title, folder: c.folder, at: c.at, /* What became of each file, and its pictures, aren't read back in, see readChat. */ messages: c.messages.map((m) => ({ ...m, done: undefined, check: undefined, views: undefined, shots: undefined })), files: c.files });
 export const exportChats = (list: Chat[]) => new Blob([JSON.stringify(list.map(plain))], { type: "application/json" });
 
 const SAVED = "/api/admin/code/saved";
