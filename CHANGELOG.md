@@ -2,6 +2,16 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.2
+
+- Add photos and files to the conversation: with the clip, by dropping them anywhere on it, or by pasting. The AI reads PDF, Word, Excel, PowerPoint, text and code, and looks at photos and scanned pages.
+- Press a file to see the words the AI gets. Files are read on your computer.
+
+### Po polsku
+
+- Dodawaj do rozmowy zdjęcia i pliki: spinaczem, upuszczając je w dowolnym miejscu rozmowy albo wklejając. AI czyta PDF, Word, Excel, PowerPoint, tekst i kod, a zdjęcia i zeskanowane strony ogląda.
+- Kliknij plik, żeby zobaczyć tekst, który dostaje AI. Pliki są odczytywane na Twoim komputerze.
+
 ## 0.2.1
 
 - On a Mac the switches and sliders move as Apple’s do: hold one and it turns into a drop of clear glass.
