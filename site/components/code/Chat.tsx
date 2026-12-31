@@ -268,7 +268,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
       <Composer busy={busy} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)} onKit={onKit}>
         <ComputerPick onMore={onComputer} />
         <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
-        {info?.thinking && <ThinkPick value={p.think} model={info} onChange={chooseThink} />}
+        {info?.thinking && <ThinkPick small value={p.think} model={info} onChange={chooseThink} />}
         {isChatGpt(model) && <PlanNote />}
       </Composer>
       {/* After the box: it can only hang on something that comes before it. */}

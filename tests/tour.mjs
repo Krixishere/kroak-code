@@ -49,6 +49,8 @@ const parts = {
     setTimeout(() => key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })), 1500);
   })(); 1`,
   models: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelector(".cd-left > header > .cd-key").click(); await wait(800); await press("Models", ".cd-left"); })(); 1`,
+  // A slider of the system, and a switch
+  chat: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); await press("Settings"); await press("Chat", "dialog"); })(); 1`,
   account: `(async () => {${tools} await press("Settings"); await press("Accounts", "dialog"); await press("Sign in", "dialog [data-account=out]"); })(); 1`,
   new: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); localStorage.setItem("kroak:version", "0.0.1"); location.reload(); })(); 1`,
   page: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); await press("Make a small page", ".cd-lists"); })(); 1`,

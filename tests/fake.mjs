@@ -12,8 +12,7 @@ const jwt = (claims) => {
 const codes = new Map();
 /** What was asked, for the tests: method, address, headers, body. */
 export const seen = [];
-export const play = { denies: false, limit: false, short: false, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "", /** krixishere.org: what is kept there, packed, and every sign-in that still works. */ copies: new Map(), members: new Set() };
-const page = "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.";
+export const play = { denies: false, limit: false, short: false, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "", /** What the model answers. */ page: "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.", /** krixishere.org: what is kept there, packed, and every sign-in that still works. */ copies: new Map(), members: new Set() };
 
 const hosts = {
   "auth.openai.com": (q, url, body, res) => {
@@ -67,8 +66,8 @@ const hosts = {
       }
       send({ type: "response.reasoning_summary_part.added" });
       for (const w of "The person wants a small page. One file is enough for it.".match(/.{1,9}/g)) send({ type: "response.reasoning_summary_text.delta", delta: w }), await wait(20);
-      for (const w of page.match(/[^]{1,24}/g)) send({ type: "response.output_text.delta", delta: w }), await wait(10);
-      send({ type: "response.output_item.done", item: { type: "message", id: "m", role: "assistant", content: [{ type: "output_text", text: page }] } });
+      for (const w of play.page.match(/[^]{1,24}/g)) send({ type: "response.output_text.delta", delta: w }), await wait(10);
+      send({ type: "response.output_item.done", item: { type: "message", id: "m", role: "assistant", content: [{ type: "output_text", text: play.page }] } });
       send({ type: "response.completed", response: { id: "resp_1", usage: { input_tokens: 1200, output_tokens: 300, total_tokens: 1500, output_tokens_details: { reasoning_tokens: 40 } } } });
       res.end();
     })();
@@ -122,7 +121,7 @@ const hosts = {
     if (play.limit) return [429, { message: "Rate limit exceeded" }];
     res.writeHead(200, { "content-type": "text/event-stream" });
     const send = (e) => res.write(`data: ${JSON.stringify(e)}\n\n`);
-    for (const content of page.match(/[^]{1,60}/g)) send({ id: "m1", choices: [{ index: 0, delta: { content } }] });
+    for (const content of play.page.match(/[^]{1,60}/g)) send({ id: "m1", choices: [{ index: 0, delta: { content } }] });
     send({ id: "m1", choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 900, completion_tokens: 200, total_tokens: 1100 } });
     res.end("data: [DONE]\n\n");
     return null;
