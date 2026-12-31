@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { IconKey, IconPlus, IconRefresh, IconServer, IconUpload, IconX } from "@/components/keyline";
-import Switch from "@/components/kropla/Switch";
 import { Hold } from "@/components/ui/Buttons";
 import { addServerAction, dropServerAction, dropSkillAction, lookAgainAction, saveSkillAction, setToolsAction } from "@/app/admin/code-actions";
 import { flipServer, flipSkill, kit, weigh } from "@/lib/code/kit-client";
@@ -12,6 +11,7 @@ import { withPasskey } from "@/lib/stepup-client";
 import { sayTokens, tokensIn } from "@/lib/tally";
 import { toast } from "@/lib/toast";
 import { Working } from "./bits";
+import { Flip } from "./controls";
 import { locale, say, tr } from "@/lib/code/i18n";
 import { useGuest } from "./place";
 
@@ -64,9 +64,7 @@ export default function Kit() {
                 <b>{tr(s.name)}</b>
                 <small>{tr(s.about) || tr("No description")}</small>
               </button>
-              <button type="button" role="switch" aria-checked={p.skills.includes(s.id)} aria-label={tr(s.name)} onClick={() => flipSkill(s.id)}>
-                <Switch on={p.skills.includes(s.id)} />
-              </button>
+              <Flip on={p.skills.includes(s.id)} label={tr(s.name)} onFlip={() => flipSkill(s.id)} />
               {s.own && <em>{tr("Yours")}</em>}
             </li>
           ))}
@@ -96,9 +94,7 @@ export default function Kit() {
                         {tr("{0} of {1} tools, {2}", s.tools.filter((t) => t.on).length, s.tools.length, s.at)}
                       </small>
                     </button>
-                    <button type="button" role="switch" aria-checked={on} aria-label={s.name} onClick={() => flipServer(s.id)}>
-                      <Switch on={on} />
-                    </button>
+                    <Flip on={on} label={s.name} onFlip={() => flipServer(s.id)} />
                   </li>
                 );
               })}
@@ -339,7 +335,7 @@ function ServerSheet({ server: s, onClose }: { server: McpServer; onClose: () =>
           const is = on.includes(t.name);
           return (
             <li key={t.name}>
-              <button type="button" role="switch" aria-checked={is} className="cd-set" onClick={() => setOn(is ? on.filter((n) => n !== t.name) : [...on, t.name])}>
+              <Flip on={is} onFlip={() => setOn(is ? on.filter((n) => n !== t.name) : [...on, t.name])}>
                 <span>
                   {t.name}
                   <small>
@@ -347,8 +343,7 @@ function ServerSheet({ server: s, onClose }: { server: McpServer; onClose: () =>
                     {t.about}
                   </small>
                 </span>
-                <Switch on={is} />
-              </button>
+              </Flip>
             </li>
           );
         })}

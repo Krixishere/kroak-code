@@ -1,14 +1,18 @@
 Privacy
 
-Kroak Code has no server of its own and counts nothing: no analytics, no crash reports, no account with us. You can sign in with Google to keep your conversations in your own Google Drive. That is off until you do it.
+Kroak Code counts nothing: no analytics, no crash reports. It works without an account, and then your conversations stay on your computer. If you sign in, they are also kept on krixishere.org, the site of the person who makes the app. You are asked once, at the first start, and can skip it.
 
 Conversations and projects
   Where: On your computer
   Who gets it: Nobody, until you ask something
 
-Their copies, if you sign in with Google
-  Where: In your Google Drive, in a hidden folder that only this app opens
-  Who gets it: Google. The app sees no other file of yours, and we see none of it
+Their copies, if you sign in
+  Where: On krixishere.org, under your account
+  Who gets it: That site, which runs at Cloudflare. They are sent encrypted and only your sign-in opens them, but the owner of the site could technically read them
+
+Who you are, if you sign in
+  Where: On krixishere.org and your computer
+  Who gets it: The same site: your name, and the number of the Google, GitHub, Discord or Claude account you chose. Not your e-mail address, and no access to anything in that account
 
 A question, with the files, pictures and earlier messages it needs
   Who gets it: The service of the model you picked
@@ -16,7 +20,7 @@ A question, with the files, pictures and earlier messages it needs
 What the AI reads on your computer, and what its commands answer
   Who gets it: The same service, if you allowed it
 
-Keys and the sign-ins with ChatGPT and Google
+Keys and the sign-ins with ChatGPT and krixishere.org
   Where: Encrypted on your computer, the key to them in the Keychain or the Credential Manager
   Who gets it: Each only to the service it is from
 
@@ -31,9 +35,9 @@ A few more things leave the computer only because you do something:
 
 What a service does with your questions stands in its own rules. Services listed under Added by the community were added by contributors and looked at by the owner of the project. That isn't a promise about how the service treats your data, so read its rules before you use it.
 
-With Google, the app gets your name, your e-mail address and the key to its folder, and all three stay on your computer. Signing out leaves the copies in your Drive. Settings, Accounts, Delete the copies at Google takes them away and ends the sign-in on every computer. Google’s own page for that: Drive, Settings, Manage apps.
+Signing out leaves the copies on krixishere.org, so that you find them again. Settings, Accounts, Delete the copies on krixishere.org takes them away and ends the sign-in on every computer. A conversation you delete in the app while you are signed in is deleted there too. Don’t sign in if what you work on mustn’t leave your computer.
 
-To delete everything, delete the copies at Google if you have some, sign out and remove your keys under Settings, Accounts, clear the conversations under Settings, Storage, and uninstall the app.
+To delete everything, delete the copies on krixishere.org if you have some, sign out and remove your keys under Settings, Accounts, clear the conversations under Settings, Storage, and uninstall the app.
 
 This describes what the code does. If you find that it does something else, that is a security report.
 

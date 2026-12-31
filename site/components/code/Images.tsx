@@ -5,7 +5,7 @@ import { IconAlertCircle, IconBrush, IconCode, IconDownload, IconPhotoPlus, Icon
 import { uploadAsset } from "@/components/admin/asset-upload";
 import Seg from "@/components/kropla/Seg";
 import Select from "@/components/kropla/Select";
-import Slider from "@/components/kropla/Slider";
+import { Slider } from "./controls";
 import { BinMark, CopyButton } from "@/components/ui/Feedback";
 import type { ModelInfo } from "@/lib/ai-models";
 import { ask } from "@/lib/code/ask";

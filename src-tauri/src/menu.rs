@@ -12,7 +12,6 @@ const REPO: &str = "https://github.com/Krixishere/kroak-code";
 fn address(id: &str) -> Option<String> {
     Some(match id {
         "help" => format!("{REPO}#readme"),
-        "new-in" => format!("{REPO}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),
         "problem" => format!("{REPO}/issues/new/choose"),
         "site" => "https://krixishere.org".into(),
         "repo" => REPO.into(),
@@ -132,10 +131,10 @@ pub fn menu(app: AppHandle, polish: bool) -> Result<(), String> {
 mod tests {
     #[test]
     fn only_help_leads_out() {
-        for id in ["help", "new-in", "problem", "site", "repo", "profile", "privacy", "license"] {
+        for id in ["help", "problem", "site", "repo", "profile", "privacy", "license"] {
             assert!(super::address(id).is_some_and(|a| a.starts_with("https://")), "{id}");
         }
-        for id in ["about", "updates", "settings", "new", "side", "project", "tab:code"] {
+        for id in ["about", "new-in", "updates", "settings", "new", "side", "project", "tab:code"] {
             assert!(super::address(id).is_none(), "{id}");
         }
     }

@@ -118,17 +118,106 @@ body {
     color: var(--text-2);
   }
 }
+/* What is new, line by line */
+:is(.ap-news, .ap-new) {
+  ul {
+    display: grid;
+    gap: 7px;
+    padding-left: 16px;
+    list-style: disc;
+    color: var(--text-2);
+  }
+  li::marker {
+    color: var(--text-3);
+  }
+}
+.ap-new ul {
+  gap: 11px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+/* The first window */
+.ap-hello > div {
+  gap: 16px;
+  padding: 40px 34px 30px;
+  > h2 {
+    font-size: 26px;
+  }
+  > .cd-btns {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    width: 100%;
+    margin-top: 6px;
+    > .btn {
+      justify-content: center;
+      width: min(260px, 100%);
+    }
+  }
+  > small {
+    max-width: 44ch;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+}
+.ap-skip {
+  min-height: 28px;
+  color: var(--text-2);
+  font-size: 14px;
+  &:hover {
+    color: #fff;
+  }
+}
+/* Whose conversations these are, at the foot of the sidebar */
+.ap-who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  > svg {
+    flex: none;
+  }
+  &:hover {
+    color: #fff;
+  }
+}
 .ap-news {
   position: fixed;
   z-index: 60;
-  right: 18px;
-  bottom: 18px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 8px 8px 18px;
-  border-radius: 999px;
-  font-size: 14px;
+  left: 12px;
+  bottom: 62px;
+  display: grid;
+  gap: 10px;
+  width: min(330px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: 20px;
+  isolation: isolate;
+  --pane: rgb(16 16 16 / 0.86);
+  h2 {
+    font-size: 15.5px;
+    font-weight: 640;
+  }
+  ul {
+    max-height: 180px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .cd-btns {
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
   transition: translate 0.4s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.2s;
   @starting-style {
     translate: 0 16px;

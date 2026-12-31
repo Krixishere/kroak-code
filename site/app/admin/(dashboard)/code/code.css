@@ -30,7 +30,7 @@ body:has(.studio) .global-toast {
 .cd-scrim {
   display: none;
 }
-/* ---------- that it is a beta: a word in the sidebar, a drop of glass on the empty start ---------- */
+/* ---------- that it is a beta: a word in the sidebar ---------- */
 .cd-beta {
   position: relative;
   isolation: isolate;
@@ -61,33 +61,6 @@ body:has(.studio) .global-toast {
   position: absolute;
   inset: -9px -4px;
 }
-.cd-beta-long {
-  justify-self: start;
-  max-width: 100%;
-  height: 34px;
-  padding: 0 11px 0 5px;
-  background: none;
-  font-size: 13px;
-}
-.cd-beta-long b {
-  padding: 3px 9px;
-  border-radius: 99px;
-  background: #fff;
-  color: #000;
-  font-size: 12px;
-}
-.cd-beta-long > span:not(.kp) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cd-beta-long svg {
-  flex: none;
-  margin-left: -3px;
-  transition: transform 260ms var(--glide);
-}
-.cd-beta-long[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
 @media (hover: hover) {
   .cd-beta:hover {
     color: #fff;
@@ -117,7 +90,7 @@ body:has(.studio) .global-toast {
   justify-content: center;
 }
 
-/* ---------- the sidebar: icons and names on the same black, nothing behind them ---------- */
+/* ---------- the sidebar: names on the same black, nothing behind them but the one that is open ---------- */
 .studio {
   --side: 244px;
 }
@@ -157,14 +130,42 @@ body:has(.studio) .global-toast {
   margin-top: auto;
 }
 .cd-left > nav {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  justify-items: center;
-  padding-bottom: 6px;
+  gap: 1px;
 }
-/* The dot under the open section slides along with it */
-.cd-left > nav > .cd-key {
+.cd-left > nav > button,
+.cd-row {
+  border-radius: 10px;
+}
+.cd-left > nav > button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 34px;
+  padding: 0 10px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  transition: color 140ms;
+  > svg {
+    flex: none;
+  }
+}
+.cd-left > nav > button:active,
+.cd-left > nav > button[aria-current],
+li[data-on="true"] > .cd-row {
+  background: rgb(255 255 255 / 0.09);
+  color: #fff;
+}
+@media (hover: hover) {
+  .cd-left > nav > button:hover,
+  .cd-row:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
+  }
+}
+.cd-key {
   width: 100%;
 }
 .cd-left > nav > i {
@@ -494,13 +495,24 @@ body:has(.studio) .global-toast {
   flex-direction: column;
   gap: 8px;
 }
-.cd-list > ul {
+.cd-lists {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
+  > h2 {
+    padding: 10px 10px 5px;
+    color: var(--text-3);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  > ul {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+  }
 }
 .cd-find {
   display: flex;
@@ -534,9 +546,9 @@ body:has(.studio) .global-toast {
   display: flex;
   align-items: center;
   gap: 11px;
-  height: 38px;
-  padding: 0 0 0 11px;
-  color: var(--text-3);
+  height: 34px;
+  padding: 0 0 0 10px;
+  color: var(--text-2);
   text-align: left;
   transition: color 140ms;
 }
@@ -629,6 +641,9 @@ li[data-on="true"] > .cd-row > .icon-btn {
 .cd-menu[data-up="true"] {
   transform-origin: calc(100% - 16px) 100%;
 }
+.cd-menu[data-right="true"] {
+  transform-origin: 16px 100%;
+}
 .cd-menu:popover-open {
   --seen: 1;
   transform: none;
@@ -710,25 +725,6 @@ li[data-on="true"] > .cd-row > .icon-btn {
 .cd-kit-list > button:is(:hover, :focus-visible) {
   background: rgb(255 255 255 / 0.12);
   outline: none;
-}
-.cd-kit-key {
-  position: relative;
-}
-.cd-kit-key i {
-  position: absolute;
-  top: 1px;
-  right: 0;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: #fff;
-  color: #000;
-  font-size: 10.5px;
-  font-weight: 650;
-  line-height: 15px;
-  font-style: normal;
-  text-align: center;
 }
 /* Skills by name, over the box */
 .cd-slash {
@@ -1403,34 +1399,33 @@ li[data-on="true"] > .cd-row > .icon-btn {
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
+.cd-start > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .cd-start li button {
-  display: grid;
-  grid-template-columns: 20px 76px 1fr;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 44px;
-  text-align: left;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--text-2);
-  font-size: 14.5px;
+  font-size: 14px;
   transition:
-    color 160ms,
-    transform 260ms var(--glide);
+    color 140ms,
+    box-shadow 140ms,
+    transform 160ms var(--ease-out);
 }
-.cd-start li button b {
-  font-weight: 550;
-}
-.cd-start li button span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-3);
-  font-size: 13.5px;
+.cd-start li button:active {
+  transform: scale(0.97);
 }
 @media (hover: hover) {
   .cd-start li button:hover {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
     color: #fff;
-    transform: translateX(6px);
   }
 }
 .cd-box {
@@ -2464,7 +2459,7 @@ li[data-on="true"] > .cd-row > .icon-btn {
   flex-wrap: wrap;
   gap: 8px;
 }
-.studio :is(.cd-side, .cd-ask, .cd-settings, .cd-kit-sheet) label:not(.cd-check, .cd-ratios label) {
+.studio :is(.cd-side, .cd-ask, .cd-settings, .cd-kit-sheet) label:not(.cd-check, .cd-set, .cd-ratios label) {
   display: grid;
   gap: 7px;
   font-size: 14px;
@@ -3098,9 +3093,9 @@ button.cd-model:active {
 
 /* ---------- Settings: a window over the page ---------- */
 .cd-prefs {
-  width: min(620px, calc(100vw - 24px));
+  width: min(780px, calc(100vw - 24px));
   max-width: none;
-  height: min(700px, calc(100dvh - 24px));
+  height: min(680px, calc(100dvh - 24px));
   max-height: none;
   margin: auto;
   padding: 0;
@@ -3124,26 +3119,62 @@ button.cd-model:active {
 }
 .cd-prefs-in {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template: auto minmax(0, 1fr) / 184px minmax(0, 1fr);
   height: 100%;
 }
 .cd-prefs-in > header {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  grid-column: 1 / -1;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 16px 14px 24px;
-  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+  padding: 16px 16px 8px 24px;
 }
 .cd-prefs-in > header h2 {
   font-size: 20px;
   font-weight: 680;
   letter-spacing: -0.015em;
 }
-.cd-prefs-in > header .kp-seg {
-  grid-column: 1 / -1;
-  justify-self: start;
-  max-width: 100%;
+/* The pages by name, beside what stands on them */
+.cd-prefs-nav {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  padding: 8px 0 20px 14px;
+  overflow-y: auto;
+  > button {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 10px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    transition: color 140ms;
+    &[aria-current] {
+      background: rgb(255 255 255 / 0.1);
+      color: #fff;
+    }
+    @media (hover: hover) {
+      &:hover {
+        color: #fff;
+      }
+    }
+  }
+}
+@media (max-width: 640px) {
+  .cd-prefs-in {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .cd-prefs-nav {
+    display: flex;
+    padding: 4px 16px 10px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    > button {
+      flex: none;
+      height: 40px;
+    }
+  }
 }
 .cd-settings .cd-pick {
   flex: none;
@@ -3159,7 +3190,7 @@ button.cd-model:active {
   align-content: start;
   gap: 28px;
   min-height: 0;
-  padding: 20px 24px 26px;
+  padding: 8px 28px 28px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -3399,7 +3430,7 @@ button.cd-model:active {
   outline-offset: 2px;
   border-radius: 16px;
 }
-.cd-kit li > [role="switch"] {
+.cd-kit li > [data-flip] {
   position: relative;
   z-index: 1;
 }
@@ -3544,6 +3575,22 @@ button.cd-model:active {
   .cd-kit-presets button[aria-pressed="true"]:hover {
     border-color: #fff;
   }
+}
+
+/* The system's own, on a Mac (controls.tsx): nothing of ours on them, and a press on the words beside it counts */
+[data-flip] > input,
+.cd-range {
+  appearance: auto;
+  accent-color: auto;
+  flex: none;
+  margin: 0;
+}
+.cd-range {
+  width: 100%;
+  height: 28px;
+}
+label.cd-set {
+  cursor: default;
 }
 
 /* ---------- narrower ---------- */
@@ -3719,7 +3766,7 @@ button.cd-model:active {
   .cd-side {
     animation: none;
   }
-  .studio :is(.cd-slot, .cd-left, .cd-title, .cd-float-top, .cd-left > nav > i, .cd-two > .cd-pane) {
+  .studio :is(.cd-slot, .cd-left, .cd-title, .cd-float-top, .cd-two > .cd-pane) {
     transition: none !important;
   }
   .cd-menu,

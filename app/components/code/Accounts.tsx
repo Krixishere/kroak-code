@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import Google from "./Google";
+import Account from "./Account";
 import { AiLogo } from "@/components/brand-logos";
 import { IconExternalLink } from "@/components/keyline";
 import { Action, Hold } from "@/components/ui/Buttons";
@@ -19,8 +19,8 @@ export default function Accounts() {
   const { now } = accounts.use();
   return (
     <>
+      <Account />
       <ChatGpt account={now.chatgpt} />
-      <Google />
       <section>
         <h3>{tr("Your own keys")}</h3>
         <p className="cd-hint">{tr("Each one adds its models. A key is kept with the passwords of this computer and goes only to the service it is from.")}</p>

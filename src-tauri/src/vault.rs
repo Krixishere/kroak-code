@@ -33,6 +33,12 @@ pub struct Account {
     pub until: u64,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Member {
+    pub user: crate::account::User,
+    pub token: String,
+}
+
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Content {
     #[serde(default)]
@@ -45,9 +51,9 @@ pub struct Content {
     /// The client of the account in use.
     #[serde(default)]
     pub active: Option<String>,
-    /// The Google account whose Drive holds a copy of the conversations.
+    /// The account at krixishere.org that keeps the conversations.
     #[serde(default)]
-    pub google: Option<Account>,
+    pub member: Option<Member>,
 }
 
 impl Content {

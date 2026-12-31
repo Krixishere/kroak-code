@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconMicrophone, IconPencil, IconPhotoPlus, IconPlayerStopFilled, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
+import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconChevronRight, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconMicrophone, IconPencil, IconPhotoPlus, IconPlayerStopFilled, IconPlus, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
 import Kropla from "@/components/kropla/Kropla";
 import { Clock, Meter } from "@/components/site/VoiceBar";
 import { CopyButton, Tick } from "@/components/ui/Feedback";
@@ -21,8 +21,7 @@ import { sayTally, sayTokens } from "@/lib/tally";
 import { toast } from "@/lib/toast";
 import { Answer } from "./Answer";
 import { Thought } from "./Thought";
-import { Menu, ModelPick, Rename, ThinkPick } from "./bits";
-import Beta from "./Beta";
+import { Item, Menu, ModelPick, Rename, ThinkPick } from "./bits";
 import { PlanNote, USAGE } from "./Accounts";
 import { ComputerPick } from "./Computer";
 import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
@@ -157,16 +156,13 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
       >
         {!count && !live ? (
           <div className="cd-start">
-            {!chat?.files.length && <Beta long />}
             <h2>{chat?.files.length ? tr("What should change?") : tr("What are we making?")}</h2>
             {!chat?.files.length && (
               <ul>
                 {STARTS.map((s) => (
                   <li key={s.title}>
-                    <button type="button" onClick={(e) => go(tr(s.ask), undefined, e.currentTarget)}>
-                      <s.icon size={18} strokeWidth={1.75} />
-                      <b>{tr(s.title)}</b>
-                      <span>{tr(s.ask)}</span>
+                    <button type="button" title={tr(s.ask)} onClick={() => suggest(tr(s.ask))}>
+                      <s.icon size={16} strokeWidth={1.75} /> {tr(s.title)}
                     </button>
                   </li>
                 ))}
@@ -269,8 +265,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
           </ol>
         )}
       </div>
-      <Composer busy={busy} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)}>
-        <KitMenu onKit={onKit} />
+      <Composer busy={busy} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)} onKit={onKit}>
         <ComputerPick onMore={onComputer} />
         <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
         {info?.thinking && <ThinkPick value={p.think} model={info} onChange={chooseThink} />}
@@ -318,8 +313,9 @@ function Flowing({ text, on, onGrow, ...rest }: { text: string; views?: View[]; 
   return <Answer text={shown} live {...rest} />;
 }
 
-/** What goes along with every question, a click away from the box. */
-function KitMenu({ onKit }: { onKit: () => void }) {
+/** What a question can take along, behind one plus: files, and the skills and servers that go with every one. */
+function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void }) {
+  const [inside, setInside] = useState(false);
   const { skills, servers } = kit.use();
   const p = prefs.use();
   const count = skills.filter((s) => p.skills.includes(s.id)).length + servers.filter((s) => p.servers.includes(s.id)).length;
@@ -339,30 +335,42 @@ function KitMenu({ onKit }: { onKit: () => void }) {
     </button>
   );
   return (
-    <Menu
-      label={count ? tr("Skills and servers, {0} on", count) : tr("Skills and servers")}
-      className="icon-btn cd-kit-key"
-      icon={
+    <Menu label={tr("Add to the question")} className="icon-btn" icon={<IconPlus size={19} strokeWidth={1.75} />} onOpen={() => setInside(false)}>
+      {!inside ? (
         <>
-          <IconPuzzle size={17} strokeWidth={1.75} />
-          {count > 0 && <i aria-hidden="true">{count}</i>}
+          <Item icon={<IconPhotoPlus size={16} strokeWidth={1.75} />} act={onFiles}>
+            {tr("Add files to the project")}
+          </Item>
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="menu"
+            onClick={(e) => {
+              e.stopPropagation();
+              setInside(true);
+            }}
+          >
+            <IconPuzzle size={16} strokeWidth={1.75} /> <span>{count ? tr("Skills and servers, {0} on", count) : tr("Skills and servers")}</span> <IconChevronRight size={15} strokeWidth={1.75} />
+          </button>
         </>
-      }
-    >
-      <div className="cd-kit-list">
-        {servers.length > 0 && <p>{tr("MCP servers")}</p>}
-        {servers.map((s) => row(s.id, s.name, p.servers.includes(s.id), flipServer))}
-        <p>{tr("Skills")}</p>
-        {skills.map((s) => row(s.id, tr(s.name), p.skills.includes(s.id), flipSkill))}
-      </div>
-      <button type="button" role="menuitem" onClick={onKit}>
-        <IconSettings size={16} strokeWidth={1.75} /> <span>{tr("Add or change them")}</span>
-      </button>
+      ) : (
+        <>
+          <div className="cd-kit-list">
+            {servers.length > 0 && <p>{tr("MCP servers")}</p>}
+            {servers.map((s) => row(s.id, s.name, p.servers.includes(s.id), flipServer))}
+            <p>{tr("Skills")}</p>
+            {skills.map((s) => row(s.id, tr(s.name), p.skills.includes(s.id), flipSkill))}
+          </div>
+          <button type="button" role="menuitem" onClick={onKit}>
+            <IconSettings size={16} strokeWidth={1.75} /> <span>{tr("Add or change them")}</span>
+          </button>
+        </>
+      )}
     </Menu>
   );
 }
 
-function Composer({ busy, files = [], blind, onSend, onStop, children }: { busy: boolean; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
+function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: { onKit: () => void; busy: boolean; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
   const [text, setText] = useState("");
   const [over, setOver] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -551,9 +559,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, children }: { busy:
         <VoiceRow voice={voice} />
       ) : (
         <div className="cd-box-row">
-          <button type="button" className="icon-btn" aria-label={tr("Add files to the project")} title={tr("Add files to the project")} onClick={() => pick.current?.click()}>
-            <IconPhotoPlus size={17} strokeWidth={1.75} />
-          </button>
+          <AddMenu onFiles={() => pick.current?.click()} onKit={onKit} />
           <input
             ref={pick}
             type="file"

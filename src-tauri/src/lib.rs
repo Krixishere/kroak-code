@@ -1,7 +1,7 @@
+mod account;
 mod chatgpt;
 mod computer;
 mod files;
-mod google;
 mod menu;
 mod net;
 mod shell;
@@ -34,7 +34,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(net::Net::new())
         .manage(chatgpt::Gate::default())
-        .manage(google::Gate::default())
+        .manage(account::Waiting::default())
         .manage(updates::Ready::default())
         .setup(|app| {
             app.manage(vault::Vault::new(app.path().app_local_data_dir()?));
@@ -67,11 +67,10 @@ pub fn run() {
             chatgpt::chatgpt_sign_in,
             chatgpt::chatgpt_stop,
             chatgpt::chatgpt_sign_out,
-            google::google,
-            google::google_sign_in,
-            google::google_stop,
-            google::google_renew,
-            google::google_sign_out,
+            account::account,
+            account::account_in,
+            account::account_stop,
+            account::account_out,
             files::open_link,
             files::save_file,
             files::save_picture,

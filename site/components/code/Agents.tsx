@@ -6,13 +6,13 @@ import { AiLogo } from "@/components/brand-logos";
 import Kropla from "@/components/kropla/Kropla";
 import Seg from "@/components/kropla/Seg";
 import Select from "@/components/kropla/Select";
-import Switch from "@/components/kropla/Switch";
 import { BinMark, CopyButton } from "@/components/ui/Feedback";
 import type { ModelInfo } from "@/lib/ai-models";
 import { addAgent, addFlow, buildTeam, CARD, circles, currentFlow, cut, edit, editAgent, filesOf, flowFrom, flows, join, openFlow, removeAgent, removeFlow, runFlow, stopFlow, TEAMS, tidy, toProject, type Agent, type Flow, type State, type Wire } from "@/lib/code/flows";
 import { shows } from "@/lib/code/site";
 import type { CodeFile } from "@/lib/code/shared";
 import { prefs } from "@/lib/code/store";
+import { Flip } from "./controls";
 import { toast } from "@/lib/toast";
 import { appearSoon, vanish } from "@/lib/vanish";
 import { Follow, sayState, StateMark, Talk, Window, type Shown } from "./AgentView";
@@ -571,10 +571,9 @@ function Side({ flow, agent: a, state, busy, models, siteModel, change, onShow, 
             <ModelPick models={models} value={model} onChange={(id) => editAgent(a.id, { model: id })} />
           </div>
           {models.find((m) => m.id === model)?.thinking && (
-            <button type="button" role="switch" aria-checked={a.think} className="cd-set" onClick={() => editAgent(a.id, { think: !a.think })}>
+            <Flip on={a.think} onFlip={() => editAgent(a.id, { think: !a.think })}>
               <span>{tr("Thinks before it answers")}</span>
-              <Switch on={a.think} />
-            </button>
+            </Flip>
           )}
           <fieldset>
             <legend>{tr("Gets the results of")}</legend>

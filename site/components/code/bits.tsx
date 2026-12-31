@@ -86,7 +86,7 @@ export function ThinkPick({ value, model, onChange }: { value: Prefs["think"]; m
  * A small menu under a button: a pane of glass that closes on a choice, Escape or a click elsewhere. As a "dialog" it
  * holds something to read, and closes on what says data-close.
  */
-export function Menu({ label, icon, className = "icon-btn", children, text, role = "menu", wide }: { label: string; icon: React.ReactNode; text?: React.ReactNode; className?: string; children: React.ReactNode; role?: "menu" | "dialog"; wide?: boolean }) {
+export function Menu({ label, icon, className = "icon-btn", children, text, role = "menu", wide, onOpen }: { label: string; icon: React.ReactNode; text?: React.ReactNode; className?: string; children: React.ReactNode; role?: "menu" | "dialog"; wide?: boolean; onOpen?: () => void }) {
   const pane = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -94,13 +94,24 @@ export function Menu({ label, icon, className = "icon-btn", children, text, role
   useLayoutEffect(() => {
     const m = pane.current;
     if (!m || !open || !button.current) return;
-    const r = button.current.getBoundingClientRect();
-    const w = m.offsetWidth;
-    const h = m.offsetHeight;
-    const up = r.bottom + h + 16 > innerHeight && r.top > innerHeight - r.bottom;
-    m.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
-    m.style.top = `${up ? Math.max(8, r.top - h - 8) : r.bottom + 8}px`;
-    m.dataset.up = String(up);
+    const at = button.current;
+    const place = () => {
+      const r = at.getBoundingClientRect();
+      const w = m.offsetWidth;
+      const h = m.offsetHeight;
+      const up = r.bottom + h + 16 > innerHeight && r.top > innerHeight - r.bottom;
+      // Under its button, to the side where there is room; the tools of the box stand on the left.
+      const right = Boolean(at.closest(".cd-box"));
+      m.style.left = `${Math.max(8, Math.min(right ? r.left : r.right - w, innerWidth - w - 8))}px`;
+      m.dataset.right = String(right);
+      m.style.top = `${up ? Math.max(8, r.top - h - 8) : r.bottom + 8}px`;
+      m.dataset.up = String(up);
+    };
+    place();
+    // Its words may change while it is open.
+    const grows = new ResizeObserver(place);
+    grows.observe(m);
+    return () => grows.disconnect();
   }, [open]);
   useEffect(() => {
     const m = pane.current;
@@ -111,7 +122,12 @@ export function Menu({ label, icon, className = "icon-btn", children, text, role
   }, []);
   return (
     <>
-      <button ref={button} type="button" className={className} aria-label={text ? undefined : label} title={text ? undefined : label} aria-haspopup={role} aria-expanded={open} onClick={() => !open && pane.current?.showPopover()}>
+      <button ref={button} type="button" className={className} aria-label={text ? undefined : label} title={text ? undefined : label} aria-haspopup={role} aria-expanded={open} onClick={() => {
+          if (open) return;
+          onOpen?.();
+          pane.current?.showPopover();
+        }}
+      >
         {icon}
         {text}
       </button>

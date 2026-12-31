@@ -185,8 +185,8 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
         onToggle={toggle}
         onNew={fresh}
         settings={settings !== null}
-        onSettings={() => {
-          setSettings("answers");
+        onSettings={(page = "answers") => {
+          setSettings(page);
           if (isNarrow()) setSide(false);
         }}
         onTab={(t) => {

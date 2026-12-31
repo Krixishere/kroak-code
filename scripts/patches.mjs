@@ -5,18 +5,20 @@
 /** Each: the text to look for, once in the file, and what to put there. With `until`, everything up to that text goes. */
 export const patches = {
   "components/code/Side.tsx": [
-    { find: `import Link from "next/link";\n`, put: "" },
+    { find: `import Link from "next/link";\n`, put: `import { AccountKey } from "./Account";\n` },
     {
       find: `            ) : (
               <Link href="/admin"`,
       until: `            <button type="button" className="cd-key" aria-label={tr("Settings, Ctrl comma")}`,
-      put: `            ) : null}\n`,
+      put: `            ) : (
+              <AccountKey onOpen={() => onSettings("accounts")} />
+            )}\n`,
     },
   ],
   // GSAP is free of charge but not open source, and the app holds nothing that isn't (sync.mjs leaves its file out).
   "lib/code/kit-list.json": [{ find: ` },\n "gsap": {`, until: `\n}`, put: ` }` }],
   "lib/code/prompts.ts": [{ find: `@react-three/fiber, gsap, styled-components`, put: `@react-three/fiber, styled-components` }],
-  "components/code/ChatList.tsx": [{ find: `                      <Item icon={<IconCloudUp`, until: `                      <Item icon={<IconFileDownload`, put: "" }],
+  "components/code/ChatList.tsx": [{ find: `              <Item icon={<IconCloudUp`, until: `              <Item icon={<IconFileDownload`, put: "" }],
   "components/code/Effects.tsx": [{ find: `      {!guest && <p className="cd-hint">`, until: `    </div>\n  );\n}`, put: "" }],
   "components/code/bits.tsx": [
     {
@@ -28,7 +30,7 @@ export const patches = {
   ],
   "components/code/Busy.tsx": [{ find: `[tr("Asking {0}", asked.server), "roam"]`, put: `[asked.at ? tr("Asking {0}", asked.server) : tr("On the computer"), "roam"]` }],
   "components/code/Chat.tsx": [
-    { find: `        <KitMenu onKit={onKit} />`, put: `        <KitMenu onKit={onKit} />\n        <ComputerPick onMore={onComputer} />` },
+    { find: `onKit={onKit}>\n`, put: `onKit={onKit}>\n        <ComputerPick onMore={onComputer} />\n` },
     { find: `onOpenFile, onKit }: {`, put: `onOpenFile, onKit, onComputer }: { onComputer: () => void;` },
     { find: `import Busy from "./Busy";`, put: `import { PlanNote, USAGE } from "./Accounts";\nimport { ComputerPick } from "./Computer";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport Busy from "./Busy";` },
     { find: `onChange={chooseThink} />}\n      </Composer>`, put: `onChange={chooseThink} />}\n        {isChatGpt(model) && <PlanNote />}\n      </Composer>` },
@@ -83,17 +85,17 @@ export const patches = {
     { find: `import Link from "next/link";\nimport { useRouter } from "next/navigation";\n`, put: "" },
     { find: `import Desktop from "./Desktop";\n`, put: "" },
     { find: `          {at === "app" && <Desktop />}\n`, put: "" },
-    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { ComputerPage } from "./Computer";\nimport { AppPage } from "./Updates";\nimport { GoogleHint } from "./Google";` },
+    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { ComputerPage } from "./Computer";\nimport { AppPage } from "./Updates";\nimport { AccountHint } from "./Account";` },
     { find: `export type Page = "answers" | "chat" | "oneprovider" | "claude" | "editor" | "storage" | "app";`, put: `export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";` },
     { find: `const PAGES = [`, put: `const PAGES = [\n  { value: "accounts", label: "Accounts" },\n  { value: "computer", label: "Computer" },` },
     { find: `  { value: "claude", label: "Claude" },\n  { value: "oneprovider", label: "OneProvider" },\n  { value: "storage", label: "Storage" },`, put: `  { value: "storage", label: "Storage" },` },
     { find: `  const guest = useGuest();\n  const box`, put: `  const box` },
-    { find: `options={said(PAGES).filter((x) => !guest || (x.value !== "claude" && x.value !== "oneprovider"))}`, put: `options={said(PAGES)}` },
+    { find: `{said(PAGES).filter((x) => !guest || (x.value !== "claude" && x.value !== "oneprovider")).map(`, put: `{said(PAGES).map(` },
     { find: `          {(at === "claude" || at === "oneprovider") && !guest && <Connection provider={at} {...rest} />}\n`, put: `          {at === "accounts" && <Accounts />}\n          {at === "computer" && <ComputerPage />}\n          {at === "app" && <AppPage />}\n` },
     { find: `          {at === "storage" && (`, until: `        </div>\n      </div>\n    </dialog>`, put: `          {at === "storage" && <Storage />}\n` },
     { find: `type ConnectionName = "claude" | "oneprovider";`, until: `function EditorPage()`, put: "" },
     { find: `function Storage({ onCode }: { onCode: () => void }) {\n  const guest = useGuest();`, put: `function Storage() {` },
-    { find: `clear the browser’s data.")}\n        </p>`, put: `clear the browser’s data.")}\n        </p>\n        <GoogleHint />` },
+    { find: `clear the browser’s data.")}\n        </p>`, put: `clear the browser’s data.")}\n        </p>\n        <AccountHint />` },
     { find: `      <Kept onCode={onCode} />`, until: `      <section>\n        <h3>{tr("Settings")}</h3>`, put: "" },
     { find: `/** The copies on the site.`, put: "", until: null },
     { find: `, onCode, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void; onCode: () => void })`, put: `, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void })` },

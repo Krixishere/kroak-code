@@ -4,7 +4,8 @@ import { listen } from "@tauri-apps/api/event";
 // What the Rust side does for the page. Keys and tokens only ever go in: there is no call that gives one back.
 
 export type ChatGptUser = { name: string; email: string; /** The plan may be used, not only the name. */ plan: boolean };
-export type GoogleUser = { id: string; name: string; email: string };
+/** Somebody signed in at krixishere.org. */
+export type Member = { id: string; name: string; via: "google" | "github" | "discord" | "claude" };
 export type System = { os: "macos" | "windows" | "linux"; version: string; commit: string; built: string; arch: string; /** The version of the system itself. */ on: string; engine: string; tauri: string };
 export type Update = { version: string; notes: string };
 
@@ -23,12 +24,10 @@ export const native = {
   /** False: this computer forgot it, but ChatGPT didn't confirm it. */
   signOut: () => invoke<boolean>("chatgpt_sign_out"),
 
-  /** `ready`: this build knows how to sign in with Google. */
-  google: () => invoke<{ ready: boolean; user: GoogleUser | null }>("google"),
-  googleIn: () => invoke<GoogleUser>("google_sign_in"),
-  googleRenew: () => invoke<void>("google_renew"),
-  googleStop: () => invoke<void>("google_stop"),
-  googleOut: (everywhere: boolean) => invoke<void>("google_sign_out", { everywhere }),
+  account: () => invoke<Member | null>("account"),
+  accountIn: (polish: boolean) => invoke<Member>("account_in", { polish }),
+  accountStop: () => invoke<void>("account_stop"),
+  accountOut: () => invoke<void>("account_out"),
 
   open: (url: string) => invoke<void>("open_link", { url }),
   /** Asks where to, and says whether it was saved. */

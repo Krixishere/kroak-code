@@ -34,7 +34,7 @@ while (todo.length) {
   for (const { fileName: name } of ts.preProcessFile(own ? fs.readFileSync(at, "utf8") : patch(rel, fs.readFileSync(at, "utf8")), true, true).importedFiles) {
     const exact = name.startsWith("@site/");
     const to = exact ? name.slice(6) : name.startsWith("@/") ? name.slice(2) : name.startsWith(".") ? path.join(path.dirname(rel), name) : null;
-    if (to === null || to.endsWith(".css")) continue;
+    if (to === null || /\.css$|\?raw$/.test(to)) continue;
     const found = (!exact && file(path.join(app, to))) || file(path.join(src, to));
     if (found) todo.push(found);
     else missing.add(`${name} in ${rel}`);

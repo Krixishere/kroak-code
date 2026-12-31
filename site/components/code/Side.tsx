@@ -1,11 +1,13 @@
 "use client";
 
+import { AccountKey } from "./Account";
 import { useRef } from "react";
 import { IconArrowLeft, IconBrush, IconCodeXml, IconCpu, IconLogout, IconPanelLeft, IconPlus, IconPuzzle, IconSettings, IconSparkles, IconWorkflow, type Icon } from "@/components/keyline";
 import Beta from "./Beta";
 import ChatList from "./ChatList";
 import { tr } from "@/lib/code/i18n";
 import { useGuest } from "./place";
+import type { Page } from "./Settings";
 
 export const TABS = [
   { id: "code", label: "Code", icon: IconCodeXml },
@@ -21,7 +23,7 @@ export type Tab = (typeof TABS)[number]["id"];
 export const isNarrow = () => innerWidth <= 900;
 
 /**
- * The sidebar: icons for the sections, the projects by name. Closed it is gone; the pointer at the window's edge slides
+ * The sidebar: a new project, the other sections and the conversations, all by name. Closed it is gone; the pointer at the window's edge slides
  * it out over the page for as long as it stays there.
  */
 export default function Side({
@@ -45,7 +47,7 @@ export default function Side({
   onOut: (v: boolean) => void;
   onToggle: () => void;
   onNew: () => void;
-  onSettings: () => void;
+  onSettings: (page?: Page) => void;
   /** The settings are open. */
   settings: boolean;
 }) {
@@ -60,10 +62,9 @@ export default function Side({
     // Far enough, or a flick.
     if (d.by < -90 || (d.by < -20 && d.by / (performance.now() - d.t) < -0.4)) onOut(false);
   };
-  const at = TABS.findIndex((t) => t.id === tab);
   const key = (t: (typeof TABS)[number]) => (
-    <button key={t.id} type="button" className="cd-key" aria-label={tr(t.id === "kit" && guest ? "Skills" : t.label)} aria-current={t.id === tab ? "page" : undefined} onClick={() => onTab(t.id)}>
-      <t.icon size={19} strokeWidth={1.75} />
+    <button key={t.id} type="button" aria-current={t.id === tab ? "page" : undefined} onClick={() => onTab(t.id)}>
+      <t.icon size={17} strokeWidth={1.75} /> {tr(t.id === "kit" && guest ? "Skills" : t.label)}
     </button>
   );
   return (
@@ -96,13 +97,13 @@ export default function Side({
               <IconPanelLeft size={19} strokeWidth={1.75} />
             </button>
             <Beta />
-            <button type="button" className="cd-key" aria-label={tr("New project")} onClick={onNew}>
-              <IconPlus size={20} strokeWidth={1.75} />
-            </button>
           </header>
           <nav aria-label={tr("Sections")}>
-            {TABS.map(key)}
-            <i aria-hidden="true" data-on={at >= 0} style={{ "--at": Math.max(0, at) } as React.CSSProperties} />
+            <button type="button" onClick={onNew}>
+              <IconPlus size={17} strokeWidth={1.75} /> {tr("New project")}
+            </button>
+            {/* The code itself is behind every conversation below. */}
+            {TABS.filter((t) => t.id !== "code").map(key)}
           </nav>
           <ChatList here={tab === "code"} onPick={() => onTab("code")} />
           <footer>
@@ -110,8 +111,10 @@ export default function Side({
               <button type="button" className="cd-key" aria-label={tr("Sign out, {0}", guest.email)} onClick={() => void guest.signOut()}>
                 <IconLogout size={19} strokeWidth={1.75} />
               </button>
-            ) : null}
-            <button type="button" className="cd-key" aria-label={tr("Settings, Ctrl comma")} aria-haspopup="dialog" aria-expanded={settings} onClick={onSettings}>
+            ) : (
+              <AccountKey onOpen={() => onSettings("accounts")} />
+            )}
+            <button type="button" className="cd-key" aria-label={tr("Settings, Ctrl comma")} aria-haspopup="dialog" aria-expanded={settings} onClick={() => onSettings()}>
               <IconSettings size={19} strokeWidth={1.75} />
             </button>
           </footer>

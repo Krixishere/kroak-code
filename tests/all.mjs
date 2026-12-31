@@ -13,5 +13,5 @@ const run = (file, port) =>
       done(code);
     });
   });
-const codes = await Promise.all([run("ui.mjs", 4445), run("google.mjs", 4446)]);
+const codes = await Promise.all([run("ui.mjs", 4445), run("account.mjs", 4446)]);
 process.exit(codes.some(Boolean) ? 1 : 0);

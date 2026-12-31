@@ -1115,6 +1115,16 @@ export const PL: Record<string, string> = {
   "Updates itself": "Sama się aktualizuje",
   "A new version is fetched in the background. You press Restart when it suits you.": "Nowa wersja pobiera się w tle. Naciskasz „Uruchom ponownie”, kiedy Ci pasuje.",
   "Adding it": "Dodaję",
+  "Add to the question": "Dodaj do pytania",
+  "Recent": "Ostatnie",
+  "Keep your conversations": "Zachowaj swoje rozmowy",
+  "Sign in, and Kroak Code saves them on this site under your account. On another computer you sign in the same way and they are there.": "Zaloguj się, a Kroak Code zapisze je na tej stronie, na Twoim koncie. Na innym komputerze logujesz się tak samo i wszystko tam jest.",
+  "Go back to Kroak Code and press Sign in again.": "Wróć do Kroak Code i jeszcze raz naciśnij Zaloguj się.",
+  "Saved are your name there, the number of your account, and your conversations with their projects. Not your e-mail address. You can delete all of it in the app at any time.": "Zapisuje się Twoja nazwa z tego konta, jego numer oraz rozmowy z projektami. Adres e-mail nie. Wszystko możesz w każdej chwili usunąć w aplikacji.",
+  "Kroak Code needs a computer": "Kroak Code działa na komputerze",
+  "To install it, open this page on a computer with Windows or macOS.": "Żeby zainstalować, otwórz tę stronę na komputerze z Windows albo macOS.",
+  "Send the link": "Wyślij link",
+  "Copy the link": "Kopiuj link",
 };
 
 /** One, two to four, five and more. */

@@ -30,13 +30,13 @@ export default function ChatList({ here, onPick }: { /** The open one is on scre
   const shown = list.filter((c) => !find || c.title.toLowerCase().includes(find) || c.messages.some((m) => m.content.toLowerCase().includes(find)));
 
   const drop = (c: Chat) => {
-    const row = () => document.querySelector(`[data-chat="${c.id}"]`);
+    const where = () => document.querySelector(`[data-chat="${c.id}"]`);
     let back = () => {};
-    void vanish(row(), () => (back = removeChat(c.id)));
+    void vanish(where(), () => (back = removeChat(c.id)));
     toast.info(tr("Conversation deleted"), {
       undo: () => {
         back();
-        appearSoon(row);
+        appearSoon(where);
       },
     });
   };
@@ -57,6 +57,55 @@ export default function ChatList({ here, onPick }: { /** The open one is on scre
     }
   };
 
+  const row = (c: Chat) => (
+    <li key={c.id} data-chat={c.id} data-on={here && c.id === open}>
+      {naming === c.id ? (
+        <Rename value={c.title} label={tr("Name of the conversation")} onSave={(v) => rename(c.id, v)} onDone={() => setNaming(null)} />
+      ) : (
+        <div className="cd-row">
+          <button
+            type="button"
+            aria-current={(here && c.id === open) || undefined}
+            onClick={() => {
+              openChat(c.id);
+              onPick();
+            }}
+          >
+            <span className="cd-mark">
+              <Mark chat={c} live={live[c.id]} />
+            </span>
+            <b>{c.title || tr("New project")}</b>
+          </button>
+          <Menu label={tr("More for {0}", c.title || tr("New project"))} icon={<IconMore size={16} />}>
+            <>
+              <p>
+                {when(c.at)}
+                {c.files.length > 0 && `, ${many(c.files.length, "file")}`}
+              </p>
+              <Item icon={<IconPencil size={16} strokeWidth={1.75} />} act={() => setNaming(c.id)}>
+                {tr("Rename")}
+              </Item>
+              <Item icon={c.pinned ? <IconPinOff size={16} strokeWidth={1.75} /> : <IconPin size={16} strokeWidth={1.75} />} act={() => pinChat(c.id)}>
+                {c.pinned ? tr("Unpin") : tr("Pin")}
+              </Item>
+              <Item icon={<IconCopy size={16} strokeWidth={1.75} />} act={() => void copyId(c)}>
+                {tr("Copy its ID")}
+              </Item>
+              <Item icon={<IconFileDownload size={16} strokeWidth={1.75} />} act={() => download(exportChats([c]), `${fileName(c.title)}.json`)}>
+                {tr("Export")}
+              </Item>
+              <Item icon={<BinMark />} act={() => drop(c)} danger>
+                {tr("Delete")}
+              </Item>
+            </>
+          </Menu>
+        </div>
+      )}
+    </li>
+  );
+  const pinned = shown.filter((c) => c.pinned);
+  const rest = shown.filter((c) => !c.pinned);
+
   return (
     <section className="cd-list" aria-label={tr("Conversations")}>
       {list.length > 4 && (
@@ -65,55 +114,20 @@ export default function ChatList({ here, onPick }: { /** The open one is on scre
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search")} aria-label={tr("Search the conversations")} />
         </label>
       )}
-      <ul>
-        {shown.map((c) => (
-            <li key={c.id} data-chat={c.id} data-on={here && c.id === open}>
-              {naming === c.id ? (
-                <Rename value={c.title} label={tr("Name of the conversation")} onSave={(v) => rename(c.id, v)} onDone={() => setNaming(null)} />
-              ) : (
-                <div className="cd-row">
-                  <button
-                    type="button"
-                    aria-current={(here && c.id === open) || undefined}
-                    onClick={() => {
-                      openChat(c.id);
-                      onPick();
-                    }}
-                  >
-                    <span className="cd-mark">
-                      <Mark chat={c} live={live[c.id]} />
-                    </span>
-                    <b>{c.title || tr("New project")}</b>
-                    {c.pinned && <IconPin size={13} strokeWidth={1.75} aria-label={tr("Pinned")} />}
-                  </button>
-                  <Menu label={tr("More for {0}", c.title || tr("New project"))} icon={<IconMore size={16} />}>
-                    <>
-                      <p>
-                        {when(c.at)}
-                        {c.files.length > 0 && `, ${many(c.files.length, "file")}`}
-                      </p>
-                      <Item icon={<IconPencil size={16} strokeWidth={1.75} />} act={() => setNaming(c.id)}>
-                        {tr("Rename")}
-                      </Item>
-                      <Item icon={c.pinned ? <IconPinOff size={16} strokeWidth={1.75} /> : <IconPin size={16} strokeWidth={1.75} />} act={() => pinChat(c.id)}>
-                        {c.pinned ? tr("Unpin") : tr("Pin")}
-                      </Item>
-                      <Item icon={<IconCopy size={16} strokeWidth={1.75} />} act={() => void copyId(c)}>
-                        {tr("Copy its ID")}
-                      </Item>
-                      <Item icon={<IconFileDownload size={16} strokeWidth={1.75} />} act={() => download(exportChats([c]), `${fileName(c.title)}.json`)}>
-                        {tr("Export")}
-                      </Item>
-                      <Item icon={<BinMark />} act={() => drop(c)} danger>
-                        {tr("Delete")}
-                      </Item>
-                    </>
-                  </Menu>
-                </div>
-              )}
-            </li>
-        ))}
-      </ul>
+      <div className="cd-lists">
+        {pinned.length > 0 && (
+          <>
+            <h2>{tr("Pinned")}</h2>
+            <ul>{pinned.map(row)}</ul>
+          </>
+        )}
+        {rest.length > 0 && (
+          <>
+            <h2>{tr("Recent")}</h2>
+            <ul>{rest.map(row)}</ul>
+          </>
+        )}
+      </div>
       {ready && !shown.length && find && <p className="cd-none">{tr("Nothing matches.")}</p>}
     </section>
   );

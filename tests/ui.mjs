@@ -48,6 +48,9 @@ const ask = async (words) => {
 await step("nothing is connected at first", async () => {
   await app.sees("Nothing is connected yet");
   assert.equal(seen.length, 0, "a fresh app asks nobody anything");
+  await app.press("Skip for now");
+  await app.until(() => !document.querySelector("dialog[open]"));
+  assert.equal(seen.length, 0, "nor does a skipped sign-in");
 });
 await step("the sign never stands behind words", async () => {
   const stands = () =>
@@ -189,7 +192,7 @@ await step("takes a key of a service from models/, and answers with it", async (
   const names = await app.run(() => [...document.querySelectorAll(".cd-model b")].map((b) => b.innerText));
   assert.ok(names.includes("Mistral Small · Mistral") && !names.includes("Mistral Large · Mistral"), "only what the service has");
   await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.innerText.includes("Codestral")).click());
-  await app.press("Code", ".cd-left");
+  await app.press("Make a small page", ".cd-lists");
   const before = await app.run(() => document.body.innerText.split("It is done.").length);
   await ask("With Codestral, please");
   await app.until((n) => document.body.innerText.split("It is done.").length > n, before);
@@ -205,7 +208,7 @@ await step("takes a key of a service from models/, and answers with it", async (
   await app.press("Models", ".cd-left");
   await app.until(() => document.querySelector("button.cd-model"));
   await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.querySelector("b").innerText === "GPT-6.1").click());
-  await app.press("Code", ".cd-left");
+  await app.press("Make a small page", ".cd-lists");
   await settings("Accounts");
 });
 await step("a key goes to its own host only", async () => {
@@ -310,9 +313,9 @@ await step("works on its own only after one more look", async () => {
 });
 await step("every tab opens", async () => {
   await app.until(() => !document.querySelector("dialog[open]"));
-  for (const name of ["Agents", "Images", "Effects", "Skills and servers", "Models", "Code"]) {
+  for (const name of ["Agents", "Images", "Effects", "Skills and servers", "Models"]) {
     await app.press(name, ".cd-left");
-    await app.until((n) => document.querySelector(".cd-left [aria-current=page]")?.getAttribute("aria-label") === n && [...document.querySelector(".cd-main").children].at(-1).innerText.trim().length > 40, name);
+    await app.until((n) => document.querySelector(".cd-left nav [aria-current=page]")?.innerText.trim() === n && [...document.querySelector(".cd-main").children].at(-1).innerText.trim().length > 40, name);
   }
 });
 await step("the models say what they can", async () => {
@@ -327,7 +330,7 @@ await step("the models say what they can", async () => {
   await app.sees("providers");
   await app.wait(400);
   await picture("models");
-  await app.press("Code", ".cd-left");
+  await app.press("Make a small page", ".cd-lists");
 });
 await step("tells about itself", async () => {
   await settings("App");

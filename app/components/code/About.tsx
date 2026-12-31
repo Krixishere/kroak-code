@@ -6,6 +6,7 @@ import { locale, tr } from "@/lib/code/i18n";
 import { makeState } from "@/lib/code/store";
 import { native, type System } from "@/lib/native";
 import { hidePop, showPop } from "@/lib/pop";
+import { whatsNew } from "@/lib/whats-new";
 
 /** What this app is, which build of it, what it runs on, and where its people are. */
 const REPO = "https://github.com/Krixishere/kroak-code";
@@ -78,9 +79,16 @@ export default function About() {
           <a className="btn btn-outline" href={REPO} target="_blank" rel="noreferrer">
             <IconBrandGithub size={16} stroke={1.75} /> GitHub
           </a>
-          <a className="btn btn-outline" href={s ? `${REPO}/releases/tag/v${s.version}` : `${REPO}/releases`} target="_blank" rel="noreferrer">
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              close();
+              whatsNew.set({ open: true });
+            }}
+          >
             <IconSparkles size={16} strokeWidth={1.75} /> {tr("What’s new")}
-          </a>
+          </button>
         </nav>
         <footer>
           <span>© 2026 krix</span>

@@ -23,6 +23,7 @@ const parts = {
     agent: navigator.userAgent,
   })`,
   build: `(async () => {${tools}
+    await press("Skip for now"); await until(() => !document.querySelector("dialog[open]"));
     await press("Continue with ChatGPT"); await press("Continue with ChatGPT", "dialog"); await press("Got it"); await press("Close", "dialog");
     await until(() => !document.querySelector("dialog[open]"));
     const box = document.querySelector(".cd-box textarea");
@@ -35,7 +36,7 @@ const parts = {
   // The drop of the row, picked up and held between two words, by a finger of its own: the mouse of the Mac would let go
   held: `(() => {
     Element.prototype.setPointerCapture = () => {};
-    const [, one, two] = document.querySelectorAll("dialog.cd-prefs .kp-seg:first-of-type > button");
+    const [one, two] = document.querySelector("dialog.cd-prefs .kp-seg").querySelectorAll(":scope > button");
     const [a, b] = [one, two].map((e) => e.getBoundingClientRect());
     const send = (name, x, buttons) => one.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, buttons, pointerId: 77, clientX: x, clientY: a.top + a.height / 2 }));
     send("pointerdown", a.left + a.width / 2, 1);
@@ -48,7 +49,9 @@ const parts = {
     setTimeout(() => key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })), 1500);
   })(); 1`,
   models: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelector(".cd-left > header > .cd-key").click(); await wait(800); await press("Models", ".cd-left"); })(); 1`,
-  google: `(async () => {${tools} await press("Settings"); await press("Accounts", "dialog"); await press("Continue with Google", "dialog"); })(); 1`,
+  account: `(async () => {${tools} await press("Settings"); await press("Accounts", "dialog"); await press("Sign in", "dialog [data-account=out]"); })(); 1`,
+  new: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); localStorage.setItem("kroak:version", "0.0.1"); location.reload(); })(); 1`,
+  page: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); await press("Make a small page", ".cd-lists"); })(); 1`,
   folded: `(async () => {${tools} document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
 };
 const what = process.argv[2];

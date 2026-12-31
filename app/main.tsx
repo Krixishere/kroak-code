@@ -23,12 +23,13 @@ import GlobalToast from "@/components/ui/GlobalToast";
 import TooltipLayer from "@/components/ui/TooltipLayer";
 import Studio from "@/components/code/Studio";
 import About from "@/components/code/About";
-import { UpdateNote } from "@/components/code/Updates";
+import { UpdateNote, WhatsNew } from "@/components/code/Updates";
+import { Welcome } from "@/components/code/Account";
 import { PlanWelcome } from "@/components/code/Accounts";
 import { ComputerAsk } from "@/components/code/Computer";
 import { accounts, wakeChatGpt } from "@/lib/accounts";
 import { wakeComputer } from "@/lib/computer";
-import { wakeGoogle } from "@/lib/sync";
+import { wakeAccount } from "@/lib/sync";
 import { studioProps } from "@/lib/code/studio-props";
 import { native } from "@/lib/native";
 import { patchFetch } from "@/lib/net";
@@ -55,6 +56,8 @@ function App({ first }: { first: Props }) {
           </main>
         </div>
       </div>
+      <Welcome />
+      <WhatsNew />
       <PlanWelcome />
       <About />
       <ComputerAsk />
@@ -73,7 +76,7 @@ if (navigator.vendor.startsWith("Apple")) document.documentElement.dataset.webki
 void native.system().then((s) => (document.documentElement.dataset.os = s.os));
 void wakeChatGpt();
 void wakeComputer();
-void wakeGoogle();
+void wakeAccount();
 void studioProps().then((first) =>
   createRoot(document.getElementById("root")!).render(
     <StrictMode>

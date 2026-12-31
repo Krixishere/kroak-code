@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { AiLogo } from "@/components/brand-logos";
 import { IconDownload, IconExternalLink, IconRefresh, IconUpload, IconX } from "@/components/keyline";
 import Seg from "@/components/kropla/Seg";
-import Slider from "@/components/kropla/Slider";
-import Switch from "@/components/kropla/Switch";
 import { Action, Hold } from "@/components/ui/Buttons";
 import { BinMark } from "@/components/ui/Feedback";
 import { isClaude, isOneProvider, type ModelInfo } from "@/lib/ai-models";
@@ -21,12 +19,13 @@ import { withPasskey, type StepUpResult } from "@/lib/stepup-client";
 import { toast } from "@/lib/toast";
 import { vanish } from "@/lib/vanish";
 import { ModelPick, ThinkPick, when } from "./bits";
+import { Flip as Switch, Slider } from "./controls";
 import { many, said, say, tr } from "@/lib/code/i18n";
 import { usePlace } from "./place";
 import Accounts from "./Accounts";
 import { ComputerPage } from "./Computer";
 import { AppPage } from "./Updates";
-import { GoogleHint } from "./Google";
+import { AccountHint } from "./Account";
 
 export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";
 const PAGES = [
@@ -75,8 +74,14 @@ export default function Settings({ page, onPage, ...rest }: Props & { page: Page
           <button type="button" className="icon-btn" aria-label={tr("Close")} onClick={() => onPage(null)}>
             <IconX size={18} strokeWidth={1.75} />
           </button>
-          {at && <Seg label={tr("Settings")} tabs value={at} onChange={onPage} options={said(PAGES)} />}
         </header>
+        <nav className="cd-prefs-nav" aria-label={tr("Settings")}>
+          {said(PAGES).map((x) => (
+            <button key={x.value} type="button" aria-current={x.value === at ? "page" : undefined} onClick={() => onPage(x.value)}>
+              {x.label}
+            </button>
+          ))}
+        </nav>
         <div className="cd-settings" key={at}>
           {at === "answers" && <Answers {...rest} />}
           {at === "chat" && <ChatPage />}
@@ -97,12 +102,9 @@ type OnOff = { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof 
 function Flip({ of, name, note, onFlip }: { of: OnOff; name: string; note?: string; onFlip?: (on: boolean) => void }) {
   const on = prefs.use()[of];
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      className="cd-set"
-      onClick={() => {
+    <Switch
+      on={on}
+      onFlip={() => {
         setPrefs({ [of]: !on });
         onFlip?.(!on);
       }}
@@ -111,8 +113,7 @@ function Flip({ of, name, note, onFlip }: { of: OnOff; name: string; note?: stri
         {name}
         {note && <small>{note}</small>}
       </span>
-      <Switch on={on} />
-    </button>
+    </Switch>
   );
 }
 
@@ -245,7 +246,7 @@ function Storage() {
         <p className="cd-hint">
           {many(kept.length, "conversation")}, {many(teams.length, "team")}, {many(art.length, "picture")}{tr(". They stay on this device and go when you clear the browser’s data.")}
         </p>
-        <GoogleHint />
+        <AccountHint />
         <div className="cd-btns">
           <button type="button" className="btn btn-outline" disabled={!kept.length} onClick={() => download(exportChats(kept), "kroak-code.json")}>
             <IconDownload size={16} strokeWidth={1.75} /> {tr("Export conversations")}

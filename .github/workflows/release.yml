@@ -30,9 +30,6 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-      # What Google knows the app by. Without them the app has no sign-in with Google.
-      KROAK_GOOGLE_ID: ${{ vars.KROAK_GOOGLE_ID }}
-      KROAK_GOOGLE_SECRET: ${{ secrets.KROAK_GOOGLE_SECRET }}
       # Else the window of the .dmg stays bare here: no picture, and the two icons wherever they fall.
       TAURI_BUNDLER_DMG_IGNORE_CI: "true"
     steps:
@@ -240,5 +237,7 @@ jobs:
         run: |
           node scripts/latest.mjs out "$GITHUB_REPOSITORY"
           rm out/*.sig
+          mv out/notes.md notes.md
+          printf '\n\n[Code signing policy](https://github.com/%s/blob/main/CODE_SIGNING.md), [Privacy](https://github.com/%s/blob/main/PRIVACY.md)\n' "$GITHUB_REPOSITORY" "$GITHUB_REPOSITORY" >> notes.md
           gh release create "v${{ steps.new.outputs.v }}" out/* --target "$GITHUB_SHA" --title "Kroak Code ${{ steps.new.outputs.v }}" --generate-notes \
-            --notes "[Code signing policy](https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING.md), [Privacy](https://github.com/$GITHUB_REPOSITORY/blob/main/PRIVACY.md)"
+            --notes-file notes.md
