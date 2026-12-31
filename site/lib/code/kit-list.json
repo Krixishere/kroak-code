@@ -232,12 +232,5 @@
   "needs": [
    "react"
   ]
- },
- "gsap": {
-  "names": [
-   "gsap",
-   "gsap/ScrollTrigger"
-  ],
-  "needs": []
  }
 }

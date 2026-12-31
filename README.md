@@ -65,6 +65,10 @@ npm run tauri build
 
 Fix a mistake, add a model, correct a text: [CONTRIBUTING.md](CONTRIBUTING.md) says how. A bot reads every pull request, and nothing is taken in without the owner's approval. A security hole goes [here](SECURITY.md), where only the owner reads it. What leaves your computer stands in [PRIVACY.md](PRIVACY.md).
 
+## Code signing policy
+
+The installer for Windows isn't signed yet, and Windows warns you about that. How signing is going to work, who approves it and what is signed: [CODE_SIGNING.md](CODE_SIGNING.md).
+
 ## Release
 
 Raise `version` in `package.json` and push to `main`. GitHub builds both systems, starts them, and publishes the release. It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, the other half of the public key in `src-tauri/tauri.conf.json`. Without that key no installed app will ever take an update again, so keep a copy.

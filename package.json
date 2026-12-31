@@ -6,9 +6,10 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/before-install.mjs && vite build",
     "check": "tsc --noEmit",
     "test": "node tests/ui.mjs",
+    "licences": "node scripts/licences.mjs",
     "models": "node scripts/models.mjs",
     "sync": "node scripts/sync.mjs",
     "tauri": "tauri"

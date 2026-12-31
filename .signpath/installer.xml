@@ -1,0 +1,10 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Kroak-Code-windows.exe" product-name="Kroak Code" product-version="${version}">
+      <authenticode-sign description="Kroak Code" description-url="https://github.com/Krixishere/kroak-code" />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

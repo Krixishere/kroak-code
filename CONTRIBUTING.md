@@ -19,6 +19,7 @@ Fixes, models, translations and ideas are welcome. You don't need to ask before 
    ```bash
    npm ci
    npm run models
+   npm run licences
    npm run check
    npx tauri build --debug --no-bundle
    npm test
@@ -37,6 +38,7 @@ Fixes, models, translations and ideas are welcome. You don't need to ask before 
 - Tracking, ads, or anything that sends data where the person didn't choose to
 - A weaker protection of keys, projects or the computer, also behind a setting
 - A new dependency for what a few lines can do
+- Anything that isn't open source, also when it costs nothing. `npm run licences` checks the packages; for code, pictures and typefaces say where they are from
 - Changes you can't explain. An AI may help you write them, but you answer for every line
 
 ## Style

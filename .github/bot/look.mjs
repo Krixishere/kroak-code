@@ -7,7 +7,7 @@ export const code = (s) => `\`${String(s).replace(/[^\x20-\x7e]|`/g, "?").slice(
 
 /** The first that fits counts. `care`: a mistake here can reach keys, computers or releases. */
 export const AREAS = [
-  { test: /^\.github\//, name: "GitHub", label: "github", care: "This runs on GitHub and decides what is tested. A changed check may say yes to anything." },
+  { test: /^\.(github|signpath)\//, name: "GitHub", label: "github", care: "This runs on GitHub and decides what is tested. A changed check may say yes to anything." },
   { test: /(^|\/)(package(-lock)?\.json|Cargo\.(toml|lock)|\.npmrc|\.cargo\/.*|rust-toolchain.*)$/, name: "Dependencies", label: "dependencies", care: "Code by others that becomes part of the app. Look up each new name." },
   { test: /^src-tauri\/(tauri\.conf\.json|capabilities\/)/, name: "What the window may do", label: "rust", care: "Permissions of the window, and the key that updates are checked with." },
   { test: /^src-tauri\//, name: "Rust", label: "rust", care: "Keys, requests and commands on the computer of whoever uses the app." },

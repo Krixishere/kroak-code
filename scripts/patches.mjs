@@ -13,6 +13,9 @@ export const patches = {
       put: `            ) : null}\n`,
     },
   ],
+  // GSAP is free of charge but not open source, and the app holds nothing that isn't (sync.mjs leaves its file out).
+  "lib/code/kit-list.json": [{ find: ` },\n "gsap": {`, until: `\n}`, put: ` }` }],
+  "lib/code/prompts.ts": [{ find: `@react-three/fiber, gsap, styled-components`, put: `@react-three/fiber, styled-components` }],
   "components/code/ChatList.tsx": [{ find: `                      <Item icon={<IconCloudUp`, until: `                      <Item icon={<IconFileDownload`, put: "" }],
   "components/code/Effects.tsx": [{ find: `      {!guest && <p className="cd-hint">`, until: `    </div>\n  );\n}`, put: "" }],
   "components/code/bits.tsx": [
@@ -99,10 +102,6 @@ export const patches = {
     { find: `<dt>{tr("Server")}</dt>`, put: `<dt>{tr(s.at ? "Server" : "Where")}</dt>` },
   ],
   // Light on nothing instead of light on black, so that the glass of the window goes on between the shapes.
-  "components/code/wave-field.ts": [
-    { find: `alpha: false, antialias`, put: `alpha: true, antialias` },
-    { find: `color = vec4(texelFetch(uScene, at, 0).rgb + glow, 1.0);`, put: `vec3 light = min(texelFetch(uScene, at, 0).rgb + glow, 1.0);\n  color = vec4(light, max(light.r, max(light.g, light.b)));` },
-  ],
   // The same API at another address, for the services in models/. They refuse a level of thinking in their own ways.
   "lib/tomdacat.ts": [
     { find: `export type Credentials = { key: string; password?: string;`, put: `export type Credentials = { key: string; url?: string; password?: string;` },

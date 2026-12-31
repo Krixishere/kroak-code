@@ -1,0 +1,5 @@
+# For a pipeline policy in SignPath, as an external definition: a signature is only for what GitHub's own machines built.
+github-build-policies:
+  version: "1.0"
+  runners:
+    require_github_hosted: true

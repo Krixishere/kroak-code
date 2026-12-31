@@ -1,0 +1,56 @@
+Privacy
+
+Kroak Code has no server of its own and counts nothing: no analytics, no crash reports, no account with us.
+
+Conversations and projects
+  Where: On your computer
+  Who gets it: Nobody, until you ask something
+
+A question, with the files, pictures and earlier messages it needs
+  Who gets it: The service of the model you picked
+
+What the AI reads on your computer, and what its commands answer
+  Who gets it: The same service, if you allowed it
+
+Keys and the ChatGPT sign-in
+  Where: Encrypted on your computer, the key to them in the Keychain or the Credential Manager
+  Who gets it: Each only to the service it is from
+
+A look for a new version, every four hours
+  Who gets it: GitHub, which sees your internet address as with any download. You can switch it off under Settings, App
+
+A few more things leave the computer only because you do something:
+
+- A server or a skill you connect gets what the AI asks it for.
+- A project you open can load what its own code asks for, such as a typeface or a picture.
+- Dictation uses the speech recognition that the system’s browser engine has, and its maker (Apple or Microsoft) may get your voice for that. The model you picked then tidies the words up.
+
+What a service does with your questions stands in its own rules. Services listed under Added by the community were added by contributors and looked at by the owner of the project. That isn't a promise about how the service treats your data, so read its rules before you use it.
+
+To delete everything, sign out and remove your keys under Settings, Accounts, clear the conversations under Settings, Storage, and uninstall the app.
+
+This describes what the code does. If you find that it does something else, that is a security report.
+
+Licence
+
+MIT License
+
+Copyright (c) 2026 krix
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

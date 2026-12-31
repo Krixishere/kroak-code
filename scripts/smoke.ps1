@@ -13,6 +13,13 @@ $look = Start-Process $Setup -PassThru
 Start-Sleep 5
 if ($look.HasExited) { throw "The installer doesn't open." }
 Picture setup
+# The page after the welcome: what leaves the computer, and the licence.
+Add-Type -AssemblyName System.Windows.Forms
+if ((New-Object -ComObject WScript.Shell).AppActivate($look.Id)) {
+  [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+  Start-Sleep 2
+  Picture setup-privacy
+}
 Stop-Process -Id $look.Id
 
 # Seconds until something stands in the window, which is black until then.

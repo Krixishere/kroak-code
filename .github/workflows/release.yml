@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths: [package.json, .github/workflows/release.yml, "scripts/smoke.*", scripts/latest.mjs]
   workflow_dispatch:
+    inputs:
+      trial:
+        description: Try the signing for Windows, with a certificate nobody trusts. Publishes nothing
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -21,9 +25,10 @@ jobs:
           - { on: windows-2025, name: windows, args: "--bundles nsis" }
           - { on: macos-26, name: macos, args: "--bundles app,dmg --target universal-apple-darwin" }
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 60
+    # For Windows somebody may have to approve two signatures in between.
+    timeout-minutes: ${{ matrix.name == 'windows' && 350 || 60 }}
     env:
-      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
       # Else the window of the .dmg stays bare here: no picture, and the two icons wherever they fall.
       TAURI_BUNDLER_DMG_IGNORE_CI: "true"
@@ -47,15 +52,109 @@ jobs:
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: npm ci
       # Without the key it still builds, only nothing that an installed app would accept as an update.
-      - shell: bash
+      - name: Build for macOS
+        if: matrix.name == 'macos'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          rm -rf src-tauri/target/release/bundle src-tauri/target/universal-apple-darwin/release/bundle
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+          rm -rf src-tauri/target/universal-apple-darwin/release/bundle
+          if [ "$HAS_KEY" = true ]; then
             npx tauri build ${{ matrix.args }}
           else
             echo "::warning::TAURI_SIGNING_PRIVATE_KEY isn't set: no release will come of this."
             npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
           fi
+
+      # For Windows the program is signed, then packed, then the installer is signed, and the signature for updates comes last:
+      # it is over the file as people get it. With no SignPath set up (.signpath/README.md), the same steps go without signing.
+      - name: Build for Windows
+        id: win
+        if: matrix.name == 'windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+          TRIAL: ${{ inputs.trial == true }}
+        run: |
+          rm -rf src-tauri/target/release/bundle
+          npx tauri build --no-bundle
+          node scripts/nsis-type.mjs src-tauri/target/release/kroak-code.exe
+          mkdir -p to-sign/app to-sign/installer
+          cp src-tauri/target/release/kroak-code.exe to-sign/app/
+          v=$(node -p "require('./package.json').version")
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          # Somebody has to approve each signature, so it is asked for only when a version is about to come out.
+          if [ "$TRIAL" = true ]; then echo "sign=trial" >> "$GITHUB_OUTPUT"
+          elif [ "$SIGNPATH" = true ] && ! gh release view "v$v" > /dev/null 2>&1; then echo "sign=signpath" >> "$GITHUB_OUTPUT"; fi
+      - name: Hand over the program
+        id: app
+        if: steps.win.outputs.sign == 'signpath'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-app
+          path: to-sign/app
+          retention-days: 1
+      - name: Sign the program
+        if: steps.win.outputs.sign == 'signpath'
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: kroak-code
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.app.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: "9000"
+          output-artifact-directory: to-sign/app
+          parameters: |
+            version: "${{ steps.win.outputs.v }}"
+      - name: Sign the program for a trial
+        if: steps.win.outputs.sign == 'trial'
+        shell: pwsh
+        run: ./scripts/sign-trial.ps1 to-sign/app/kroak-code.exe
+      - name: Pack the installer
+        if: matrix.name == 'windows'
+        shell: bash
+        run: |
+          cp to-sign/app/kroak-code.exe src-tauri/target/release/kroak-code.exe
+          npx tauri bundle --bundles nsis --no-binary-patching --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe to-sign/installer/Kroak-Code-windows.exe
+      - name: Hand over the installer
+        id: installer
+        if: steps.win.outputs.sign == 'signpath'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-installer
+          path: to-sign/installer
+          retention-days: 1
+      - name: Sign the installer
+        if: steps.win.outputs.sign == 'signpath'
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: kroak-code
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: "9000"
+          output-artifact-directory: to-sign/installer
+          parameters: |
+            version: "${{ steps.win.outputs.v }}"
+      - name: Sign the installer for a trial
+        if: steps.win.outputs.sign == 'trial'
+        shell: pwsh
+        run: ./scripts/sign-trial.ps1 to-sign/installer/Kroak-Code-windows.exe
+      - name: Look at the signatures
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: ./scripts/signed.ps1 to-sign/installer/Kroak-Code-windows.exe to-sign/app/kroak-code.exe "${{ steps.win.outputs.v }}" "${{ steps.win.outputs.sign }}"
+      - name: Sign it as an update
+        if: matrix.name == 'windows' && env.HAS_KEY == 'true'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: npx tauri signer sign --app-version "${{ steps.win.outputs.v }}" to-sign/installer/Kroak-Code-windows.exe
       # What it may do on a computer hangs on the system, so it is tried on each.
       - run: cargo test --lib
         working-directory: src-tauri
@@ -64,13 +163,11 @@ jobs:
         run: |
           mkdir out
           if [ ${{ matrix.name }} = windows ]; then
-            b=src-tauri/target/release/bundle/nsis
-            cp "$b/"*-setup.exe "out/Kroak-Code-windows.exe"
-            [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || cp "$b/"*-setup.exe.sig "out/Kroak-Code-windows.exe.sig"
+            cp to-sign/installer/Kroak-Code-windows.exe* out/
           else
             b=src-tauri/target/universal-apple-darwin/release/bundle
             cp "$b/dmg/"*.dmg "out/Kroak-Code-macos.dmg"
-            if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            if [ "$HAS_KEY" = true ]; then
               cp "$b/macos/"*.app.tar.gz "out/Kroak-Code-macos.app.tar.gz"
               cp "$b/macos/"*.app.tar.gz.sig "out/Kroak-Code-macos.app.tar.gz.sig"
             fi
@@ -111,6 +208,7 @@ jobs:
 
   publish:
     needs: build
+    if: inputs.trial != true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -139,4 +237,5 @@ jobs:
         run: |
           node scripts/latest.mjs out "$GITHUB_REPOSITORY"
           rm out/*.sig
-          gh release create "v${{ steps.new.outputs.v }}" out/* --target "$GITHUB_SHA" --title "Kroak Code ${{ steps.new.outputs.v }}" --generate-notes
+          gh release create "v${{ steps.new.outputs.v }}" out/* --target "$GITHUB_SHA" --title "Kroak Code ${{ steps.new.outputs.v }}" --generate-notes \
+            --notes "[Code signing policy](https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING.md), [Privacy](https://github.com/$GITHUB_REPOSITORY/blob/main/PRIVACY.md)"

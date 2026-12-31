@@ -54,5 +54,11 @@ const parts = ["look.js", "bot-room.js", ...fs.readdirSync(path.join(from, "publ
 fs.rmSync(path.join(here, "public"), { recursive: true, force: true });
 for (const f of parts) put(path.join(from, "public", f), path.join(here, "public", f));
 fs.cpSync(path.join(from, "public/kit"), path.join(here, "public/kit"), { recursive: true });
+// Not open source, so not in the app.
+const kit = path.join(here, "public/kit");
+fs.rmSync(path.join(kit, "gsap.js"));
+const line = `\n\n${"-".repeat(72)}\n\n`;
+const notes = fs.readFileSync(path.join(kit, "licences.txt"), "utf8").split(line);
+fs.writeFileSync(path.join(kit, "licences.txt"), notes.filter((n) => !/^gsap \d/.test(n)).join(line));
 console.log(`${taken.size} files, ${styles.length} stylesheets and ${parts.length} scripts taken from the site.`);
 if (missing.size) console.log("Not found:\n  " + [...missing].join("\n  "));
