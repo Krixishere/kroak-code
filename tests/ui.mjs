@@ -6,6 +6,16 @@ import { play, seen, start } from "./app.mjs";
 
 const shots = process.argv[2];
 if (shots) fs.mkdirSync(shots, { recursive: true });
+// Of what stands in the folders now, not of an earlier build.
+const root = path.resolve(import.meta.dirname, "..");
+const built = fs.statSync(path.join(root, "src-tauri/target/debug/kroak-code")).mtimeMs;
+for (const folder of ["app", "site", "public", "src-tauri/src"])
+  for (const f of fs.readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true }))
+    if (f.isFile() && fs.statSync(path.join(f.parentPath, f.name)).mtimeMs > built) {
+      console.error(`${path.join(folder, f.name)} is newer than the app. Build it first: npx tauri build --debug --no-bundle`);
+      process.exit(1);
+    }
+
 let app = await start();
 const picture = (name) => (shots ? app.picture(path.join(shots, `${name}.png`)) : undefined);
 const last = (p, host = "api.openai.com") => seen.filter((r) => r.host === host && r.path === p).at(-1);
@@ -160,6 +170,17 @@ await step("speaks Polish", async () => {
   await app.press("Aplikacja", "dialog");
   await app.wait(700);
   await picture("app-page");
+});
+await step("says what a beta means", async () => {
+  await app.press("Zamknij", "dialog[open]");
+  await app.until(() => !document.querySelector("dialog[open]"));
+  await app.press("Beta", ".cd-left");
+  await app.sees("Kroak Code jest w wersji beta");
+  await app.sees("Eksportuj rozmowy");
+  await app.wait(500);
+  await picture("beta");
+  await app.press("Zamknij", ".cd-menu:popover-open");
+  await app.until(() => !document.querySelector(".cd-menu:popover-open"));
 });
 const { home } = app;
 await app.end();

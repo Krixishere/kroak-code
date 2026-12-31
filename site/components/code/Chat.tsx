@@ -21,6 +21,7 @@ import { toast } from "@/lib/toast";
 import { Answer } from "./Answer";
 import { Thought } from "./Thought";
 import { Menu, ModelPick, Rename, ThinkPick } from "./bits";
+import Beta from "./Beta";
 import { PlanNote, USAGE } from "./Accounts";
 import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
 import Busy from "./Busy";
@@ -154,6 +155,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit }: { c
       >
         {!count && !live ? (
           <div className="cd-start">
+            {!chat?.files.length && <Beta long />}
             <h2>{chat?.files.length ? tr("What should change?") : tr("What are we making?")}</h2>
             {!chat?.files.length && (
               <ul>

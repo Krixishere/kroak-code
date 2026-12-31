@@ -191,10 +191,6 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
         }}
       />
       <div className="cd-main">
-        <p className="cd-beta-note">
-          <b>{tr("Beta")}</b>
-          {tr("Kroak Code is in beta. Some features may change.")}
-        </p>
         <div className="cd-open" inert={!folded}>
           <button type="button" className="cd-key" aria-label={tr("Open the sidebar, Ctrl B")} aria-expanded={false} onClick={toggle}>
             <IconPanelLeft size={19} strokeWidth={1.75} />

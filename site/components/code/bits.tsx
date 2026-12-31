@@ -50,8 +50,11 @@ export function ThinkPick({ value, model, onChange }: { value: Prefs["think"]; m
   return <Select label={tr("Thinking")} value={value === "off" ? value : fitEffort(value, model)} onChange={onChange} className="cd-pick" options={has} />;
 }
 
-/** A small menu under a button: a pane of glass that closes on a choice, Escape or a click elsewhere. */
-export function Menu({ label, icon, className = "icon-btn", children, text }: { label: string; icon: React.ReactNode; text?: React.ReactNode; className?: string; children: React.ReactNode }) {
+/**
+ * A small menu under a button: a pane of glass that closes on a choice, Escape or a click elsewhere. As a "dialog" it
+ * holds something to read, and closes on what says data-close.
+ */
+export function Menu({ label, icon, className = "icon-btn", children, text, role = "menu", wide }: { label: string; icon: React.ReactNode; text?: React.ReactNode; className?: string; children: React.ReactNode; role?: "menu" | "dialog"; wide?: boolean }) {
   const pane = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -76,11 +79,11 @@ export function Menu({ label, icon, className = "icon-btn", children, text }: { 
   }, []);
   return (
     <>
-      <button ref={button} type="button" className={className} aria-label={text ? undefined : label} title={text ? undefined : label} aria-haspopup="menu" aria-expanded={open} onClick={() => !open && pane.current?.showPopover()}>
+      <button ref={button} type="button" className={className} aria-label={text ? undefined : label} title={text ? undefined : label} aria-haspopup={role} aria-expanded={open} onClick={() => !open && pane.current?.showPopover()}>
         {icon}
         {text}
       </button>
-      <div ref={pane} popover="auto" className="cd-menu kp-seen" role="menu" aria-label={label} onClick={(e) => (e.target as Element).closest('[role^="menuitem"]') && e.currentTarget.hidePopover()}>
+      <div ref={pane} popover="auto" className="cd-menu kp-seen" data-wide={wide || undefined} role={role} aria-label={label} onClick={(e) => (e.target as Element).closest('[role^="menuitem"], [data-close]') && e.currentTarget.hidePopover()}>
         <Kropla rim={16} bend={16} blur={3} />
         <div className="cd-menu-in">{open && children}</div>
       </div>

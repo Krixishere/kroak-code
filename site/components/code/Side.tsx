@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { IconArrowLeft, IconBrush, IconCodeXml, IconCpu, IconLogout, IconPanelLeft, IconPlus, IconPuzzle, IconSettings, IconSparkles, IconWorkflow, type Icon } from "@/components/keyline";
+import Beta from "./Beta";
 import ChatList from "./ChatList";
 import { tr } from "@/lib/code/i18n";
 import { useGuest } from "./place";
@@ -94,6 +95,7 @@ export default function Side({
             <button type="button" className="cd-key" aria-label={folded ? tr("Keep it open, Ctrl B") : tr("Close the sidebar, Ctrl B")} aria-expanded={!folded} onClick={onToggle}>
               <IconPanelLeft size={19} strokeWidth={1.75} />
             </button>
+            <Beta />
             <button type="button" className="cd-key" aria-label={tr("New project")} onClick={onNew}>
               <IconPlus size={20} strokeWidth={1.75} />
             </button>
