@@ -18,7 +18,7 @@ html[data-os="macos"] {
   }
   /* In one line with the three buttons of the window */
   .cd-left > header {
-    padding-left: 68px;
+    padding-left: 74px;
   }
   .cd-open {
     top: 2px;

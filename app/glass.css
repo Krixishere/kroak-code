@@ -30,10 +30,10 @@
 
 /*
  * The window itself. On a Mac there is no black behind the page: it is one sheet of the system's glass, NSGlassEffectView on
- * macOS 26 and the older blur on 15, with the desktop behind it (system.rs, which also sets data-glass). The sidebar lies
+ * macOS 26 and the older blur on 15, with the desktop behind it (system.rs, which also sets data-mac). The sidebar lies
  * straight on it. The work lies on a dark sheet with round corners, clear enough for the glass to go on under it.
  */
-html[data-glass] {
+html[data-mac] {
   --sheet: rgb(0 0 0 / 0.62);
   --gap: 8px;
   /* Greys that hold on glass, where the ground isn't black */
@@ -55,7 +55,7 @@ html[data-glass] {
   }
   .cd-main {
     margin: var(--gap) var(--gap) var(--gap) 0;
-    border-radius: 18px;
+    border-radius: 12px;
     background: var(--sheet);
     /* Light on the edge, drawn over what lies in it */
     &::after {
@@ -117,7 +117,7 @@ html[data-glass] {
     }
     .cd-left[data-open="true"] {
       inset: var(--gap) auto var(--gap) var(--gap);
-      border-radius: 18px;
+      border-radius: 12px;
       background: rgb(20 20 20 / 0.72);
       -webkit-backdrop-filter: blur(30px) saturate(1.6);
       backdrop-filter: blur(30px) saturate(1.6);
@@ -136,7 +136,7 @@ html[data-glass] {
   }
 }
 @supports (-apple-visual-effect: -apple-system-glass-material) {
-  html[data-glass] {
+  html[data-mac] {
     .studio[data-folded="true"] .cd-left[data-open="true"],
     :is(.cd-prefs, .cd-sheet-window) {
       background: rgb(0 0 0 / 0.42);
@@ -147,7 +147,7 @@ html[data-glass] {
   }
 }
 @media (max-width: 900px) {
-  html[data-glass] {
+  html[data-mac] {
     .cd-main {
       margin-left: var(--gap);
     }
@@ -160,10 +160,26 @@ html[data-glass] {
 }
 /* Whoever asks the system for less transparency gets none; it makes the glass itself solid too. */
 @media (prefers-reduced-transparency: reduce) {
-  html[data-glass] {
+  html[data-mac] {
     --sheet: #000;
     :is(.cd-prefs, .cd-sheet-window) {
       background: #0c0c0c;
     }
+  }
+}
+/* So does whoever switches glass off in the settings, or asks for contrast. */
+html[data-mac]:is([data-glass="off"], [data-contrast]) {
+  --sheet: #000;
+  &,
+  .cd-left {
+    background: #000;
+  }
+  .cd-main {
+    margin: 0;
+    border-radius: 0;
+  }
+  :is(.cd-prefs, .cd-sheet-window) {
+    background: #0c0c0c;
+    -apple-visual-effect: none;
   }
 }

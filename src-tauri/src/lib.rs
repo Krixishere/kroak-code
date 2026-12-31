@@ -45,7 +45,7 @@ pub fn run() {
                 .on_navigation(|url| url.scheme() == "tauri" || matches!(url.scheme(), "about" | "blob" | "data") || url.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && url.host_str() == Some("localhost")))
                 .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
             #[cfg(target_os = "macos")]
-            let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(18.0, 24.0)).initialization_script("document.documentElement.dataset.glass = ''");
+            let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(20.0, 32.0)).initialization_script("document.documentElement.dataset.mac = ''");
             let window = window.build()?;
             system::glass(&window);
             #[cfg(debug_assertions)]

@@ -13,7 +13,8 @@ const press = (words, inside = "body") => until(() => {
   return e;
 });`;
 const parts = {
-  start: `JSON.stringify({
+  start: `document.querySelector(".cd-main") && JSON.stringify({
+    webgl: Boolean(document.createElement("canvas").getContext("webgl2")),
     vibrancy: CSS.supports("-apple-visual-effect", "-apple-system-glass-material"),
     root: document.documentElement.outerHTML.slice(0, 120),
     ground: getComputedStyle(document.documentElement).backgroundColor,
@@ -35,4 +36,4 @@ const parts = {
 };
 const what = process.argv[2];
 if (what === "serve") await serve();
-else console.log(`/* ${what} */ ${parts[what]}`);
+else console.log(`/* ${what} ${process.argv[3] ?? ""} */ ${parts[what]}`);
