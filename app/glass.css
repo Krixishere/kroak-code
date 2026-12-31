@@ -115,6 +115,10 @@ html[data-mac] {
     .cd-main {
       margin-left: var(--gap);
     }
+    /* In one line with the buttons of the window beside it */
+    .cd-title > * {
+      translate: 0 -8px;
+    }
     .cd-left[data-open="true"] {
       inset: var(--gap) auto var(--gap) var(--gap);
       border-radius: 12px;
