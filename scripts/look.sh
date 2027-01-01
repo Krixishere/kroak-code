@@ -25,7 +25,7 @@ for i in $(seq 30); do
   grep -q vibrancy pictures/log.txt && break
 done
 osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now')' -e 'set frontmost to true' -e 'set position of window 1 to {120, 90}' -e 'end tell' || true
-for part in start build settings held tip folded; do
+for part in start build settings tip folded; do
   node tests/tour.mjs "$part" > "$KROAK_DRIVE"
   [ $part = build ] && sleep 20 || sleep 6
   [ $part = tip ] && sleep 5
@@ -44,7 +44,43 @@ done
 osascript -e 'tell application "System Events" to tell (first process whose unix id is '$now') to click menu item "About Kroak Code" of menu 1 of menu bar item 2 of menu bar 1' || true
 sleep 4
 screencapture -x -R 60,40,1400,920 pictures/about.png || true
-for part in models page liquid frozen chat drops account new; do
+# The switches, sliders, rows and lists are the system's own, so the mouse of the Mac has to press them.
+swiftc -o /tmp/press scripts/press.swift
+ask() { : > /tmp/asked; before=$(grep -c "drive:" pictures/log.txt || true); node tests/tour.mjs "$1" "$RANDOM" > "$KROAK_DRIVE"; for i in $(seq 20); do sleep 0.5; [ "$(grep -c "drive:" pictures/log.txt || true)" -gt "$before" ] && break; done; grep "drive:" pictures/log.txt | tail -1; }
+for page in settings chat; do
+  node tests/tour.mjs $page > "$KROAK_DRIVE"
+  sleep 7
+  ask where; sleep 1; at=$(ask where)
+  echo "$at"
+  for kind in row slider switch list; do
+    spot=$(python3 - "$at" "$kind" <<'PY'
+import json, re, sys
+said = sys.argv[1].split("drive: ", 1)[-1]
+said = json.loads(said)
+at = (json.loads(said) if isinstance(said, str) else said).get(sys.argv[2])
+if at:
+    x = 120 + at["x"]
+    a, b = {"row": (x + 30, x + at["w"] / 2), "slider": (x + at["w"] / 2, x + at["w"] * 0.7), "switch": (x + 12, x + at["w"] - 16), "list": (x + 30, x + 30)}[sys.argv[2]]
+    print(a, 90 + at["y"], b)
+PY
+)
+    [ -n "$spot" ] || continue
+    if [ $kind = list ]; then
+      /tmp/press $spot 0
+      sleep 1
+    else
+      /tmp/press $spot 3 &
+      sleep 2.4
+    fi
+    screencapture -x -R 60,40,1400,920 "pictures/$page-$kind.png" || true
+    [ $kind = list ] && osascript -e 'tell application "System Events" to key code 53'
+    wait %+ 2> /dev/null || true
+    sleep 2
+    ask said
+  done
+  screencapture -x -R 60,40,1400,920 "pictures/$page-after.png" || true
+done
+for part in models page liquid frozen account new; do
   node tests/tour.mjs "$part" > "$KROAK_DRIVE"
   sleep 7
   screencapture -x -R 60,40,1400,920 "pictures/$part.png" || true

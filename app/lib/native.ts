@@ -7,12 +7,30 @@ export type ChatGptUser = { name: string; email: string; /** The plan may be use
 /** Somebody signed in at krixishere.dev. */
 export type Member = { id: string; name: string; via: "google" | "github" | "discord" | "claude" };
 export type System = { os: "macos" | "windows" | "linux"; version: string; commit: string; built: string; arch: string; /** The version of the system itself. */ on: string; engine: string; tauri: string };
+export type SystemControl = {
+  id: number;
+  kind: "switch" | "slider" | "row";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  value: number;
+  min: number;
+  max: number;
+  /** Of a row: the words of each part, and its width. */
+  parts: [string, number][];
+  /** The part of the page it can be seen in: left, top, width, height. */
+  seen: [number, number, number, number];
+};
 export type Update = { version: string; notes: string };
 
 export const native = {
   system: () => invoke<System>("system"),
-  /** What the window is made of on a Mac: clear glass, or frosted. */
-  pane: (clear: boolean) => invoke<void>("pane", { clear }),
+  /** The switches, sliders and rows of the system that lie on the page now (system-controls.ts). Null: it has none of glass. */
+  controls: (list: SystemControl[]) => invoke<{ switch: [number, number]; slider: number } | null>("controls", { list }),
+  onControl: (f: (said: { id: number; value: number; done: boolean }) => void) => listen<{ id: number; value: number; done: boolean }>("control", (e) => f(e.payload)),
+  /** A menu of the system over a button whose words stand at `at.x`. Gives the line that was picked. */
+  choose: (list: { label: string; note?: string }[], chosen: number, at: { x: number; y: number; w: number; h: number }) => invoke<number | null>("choose", { list, chosen, ...at }),
   /** The bar at the top of a Mac, in the language of the page. */
   menu: (polish: boolean) => invoke<void>("menu", { polish }),
   onMenu: (f: (what: string) => void) => listen<string>("menu", (e) => f(e.payload)),

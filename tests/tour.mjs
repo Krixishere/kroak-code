@@ -33,35 +33,23 @@ const parts = {
     await press("Send");
   })().catch((e) => document.title = String(e)); 1`,
   settings: `(async () => {${tools} await press("Settings"); })(); document.title`,
-  // The drop of the row, picked up and held between two words, by a finger of its own: the mouse of the Mac would let go
-  held: `(() => {
-    Element.prototype.setPointerCapture = () => {};
-    const [one, two] = document.querySelector("dialog.cd-prefs .kp-seg").querySelectorAll(":scope > button");
-    const [a, b] = [one, two].map((e) => e.getBoundingClientRect());
-    const send = (name, x, buttons) => one.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, buttons, pointerId: 77, clientX: x, clientY: a.top + a.height / 2 }));
-    send("pointerdown", a.left + a.width / 2, 1);
-    setTimeout(() => send("pointermove", (a.right + b.left) / 2, 1), 600);
-    setTimeout(() => send("pointerup", a.left + a.width / 2, 0), 9000);
-  })(); JSON.stringify({ calm: matchMedia("(prefers-reduced-motion: reduce)").matches, line: document.querySelector("dialog.cd-prefs .kp-seg").dataset.line })`,
+  // Where the first of each kind lies in the open window, for scripts/press.swift, and which of the system's lie there
+  where: `(() => {
+    const inv = window.__TAURI_INTERNALS__.invoke;
+    inv("controls_about").then((t) => (document.title = t));
+    return JSON.stringify(Object.fromEntries(Object.entries({ row: ".kp-seg", slider: ".ak-slider", switch: ".ak-sw", list: ".kp-select" }).map(([k, q]) => {
+      const e = [...document.querySelectorAll("dialog[open] " + q)].find((e) => { const r = e.getBoundingClientRect(); return r.width && r.top > 60 && r.bottom < innerHeight - 60; });
+      const r = e?.getBoundingClientRect();
+      return [k, r && { x: Math.round(r.left), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), system: "system" in e.dataset }];
+    })));
+  })()`,
+  said: `JSON.stringify({ title: document.title, slider: document.querySelector("dialog[open] .ak-slider input")?.value, switch: document.querySelector("dialog[open] .ak-sw")?.closest("button").ariaChecked, row: document.querySelector("dialog[open] .kp-seg [data-on=true]")?.innerText })`,
   // The mouse over a button: its help tag
   tip: `document.querySelector("dialog[open]")?.close(); (() => {
     const key = [...document.querySelectorAll(".cd-left .cd-key")].find((e) => e.ariaExpanded !== "true");
     setTimeout(() => key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })), 1500);
   })(); 1`,
   models: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelector(".cd-left > header > .cd-key").click(); await wait(800); await press("Models", ".cd-left"); })(); 1`,
-  // A slider and a switch as Apple draws them, and the same two held: drops of glass
-  drops: `(() => {
-    Element.prototype.setPointerCapture = () => {};
-    const hold = (e, from, to, id) => {
-      const r = e.getBoundingClientRect();
-      const send = (name, at, buttons) => e.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, buttons, pointerId: id, clientX: r.left + r.width * at, clientY: r.top + r.height / 2 }));
-      send("pointerdown", from, 1);
-      setTimeout(() => send("pointermove", to, 1), 600);
-      setTimeout(() => send("pointerup", to, 0), 9000);
-    };
-    hold(document.querySelector("dialog[open] .ak-slider"), 0.5, 0.4, 78);
-    hold(document.querySelector("dialog[open] .ak-sw"), 0.3, 0.55, 79);
-  })(); 1`,
   chat: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); await press("Settings"); await press("Chat", "dialog"); })(); 1`,
   account: `(async () => {${tools} await press("Settings"); await press("Accounts", "dialog"); await press("Sign in", "dialog [data-account=out]"); })(); 1`,
   new: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); localStorage.setItem("kroak:version", "0.0.1"); location.reload(); })(); 1`,

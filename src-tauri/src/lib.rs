@@ -1,6 +1,7 @@
 mod account;
 mod chatgpt;
 mod computer;
+mod controls;
 mod files;
 mod menu;
 mod net;
@@ -77,7 +78,10 @@ pub fn run() {
             updates::update_get,
             updates::update_use,
             system::system,
-            system::pane,
+            controls::controls,
+            controls::choose,
+            #[cfg(debug_assertions)]
+            controls::controls_about,
             menu::menu,
             computer::computer_do,
             computer::computer_answer,
