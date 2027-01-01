@@ -262,7 +262,7 @@ export const stripActions = (text: string) =>
     .filter(Boolean)
     .join("\n\n");
 
-const SECTION_NAMES: Record<SiteSection, string> = { about: "About", now: "Now", stats: "Stats", projects: "Work", services: "Services", skills: "Skills", socials: "Links" };
+const SECTION_NAMES: Record<SiteSection, string> = { about: "About", now: "Now", stats: "Stats", projects: "Work", services: "Services", skills: "Skills", socials: "Links", wall: "Wall" };
 
 /** A title for the card, and the rows it shows (field, new value). */
 export function describeAction(a: KroakAction): { title: string; rows: [string, string][] } {

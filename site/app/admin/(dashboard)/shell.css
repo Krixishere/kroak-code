@@ -449,16 +449,10 @@ html:has(.sh-page) {
 /* ---------- overview: switches ---------- */
 .sw-row {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* Kroak and the work above, what the site shows below */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 48px;
-}
-/* Three in a row, and the two about the look of the site below them */
-.sw-row > * {
-  grid-column: span 2;
-}
-.sw-row > :nth-child(n + 4) {
-  grid-column: span 3;
 }
 .sw {
   position: relative;
@@ -515,9 +509,6 @@ html:has(.sh-page) {
 @media (max-width: 699.98px) {
   .sw-row {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .sw-row > :nth-child(n) {
-    grid-column: auto;
   }
   .sw {
     padding: 15px 84px 15px 18px;

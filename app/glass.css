@@ -61,7 +61,7 @@
 html[data-mac] {
   --sheet: rgb(0 0 0 / 0.66);
   /* The clear glass of the window hides nothing: words on it need some shade. The frosted one brings its own. */
-  --dusk: rgb(0 0 0 / 0.3);
+  --dusk: rgb(0 0 0 / 0.38);
   --gap: 8px;
   /* Greys that hold on glass, where the ground isn't black */
   --text-2: rgb(255 255 255 / 0.76);
@@ -219,6 +219,10 @@ html[data-mac] {
     }
     .cd-open > .cd-key {
       height: 36px;
+    }
+    /* Closed, the sidebar's keys stand beside the buttons of the window, not under them */
+    .studio[data-folded="true"] .cd-open {
+      margin-left: 10px;
     }
     &[data-feel="liquid"] :is(:is(.cd-bar, .cd-top) > .kp-seg, .cd-bar-end, .cd-open, .cd-two > .cd-reveal, .cd-left > footer > .cd-key) {
       -apple-visual-effect: -apple-system-glass-material-clear;

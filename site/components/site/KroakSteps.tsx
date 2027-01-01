@@ -4,6 +4,7 @@ import { IconArrowDown, IconArrowUpRight, IconChevronDown, IconMail } from "@/co
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { ShowCard, Step } from "@/lib/kroak-events";
 import { Copy } from "@/components/ui/Buttons";
+import { sized } from "@/lib/pictures";
 import { calm } from "@/lib/settings";
 import type { Stream } from "./LiveReply";
 import { creditsFor, sayTally, tokensIn } from "@/lib/tally";
@@ -170,7 +171,7 @@ export function Shows({ cards, onLeave }: { cards: ShowCard[]; onLeave: () => vo
                   <>
                     <span className="kw-pic" aria-hidden="true">
                       {/* eslint-disable-next-line @next/next/no-img-element -- a picture from Site content */}
-                      {p.cover && <img src={p.cover} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
+                      {p.cover && <img src={sized(p.cover, 192)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
                     </span>
                     <span className="kw-text">
                       <b>{p.title}</b>

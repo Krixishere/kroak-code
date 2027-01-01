@@ -44,7 +44,7 @@ export type Profile = {
 };
 
 /** Parts of the page the owner can switch off. An empty part hides itself too. */
-export const SITE_SECTIONS = ["about", "now", "stats", "projects", "services", "skills", "socials"] as const;
+export const SITE_SECTIONS = ["about", "now", "stats", "projects", "services", "skills", "socials", "wall"] as const;
 export type SiteSection = (typeof SITE_SECTIONS)[number];
 
 /** What moves on the site by itself, and the owner can switch off for everyone: the holiday decorations (lib/season)
