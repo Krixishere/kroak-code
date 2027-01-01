@@ -13,13 +13,15 @@ const say = (o) => process.stdout.write(`${JSON.stringify(o)}\n`);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (args[0] === "--version") console.log("2.1.358 (Claude Code)");
-else if (args[0] === "auth" && args[1] === "status") console.log(JSON.stringify(fs.existsSync(at("claude-signed.json")) ? { loggedIn: true, authMethod: "claude.ai", email: "someone@example.com", subscriptionType: "max" } : { loggedIn: false, authMethod: "none" }));
+else if (args[0] === "auth" && args[1] === "status") console.log(JSON.stringify(fs.existsSync(at("claude-signed.json")) ? { loggedIn: true, authMethod: "claude.ai", email: "someone@example.com", subscriptionType: read("claude-account.json").plan ?? "max" } : { loggedIn: false, authMethod: "none" }));
 else if (args[0] === "auth" && args[1] === "login") {
   note({ login: args[2] });
   await wait(700);
   fs.writeFileSync(at("claude-signed.json"), "{}");
 } else {
-  note({ args, kroak: Object.keys(process.env).filter((k) => k.startsWith("KROAK_")), folder: fs.readdirSync(".") });
+  // A look at the models or the limits asks no model, and isn’t noted.
+  const asks = args.includes("--model");
+  if (asks) note({ args, kroak: Object.keys(process.env).filter((k) => k.startsWith("KROAK_")), folder: fs.readdirSync(".") });
   const waiting = new Map();
   let count = 0;
   const call = (method, params) =>
@@ -62,19 +64,24 @@ else if (args[0] === "auth" && args[1] === "login") {
     if (play.hang) return;
     if (play.slow) await wait(play.slow);
     turn("end_turn");
-    say({ type: "result", subtype: "success", is_error: false, result: play.text, stop_reason: "end_turn" });
+    say({ type: "result", subtype: "success", is_error: false, result: play.text, stop_reason: "end_turn", modelUsage: { "claude-haiku-5-5": { inputTokens: 20, contextWindow: 200_000 }, "claude-opus-5-6": { inputTokens: 900, cacheReadInputTokens: 100, contextWindow: 8000 } } });
   };
   const lines = readline.createInterface({ input: process.stdin });
   lines.on("line", (line) => {
     const m = JSON.parse(line);
     if (m.type === "control_request" && m.request.subtype === "initialize") {
-      note({ system: m.request.systemPrompt, servers: m.request.sdkMcpServers });
+      if (asks) note({ system: m.request.systemPrompt, servers: m.request.sdkMcpServers });
       const efforts = ["low", "medium", "high", "xhigh", "max"];
       say({ type: "control_response", response: { subtype: "success", request_id: m.request_id, response: { models: [
         { value: "default", resolvedModel: "claude-sonnet-5-6", displayName: "Default (recommended)", description: "Use the default model", supportedEffortLevels: efforts },
         { value: "opus", resolvedModel: "claude-opus-5-6", displayName: "Opus", description: "Opus 5.6 · For complex work and everyday tasks · $4/$20 per Mtok", supportedEffortLevels: efforts },
         { value: "sonnet", resolvedModel: "claude-sonnet-5-6", displayName: "Sonnet", description: "Sonnet 5.6 · Most efficient for simpler tasks · $2/$10 per Mtok", supportedEffortLevels: efforts },
+        { value: "fable", resolvedModel: "claude-fable-5-2", displayName: "Fable", description: `Fable 5.2 · For your toughest challenges${read("claude-account.json").plan === "pro" ? " · Requires usage credits" : ""}`, supportedEffortLevels: efforts },
       ] } } });
+    } else if (m.type === "control_request" && m.request.subtype === "get_usage") {
+      const window = (used, hours) => ({ utilization: used, resets_at: new Date(Date.now() + hours * 3600e3).toISOString() });
+      const { used = [34, 12, 5] } = read("claude-account.json");
+      say({ type: "control_response", response: { subtype: "success", request_id: m.request_id, response: { subscription_type: "max", rate_limits_available: true, rate_limits: { five_hour: window(used[0], 2), seven_day: window(used[1], 70), seven_day_opus: null, model_scoped: [{ display_name: "Fable", ...window(used[2], 70) }] } } } });
     } else if (m.type === "user") void answer(m);
     else if (m.type === "control_response") waiting.get(m.response.request_id)?.(m.response.response.mcp_response.result);
   });

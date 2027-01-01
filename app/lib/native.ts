@@ -6,6 +6,8 @@ import { listen } from "@tauri-apps/api/event";
 export type ChatGptUser = { name: string; email: string; /** The plan may be used, not only the name. */ plan: boolean };
 /** What Claude Code on this computer says about itself. */
 export type ClaudeFound = { version: string; signed: boolean; email: string; plan: string; how: string };
+/** A limit of the plan: "hours", "week" or the name of a model, how much of it is used in percent, and when it starts anew. */
+export type ClaudeShare = { of: string; used: number; resets: string };
 export type ClaudeModel = { id: string; model: string; name: string; about: string; efforts: string[] };
 /** What is heard of an answer of Claude Code, see claude.rs. */
 export type ClaudeNews =
@@ -15,7 +17,7 @@ export type ClaudeNews =
   | { is: "call"; id: string; name: string; args: string }
   | { is: "turn"; stop: string; usage: Record<string, unknown> }
   | { is: "limit"; status: string; resets: number | null }
-  | { is: "end"; failed: boolean; kind: string; status: number | null; said: string; stop: string };
+  | { is: "end"; failed: boolean; kind: string; status: number | null; said: string; stop: string; /** How much the model that answered reads at once. */ room: number | null };
 type ClaudeAsk = { model: string; effort?: string; system: string; text: string; pictures: { media: string; data: string }[]; tools: { name: string; description: string; input_schema: unknown }[] };
 /** Somebody signed in at krixishere.dev. */
 export type Member = { id: string; name: string; via: "google" | "github" | "discord" | "claude" };
@@ -63,6 +65,7 @@ export const native = {
   claudeIn: (console: boolean) => invoke<ClaudeFound>("claude_in", { console }),
   claudeInStop: () => invoke<void>("claude_in_stop"),
   claudeModels: () => invoke<ClaudeModel[]>("claude_models"),
+  claudeUsage: () => invoke<ClaudeShare[]>("claude_usage"),
   claudeAsk: (ask: ClaudeAsk, hear: (news: ClaudeNews) => void) => {
     const id = ++count;
     return { id, done: invoke<void>("claude_ask", { id, ask, on: new Channel<ClaudeNews>(hear) }) };

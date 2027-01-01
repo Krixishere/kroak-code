@@ -23,16 +23,17 @@ export const patches = {
   "components/code/bits.tsx": [
     {
       find: `  if (m.free || (m.cost`,
-      put: `  if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };\n  if (isClaudePlan(m.id)) return { note: tr("Claude account"), title: tr("Uses what is included in your Claude plan, or is billed to your Console organization if you signed in with it.") };\n  if (isShared(m.id)) return sharedPrice(m);\n  if (m.free || (m.cost`,
+      put: `  if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };\n  const no = stopped(m.id);\n  if (no?.why === "plan") return { note: tr("Not in {0}", no.plan), title: [stopLine(no), stopHelp(no)].join(" ") };\n  if (isClaudePlan(m.id)) return { note: tr("Claude account"), title: tr("Uses what is included in your Claude plan, or is billed to your Console organization if you signed in with it.") };\n  if (isShared(m.id)) return sharedPrice(m);\n  if (m.free || (m.cost`,
     },
     { find: `return "now";`, put: `return tr("now");` },
-    { find: `import { byFamily, fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isClaudePlan } from "@/lib/claude-plan";\nimport { isShared, sharedPrice } from "@/lib/shared-models";\nimport { byFamily, fitEffort, isClaude,` },
+    { find: `import { byFamily, fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { stopHelp, stopLine, stopped } from "@/lib/claude-limits";\nimport { isClaudePlan } from "@/lib/claude-plan";\nimport { isShared, sharedPrice } from "@/lib/shared-models";\nimport { byFamily, fitEffort, isClaude,` },
   ],
   "components/code/Chat.tsx": [
-    { find: `onKit={onKit}>\n`, put: `onKit={onKit}>\n        <ComputerPick onMore={onComputer} />\n` },
-    { find: `onOpenFile, onKit }: {`, put: `onOpenFile, onKit, onComputer }: { onComputer: () => void;` },
-    { find: `import Busy from "./Busy";`, put: `import { CLAUDE_USAGE, PlanNote, USAGE } from "./Accounts";\nimport { ComputerPick } from "./Computer";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport { CLAUDE_LIMIT, isClaudePlan } from "@/lib/claude-plan";\nimport Busy from "./Busy";` },
-    { find: `onChange={chooseThink} />}\n      </Composer>`, put: `onChange={chooseThink} />}\n        {isChatGpt(model) ? <PlanNote /> : isClaudePlan(model) && <PlanNote claude />}\n      </Composer>` },
+    { find: `onKit={onKit}>\n`, put: `onKit={onKit} note={none && <PlanStop stop={none} model={model} models={models} onModel={(id) => chooseCodeModel(id, siteModel)} onAccounts={onAccounts} />}>\n        <ComputerPick onMore={onComputer} />\n` },
+    { find: `  const info = models.find((m) => m.id === model);\n`, put: `  const info = models.find((m) => m.id === model);\n  const none = useStopped(model);\n` },
+    { find: `onOpenFile, onKit }: {`, put: `onOpenFile, onKit, onComputer, onAccounts }: { onComputer: () => void; onAccounts: () => void;` },
+    { find: `import Busy from "./Busy";`, put: `import { CLAUDE_USAGE, PlanNote, USAGE } from "./Accounts";\nimport { ComputerPick } from "./Computer";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport { useStopped } from "@/lib/claude-limits";\nimport { CLAUDE_LIMIT, isClaudePlan } from "@/lib/claude-plan";\nimport { lookAtPlan, PlanRoom, PlanStop } from "./PlanLimits";\nimport Busy from "./Busy";` },
+    { find: `model={info} />}\n      </Composer>`, put: `model={info} onOpen={() => lookAtPlan(model)}>{(isChatGpt(model) || isClaudePlan(model)) && <PlanRoom model={model} />}</Room>}\n        {isChatGpt(model) ? <PlanNote /> : isClaudePlan(model) && <PlanNote claude />}\n      </Composer>` },
     {
       find: `                    {m.details && (`,
       put: `                    {(m.error?.startsWith(LIMIT_REACHED) || m.error?.startsWith(tr(CLAUDE_LIMIT))) && (
@@ -61,7 +62,7 @@ export const patches = {
     { find: `  const still = useSystem(SYSTEM_CALM) || calm || scene === "still";`, put: `  const asleep = useAsleep();\n  const still = useSystem(SYSTEM_CALM) || calm || scene === "still" || (asleep && !busy);` },
   ],
   "components/code/Studio.tsx": [
-    { find: `        <Chat\n`, put: `        <Chat\n          onComputer={() => setSettings("computer")}\n` },
+    { find: `        <Chat\n`, put: `        <Chat\n          onComputer={() => setSettings("computer")}\n          onAccounts={() => setSettings("accounts")}\n` },
     // What stands behind the other tabs isn't needed to start.
     ...["Agents", "Effects", "Images", "Kit", "Models"].map((n) => ({ find: `import ${n} from "./${n}";\n`, put: "" })),
     { find: `import { Place, usePlace, type Guest } from "./place";\n`, put: `import { Place, usePlace, type Guest } from "./place";\nimport { later } from "@/lib/later";\n\n${["Agents", "Effects", "Images", "Kit", "Models"].map((n) => `const ${n} = later(() => import("./${n}"));\n`).join("")}` },

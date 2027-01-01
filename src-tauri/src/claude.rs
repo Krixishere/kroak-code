@@ -230,6 +230,42 @@ pub struct Model {
     about: String,
     efforts: Vec<String>,
 }
+/// A limit of the plan: how much of it is used, in percent, and when it starts anew, as a date.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Share {
+    /// "hours" for the one of five hours, "week", or the name of a model that has a week of its own.
+    of: String,
+    used: f64,
+    resets: String,
+}
+/// How much of the plan is used. Empty where there is no plan, or nothing is known of it. It asks no model anything.
+#[tauri::command]
+pub async fn claude_usage(app: AppHandle, claude: State<'_, Claude>) -> Result<Vec<Share>, String> {
+    let at = find(&claude).await.ok_or(GONE)?;
+    let (mut talk, hello) = Talk::open(&at, &room(&app)?, &[], "", false)?;
+    talk.say(&hello).await?;
+    let all = tokio::time::timeout(Duration::from_secs(30), async {
+        while let Some(v) = talk.hear().await {
+            if let Some(r) = started(&v) {
+                r?;
+                talk.say(&json!({ "type": "control_request", "request_id": "usage", "request": { "subtype": "get_usage", "skip_behaviors": true } })).await?;
+            } else if v["type"] == "control_response" && v["response"]["request_id"] == "usage" {
+                return Ok(shares(&v["response"]["response"]["rate_limits"]));
+            }
+        }
+        Err("Claude Code ended before it said anything.".to_string())
+    })
+    .await
+    .map_err(|_| "Claude Code didn’t answer. Open it once in a terminal, then look again.".to_string())??;
+    talk.leave().await;
+    Ok(all)
+}
+fn shares(limits: &Value) -> Vec<Share> {
+    let share = |of: String, v: &Value| v["utilization"].as_f64().map(|used| Share { of, used: used.clamp(0.0, 100.0), resets: word(v, "resets_at") });
+    let own = limits["model_scoped"].as_array().into_iter().flatten().filter_map(|m| share(word(m, "display_name"), m));
+    [("hours", "five_hour"), ("week", "seven_day")].into_iter().filter_map(|(of, key)| share(of.into(), &limits[key])).chain(own).collect()
+}
+
 /// What the account can use, as Claude Code lists it. That asks no model anything.
 #[tauri::command]
 pub async fn claude_models(app: AppHandle, claude: State<'_, Claude>) -> Result<Vec<Model>, String> {
@@ -293,7 +329,8 @@ pub enum News {
     Turn { stop: String, usage: Value },
     /// How much of the plan is used. `resets` in seconds since 1970.
     Limit { status: String, resets: Option<f64> },
-    End { failed: bool, kind: String, status: Option<u64>, said: String, stop: String },
+    /// `room`: how many tokens the model that answered takes at once.
+    End { failed: bool, kind: String, status: Option<u64>, said: String, stop: String, room: Option<u64> },
 }
 
 /// Follows what Claude Code says and makes news of it.
@@ -320,7 +357,7 @@ impl Ear {
             }
             // It tries again by itself.
             Some("system") if v["subtype"] == "api_retry" => vec![News::Busy { tool: String::new() }],
-            Some("result") => vec![News::End { failed: v["is_error"] == true || v["subtype"] != "success", kind: if self.kind.is_empty() { word(v, "subtype") } else { self.kind.clone() }, status: v["api_error_status"].as_u64(), said: v["result"].as_str().unwrap_or_default().chars().take(400).collect(), stop: word(v, "stop_reason") }],
+            Some("result") => vec![News::End { failed: v["is_error"] == true || v["subtype"] != "success", kind: if self.kind.is_empty() { word(v, "subtype") } else { self.kind.clone() }, status: v["api_error_status"].as_u64(), said: v["result"].as_str().unwrap_or_default().chars().take(400).collect(), stop: word(v, "stop_reason"), room: room_of(&v["modelUsage"]) }],
             _ => vec![],
         }
     }
@@ -385,6 +422,11 @@ impl Ear {
         }
         all
     }
+}
+/// Small helpers may have had a word too: the model that read the most is the one that answered.
+fn room_of(models: &Value) -> Option<u64> {
+    let read = |m: &Value| ["inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"].iter().filter_map(|k| m[k].as_u64()).sum::<u64>();
+    models.as_object()?.values().max_by_key(|m| read(m))?["contextWindow"].as_u64().filter(|n| *n > 0)
 }
 /// mcp__kroak__computer_run is computer_run to the app.
 fn bare(name: &str) -> &str {
@@ -563,7 +605,7 @@ mod tests {
                 News::Text { text: "I look".into() },
                 News::Call { id: "t1".into(), name: "computer_list".into(), args: "{}".into() },
                 News::Turn { stop: "tool_use".into(), usage: json!({ "input_tokens": 5, "output_tokens": 9 }) },
-                News::End { failed: true, kind: "rate_limit".into(), status: Some(429), said: "You’ve hit your limit".into(), stop: String::new() },
+                News::End { failed: true, kind: "rate_limit".into(), status: Some(429), said: "You’ve hit your limit".into(), stop: String::new(), room: None },
             ]
         );
     }
@@ -578,6 +620,16 @@ mod tests {
         assert_eq!(text(s.asked(&call(2))), "two");
         // Other servers and other wishes are none of ours.
         assert_eq!(s.asked(&json!({ "request_id": "r9", "request": { "subtype": "can_use_tool" } })).unwrap()["response"]["subtype"], "error");
+    }
+    #[test]
+    fn reads_the_limits_of_a_plan() {
+        let window = |used: f64| json!({ "utilization": used, "resets_at": "2027-01-02T10:00:00Z" });
+        let share = |of: &str, used: f64| Share { of: of.into(), used, resets: "2027-01-02T10:00:00Z".into() };
+        let all = json!({ "five_hour": window(34.0), "seven_day": window(104.0), "seven_day_opus": null, "model_scoped": [{ "display_name": "Fable", "utilization": 50, "resets_at": "2027-01-02T10:00:00Z" }, { "display_name": "New", "utilization": null }] });
+        assert_eq!(shares(&all), [share("hours", 34.0), share("week", 100.0), share("Fable", 50.0)]);
+        assert_eq!(shares(&Value::Null), []);
+        let used = json!({ "claude-haiku-5-5": { "inputTokens": 90, "contextWindow": 200000 }, "claude-opus-5-6": { "inputTokens": 2, "cacheReadInputTokens": 900, "contextWindow": 1000000 } });
+        assert_eq!((room_of(&used), room_of(&json!({})), room_of(&Value::Null)), (Some(1_000_000), None, None));
     }
     #[test]
     fn takes_only_names_of_models() {

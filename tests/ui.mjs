@@ -387,7 +387,8 @@ await step("signs in with Claude, through Claude Code", async () => {
   await app.press("Sign in to Claude", ".ap-claude");
   await app.sees("Claude Code has opened your browser");
   await app.sees("Using your Claude account");
-  await app.sees("Claude Sonnet 5.6, Claude Opus 5.6");
+  await app.sees("Claude Sonnet 5.6, Claude Opus 5.6, Claude Fable 5.2");
+  await app.sees("This week");
   assert.deepEqual(heard()[0], { login: "--claudeai" });
   await app.run(() => document.querySelector(".ap-claude").scrollIntoView({ block: "center" }));
   await app.wait(500);
@@ -399,7 +400,7 @@ await step("Claude answers, and uses the computer as the app allows it", async (
   await app.until(() => document.querySelector("button.cd-model"));
   await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.querySelector("b").innerText === "Claude Opus 5.6" && /Claude account/.test(b.innerText)).click());
   await app.press("Make a small page", ".cd-lists");
-  await app.sees("Using your Claude account");
+  await app.sees("5 hours: 34%");
   plays({ calls: [["computer_run", { command: "echo from claude > claude.txt && cat claude.txt" }], ["computer_list", {}]] });
   await ask("Now you, Claude");
   await app.sees("Claude is done.");
@@ -418,6 +419,62 @@ await step("Claude answers, and uses the computer as the app allows it", async (
   assert.match(got[1], /claude\.txt/);
   await app.wait(600);
   await picture("claude-answer");
+});
+await step("shows how full the context is, and what is left of the plan", async () => {
+  // 1000 read and 40 written, of 8000.
+  await app.until(() => /13%/.test(document.querySelector(".cd-room")?.getAttribute("aria-label") ?? ""));
+  await app.sees("5 hours: 34%");
+  await app.sees("week: 12%");
+  await app.run(() => document.querySelector(".cd-room").click());
+  await app.sees("1K of 8K tokens");
+  await app.sees("Fable this week");
+  await app.wait(400);
+  await picture("room");
+  await app.run(() => document.querySelector(".cd-menu:popover-open").hidePopover());
+});
+await step("a model the plan doesn’t cover isn’t asked", async () => {
+  const pick = async (name) => {
+    await app.press("Models", ".cd-left");
+    await app.until(() => document.querySelector("button.cd-model"));
+    await app.run((name) => [...document.querySelectorAll("button.cd-model")].find((b) => b.querySelector("b").innerText === name).click(), name);
+    await app.press("Make a small page", ".cd-lists");
+  };
+  const account = (now) => fs.writeFileSync(path.join(home, "claude-account.json"), JSON.stringify(now));
+  const asked = heard().filter((x) => x.asked).length;
+  account({ plan: "pro" });
+  await settings("Accounts");
+  await app.press("Use another account", ".ap-claude");
+  await app.sees("Not in this plan: Claude Fable 5.2");
+  await app.run(() => document.querySelector(".ap-claude").scrollIntoView({ block: "center" }));
+  await app.wait(400);
+  await picture("claude-pro");
+  await app.sees("What you write to an AI isn’t private");
+  await app.run(() => [...document.querySelectorAll(".ap-trust")].at(1).scrollIntoView({ block: "center" }));
+  await app.wait(300);
+  await picture("private");
+  await app.press("Close", "dialog");
+  await pick("Claude Fable 5.2");
+  await app.sees("Your Claude Pro plan doesn’t cover Claude Fable 5.2.");
+  await app.sees("or get Max or Ultra");
+  await app.type("#box", "Hello, Fable");
+  assert.equal(await app.run(() => [...document.querySelectorAll(".cd-send")].every((b) => b.disabled)), true);
+  await app.wait(400);
+  await picture("fable");
+  // Max has it, but Fable’s own week is used up: it would go on from paid credits.
+  account({ used: [34, 50, 100] });
+  await app.press("Check again", ".ap-stop");
+  await app.sees("What your Claude Max plan has for Claude Fable 5.2 this week is used up.");
+  await app.sees("It goes on at");
+  account({});
+  await app.press("Check again", ".ap-stop");
+  await app.until(() => !document.querySelector(".ap-stop"));
+  assert.equal(heard().filter((x) => x.asked).length, asked, "nothing was asked of it");
+  await app.run(() => {
+    const box = document.querySelector("#box");
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, "");
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await pick("Claude Opus 5.6");
 });
 await step("a used-up Claude plan says when it goes on", async () => {
   plays({ limit: Date.now() / 1000 + 3600 });

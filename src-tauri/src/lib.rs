@@ -74,6 +74,7 @@ pub fn run() {
             claude::claude_in,
             claude::claude_in_stop,
             claude::claude_models,
+            claude::claude_usage,
             claude::claude_ask,
             claude::claude_result,
             claude::claude_stop,

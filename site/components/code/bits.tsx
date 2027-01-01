@@ -7,6 +7,7 @@ import { AiLogo } from "@/components/brand-logos";
 import { AI_LOGOS } from "@/components/brand-logos.data";
 import { IconBookOpen, IconBrain, IconEye } from "@/components/keyline";
 import { isChatGpt } from "@/lib/accounts";
+import { stopHelp, stopLine, stopped } from "@/lib/claude-limits";
 import { isClaudePlan } from "@/lib/claude-plan";
 import { isShared, sharedPrice } from "@/lib/shared-models";
 import { byFamily, fitEffort, isClaude, isOneProvider, type ModelInfo } from "@/lib/ai-models";
@@ -27,6 +28,8 @@ export function price(m: ModelInfo, guest = false): { note: string; title: strin
   }
   if (isClaude(m.id)) return guest ? { note: tr("Claude"), title: tr("Claude") } : { note: tr("Paid by tokens, to Anthropic"), title: tr("Paid: Anthropic bills its tokens to your own Claude key.") };
   if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };
+  const no = stopped(m.id);
+  if (no?.why === "plan") return { note: tr("Not in {0}", no.plan), title: [stopLine(no), stopHelp(no)].join(" ") };
   if (isClaudePlan(m.id)) return { note: tr("Claude account"), title: tr("Uses what is included in your Claude plan, or is billed to your Console organization if you signed in with it.") };
   if (isShared(m.id)) return sharedPrice(m);
   if (m.free || (m.cost && !m.cost.in && !m.cost.out)) return { note: tr("Free"), title: tr("Free: takes no credits.") };

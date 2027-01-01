@@ -152,6 +152,7 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
       <div className="cd-two" data-part={part} data-panel={shown} data-full={full || undefined} style={{ "--chat": `${split}%` } as React.CSSProperties}>
         <Chat
           onComputer={() => setSettings("computer")}
+          onAccounts={() => setSettings("accounts")}
           chat={chat}
           models={models}
           siteModel={siteModel}

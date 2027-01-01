@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import Account from "./Account";
 import { AiLogo } from "@/components/brand-logos";
-import { IconExternalLink } from "@/components/keyline";
+import { IconExternalLink, IconEye, IconShieldLock } from "@/components/keyline";
 import { Action, Hold } from "@/components/ui/Buttons";
 import { accounts, check, checkShared, connect, connectShared, disconnect, disconnectShared, setAccounts, signIn, signOut, wakeChatGpt, type Accounts as All, type Service } from "@/lib/accounts";
-import { findClaude, leaveClaude, useClaude as takeClaude } from "@/lib/claude-plan";
+import { lookAtLimits } from "@/lib/claude-limits";
+import { billedByTokens, findClaude, leaveClaude, planName, useClaude as takeClaude } from "@/lib/claude-plan";
+import { account as member } from "@/lib/sync";
 import { native, type ClaudeFound } from "@/lib/native";
 import { hostOf, SHARED_SERVICES } from "@/lib/shared-models";
 import { hidePop, showPop } from "@/lib/pop";
 import { toast } from "@/lib/toast";
 import { say, tr } from "@/lib/code/i18n";
 import { when } from "./bits";
+import { Limits, useShares } from "./PlanLimits";
+import { percent } from "./Room";
 
 export const USAGE = "https://chatgpt.com/settings/usage";
 export const CLAUDE_USAGE = "https://claude.ai/settings/usage";
@@ -23,11 +27,23 @@ export default function Accounts() {
   return (
     <>
       <Account />
+      <section>
+        <h3>{tr("Connect an AI")}</h3>
+        <p className="cd-hint">{tr("Best with an official account, ChatGPT or Claude. What you write then goes straight to the company that makes the model, and nobody stands in between.")}</p>
+      </section>
       <ChatGpt account={now.chatgpt} />
       <Claude account={now.claudePlan} />
+      <Privacy />
       <section>
         <h3>{tr("Your own keys")}</h3>
         <p className="cd-hint">{tr("Each one adds its models. A key is kept with the passwords of this computer and goes only to the service it is from.")}</p>
+        <p className="ap-trust">
+          <IconEye size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            <b>{tr("Use other providers only if you trust them")}</b>
+            {tr("Services that pass your questions on to the models of others, such as OneProvider, TomDaCat AI or OpenRouter, can watch the requests and read what you write to the AI.")}
+          </span>
+        </p>
         {SERVICES.map((s) => (
           <Key key={s.id} service={s} now={now[s.id]} connect={(key, id) => connect(s.id, key, id)} check={() => check(s.id)} disconnect={() => disconnect(s.id)} />
         ))}
@@ -45,6 +61,33 @@ export default function Accounts() {
         ))}
       </section>
     </>
+  );
+}
+
+const Recommended = () => <span className="ap-tag">{tr("Recommended")}</span>;
+
+/** What stays with the person, and what can't be promised. */
+function Privacy() {
+  const { user } = member.use();
+  return (
+    <section>
+      <h3>{tr("What is private")}</h3>
+      <p className="ap-trust">
+        <IconShieldLock size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span>
+          <b>{tr("Your keys and conversations are only yours")}</b>
+          {tr("They are kept on this computer, and we can’t see them. A key goes only to the service it is from.")}{" "}
+          {user ? tr("You are signed in to krixishere.dev, so a copy of your conversations is there too, never of your keys. The owner of that site could technically read it. You can delete the copies above.") : tr("If you sign in to krixishere.dev, a copy of your conversations is kept there too, never of your keys. The owner of that site could technically read it.")}
+        </span>
+      </p>
+      <p className="ap-trust">
+        <IconEye size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span>
+          <b>{tr("What you write to an AI isn’t private")}</b>
+          {tr("Every question goes to the service of the model you pick, with the files and earlier messages it needs. That is so with official ones too. We can’t promise what a service does with it, so don’t send anything that has to stay secret.")}
+        </span>
+      </p>
+    </section>
   );
 }
 
@@ -84,7 +127,7 @@ function ChatGpt({ account }: { account: All["chatgpt"] }) {
     return (
       <section>
         <h3>
-          <AiLogo brand="openai" size={20} /> {tr("Use your ChatGPT plan")}
+          <AiLogo brand="openai" size={20} /> {tr("Use your ChatGPT plan")} <Recommended />
         </h3>
         <p className="cd-hint">{tr("Answers then come from OpenAI’s models, with the usage in your ChatGPT plan or its credits. The app itself costs nothing.")}</p>
         <div className="cd-btns">
@@ -138,7 +181,6 @@ function ChatGpt({ account }: { account: All["chatgpt"] }) {
     </section>
   );
 }
-const PLANS: Record<string, string> = { pro: "Claude Pro", max: "Claude Max", team: "Claude Team", enterprise: "Claude Enterprise" };
 /** A Claude account, through Claude Code. Signing in and out of it is Claude Code’s own business: the app only asks whether somebody is. */
 function Claude({ account }: { account: All["claudePlan"] }) {
   /** undefined: still looking. */
@@ -162,6 +204,10 @@ function Claude({ account }: { account: All["claudePlan"] }) {
     );
     return () => void (on = false);
   }, []);
+  const since = account?.at;
+  useEffect(() => {
+    if (since) void lookAtLimits();
+  }, [since]);
   const take = async (from: ClaudeFound | null, console = false) => {
     setBusy(from ? "look" : "browser");
     setError("");
@@ -173,7 +219,8 @@ function Claude({ account }: { account: All["claudePlan"] }) {
     await findClaude().then(setFound, () => {});
     setBusy("");
   };
-  const who = (a: { email: string; plan: string; how: string }) => a.email || PLANS[a.plan] || tr(/api|key|console/i.test(a.how) ? "A Console account" : "Signed in");
+  const outside = account?.models.filter((m) => account.paid?.includes(m.id)) ?? [];
+  const who = (a: { email: string; plan: string; how: string }) => a.email || (a.plan ? planName(a.plan) : tr(billedByTokens(a) ? "A Console account" : "Signed in"));
   const below = (
     <>
       {busy === "browser" && (
@@ -210,19 +257,21 @@ function Claude({ account }: { account: All["claudePlan"] }) {
         <div className="cd-set">
           <span>
             {who(account)}
-            <small>{[account.email && PLANS[account.plan], `Claude Code ${account.version}`].filter(Boolean).join(", ")}</small>
+            <small>{[account.email && account.plan && planName(account.plan), `Claude Code ${account.version}`].filter(Boolean).join(", ")}</small>
           </span>
           <Hold labels={{ label: tr("Stop using it"), hint: tr("Keep holding"), doneLabel: tr("Not in use") }} onConfirm={() => leaveClaude()} />
         </div>
         <div className="cd-set">
           <span>
             {tr("Using your Claude account")}
-            <small>{account.models.map((m) => m.label).join(", ")}</small>
+            <small>{account.models.filter((m) => !account.paid?.includes(m.id)).map((m) => m.label).join(", ")}</small>
+            {outside.length > 0 && <small>{tr("Not in this plan: {0}", outside.map((m) => m.label).join(", "))}</small>}
           </span>
           <a className="btn btn-outline" href={CLAUDE_USAGE} target="_blank" rel="noreferrer">
             {tr("Manage usage")}
           </a>
         </div>
+        <Limits />
         <div className="cd-btns">{ways}</div>
         <p className="cd-hint">{tr("Claude Code itself stays signed in when the app stops using it.")}</p>
         {below}
@@ -231,7 +280,7 @@ function Claude({ account }: { account: All["claudePlan"] }) {
   return (
     <section className="ap-claude">
       <h3>
-        <AiLogo brand="claude" size={20} /> {tr("Use your Claude account")}
+        <AiLogo brand="claude" size={20} /> {tr("Use your Claude account")} <Recommended />
       </h3>
       <p className="cd-hint">{tr("Claude answers through Claude Code, Anthropic’s own program on your computer, with what is in your plan. You sign in there. The app never sees your password or token.")}</p>
       {found === undefined ? (
@@ -339,6 +388,7 @@ function Key({ service: s, now, connect, check, disconnect }: KeyProps) {
             {tr(s.id === "cloudflare" ? "API token" : "API key")}
             <input className="field" type="password" autoComplete="off" spellCheck={false} value={key} maxLength={400} placeholder={s.like} aria-invalid={Boolean(error)} onChange={(e) => setKey(e.target.value)} />
           </label>
+          {s.id !== "claude" && s.id !== "cloudflare" && <p className="cd-hint">{tr("{0} can read what you send through it. Connect it only if you trust it.", s.name)}</p>}
           <Action action={() => call(() => connect(key, id), tr("{0} connected", s.name))} labels={{ label: tr("Connect"), busyLabel: tr("Asking"), doneLabel: tr("Connected"), failLabel: tr("Not connected") }} />
         </form>
       )}
@@ -353,9 +403,13 @@ function Key({ service: s, now, connect, check, disconnect }: KeyProps) {
 
 /** Beside the model while the plan pays, as OpenAI asks for. */
 export function PlanNote({ claude }: { claude?: boolean }) {
+  const shares = useShares();
+  const [hours, week] = ["hours", "week"].map((of) => claude && shares.find((s) => s.of === of));
   return (
     <span className="ap-plan">
-      <AiLogo brand={claude ? "claude" : "openai"} size={13} /> {tr(claude ? "Using your Claude account" : "Using ChatGPT plan")}
+      <AiLogo brand={claude ? "claude" : "openai"} size={13} /> <span className={hours || week ? "ap-plan-words" : undefined}>{tr(claude ? "Using your Claude account" : "Using ChatGPT plan")}</span>
+      {hours && <span>{tr("5 hours: {0}", percent(hours.used / 100))}</span>}
+      {week && <span>{tr("week: {0}", percent(week.used / 100))}</span>}
       <a href={claude ? CLAUDE_USAGE : USAGE} target="_blank" rel="noreferrer">
         {tr("Manage usage")}
       </a>

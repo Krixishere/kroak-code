@@ -98,6 +98,94 @@ body {
     text-underline-offset: 3px;
   }
 }
+/* Where the box is narrow the limits stay, and the words in front of them go: the mark says whose they are */
+@container (max-width: 560px) {
+  .ap-plan-words {
+    display: none;
+  }
+}
+.ap-plan > span {
+  font-variant-numeric: tabular-nums;
+}
+.ap-limits {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 0 8px;
+  font-size: 13.5px;
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px 12px;
+  }
+  b {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .cd-fill,
+  small {
+    grid-column: 1 / -1;
+  }
+  small {
+    color: var(--text-3);
+    font-size: 12.5px;
+  }
+}
+/* Why the picked model can't be asked, in the box over the words */
+.ap-stop {
+  display: flex;
+  gap: 10px;
+  padding: 12px 12px 14px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  font-size: 14px;
+  line-height: 1.45;
+  > svg {
+    flex: none;
+    margin-top: 2px;
+  }
+  b {
+    font-weight: 600;
+  }
+  p {
+    max-width: 62ch;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+  .cd-btns {
+    margin-top: 10px;
+  }
+}
+.ap-tag {
+  padding: 2px 9px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.ap-trust {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0 14px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  > svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--text);
+  }
+  > span {
+    max-width: 64ch;
+    text-wrap: pretty;
+  }
+  b {
+    display: block;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
 .ap-welcome {
   width: min(440px, calc(100vw - 24px));
   height: max-content;

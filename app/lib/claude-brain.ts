@@ -2,7 +2,8 @@ import type { Brain } from "@/lib/kroak-agent";
 import type { Tool } from "@/lib/kroak-tools";
 import { TomdacatError, type ChatTurn, type RawCall, type ReasoningEffort, type TokenUsage, type ToolTurn } from "@/lib/tomdacat";
 import { locale, tr } from "@/lib/code/i18n";
-import { CLAUDE_LIMIT, CLAUDE_PLAN } from "./claude-plan";
+import { lookAtLimits, stopHelp, stopLine, stopped } from "./claude-limits";
+import { CLAUDE_LIMIT, CLAUDE_PLAN, learnRoom } from "./claude-plan";
 import { native, type ClaudeNews } from "./native";
 
 // One answer of Claude Code is one program that runs from the first word to the last. What the site calls a round is
@@ -98,7 +99,15 @@ export function claudePlanBrain(opts: { model: string; system: string; messages:
 
   return {
     async *round({ signal, last }) {
-      if (!id) begin(signal);
+      if (!id) {
+        const no = stopped(opts.model);
+        if (no) {
+          const e = told(402, `${stopLine(no)} ${stopHelp(no)}`);
+          e.resets = no.resets;
+          throw e;
+        }
+        begin(signal);
+      }
       let calls: RawCall[] = [];
       let at = Date.now();
       let wrote = 0;
@@ -134,6 +143,8 @@ export function claudePlanBrain(opts: { model: string; system: string; messages:
             for (const c of calls) native.claudeResult(id, c.id, ENOUGH, true);
             calls = [];
           } else if (n.is === "end") {
+            if (n.room) learnRoom(opts.model, n.room);
+            void lookAtLimits(limit?.status === "rejected");
             if (n.failed) throw claudeTrouble(n, limit);
             return;
           }

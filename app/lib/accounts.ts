@@ -18,7 +18,7 @@ export type Accounts = {
   chatgpt?: ChatGptUser & { models: ModelInfo[]; at: number };
   claude?: Kept & { models: ModelInfo[] };
   /** The account Claude Code is signed in with, once somebody said that the app may use it (claude-plan.ts). */
-  claudePlan?: { email: string; plan: string; how: string; version: string; models: ModelInfo[]; at: number };
+  claudePlan?: { email: string; plan: string; how: string; version: string; models: ModelInfo[]; /** Those the plan doesn’t cover. */ paid?: string[]; at: number };
   oneprovider?: Kept & { models: OneProviderModel[] };
   tomdacat?: Kept;
   cloudflare?: Kept & { id: string };

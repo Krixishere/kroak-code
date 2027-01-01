@@ -1686,6 +1686,78 @@ li[data-on="true"] > .cd-row > .icon-btn {
 .cd-box-row {
   container-type: inline-size;
 }
+/* A line that fills, and the ring beside the model */
+.cd-fill {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+}
+.cd-fill > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out);
+}
+.cd-fill[data-full] > i {
+  background: var(--error);
+}
+.cd-room circle {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 2.25;
+}
+.cd-room circle + circle {
+  stroke: #fff;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dasharray 260ms var(--ease-out);
+}
+.cd-room [data-full] circle + circle {
+  stroke: var(--error);
+}
+.cd-menu:has(.cd-room-in) {
+  width: min(320px, calc(100vw - 16px));
+  max-width: none;
+}
+.cd-room-in {
+  display: grid;
+  gap: 14px;
+  padding: 10px 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cd-room-in > section {
+  display: grid;
+  gap: 8px;
+}
+.cd-room-in > section + section {
+  padding-top: 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+.cd-room-in h4 {
+  display: flex;
+  justify-content: space-between;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+.cd-room-in h4 b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.cd-room-in p {
+  text-wrap: pretty;
+}
+.cd-room-in a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @container (max-width: 500px) {
   .cd-box .cd-think > :is(span, svg:last-child) {
     display: none;

@@ -28,12 +28,16 @@ import { Item, Menu, ModelPick, Rename, ThinkPick } from "./bits";
 import { CLAUDE_USAGE, PlanNote, USAGE } from "./Accounts";
 import { ComputerPick } from "./Computer";
 import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
+import { useStopped } from "@/lib/claude-limits";
 import { CLAUDE_LIMIT, isClaudePlan } from "@/lib/claude-plan";
+import { lookAtPlan, PlanRoom, PlanStop } from "./PlanLimits";
 import Busy from "./Busy";
 import Checks, { stands, Thumb } from "./Checks";
 import { attach } from "./attach";
+import Room from "./Room";
 import DocChip, { Opening } from "./DocChip";
 import { readFiles } from "./files";
+import { useGuest } from "./place";
 import Waves from "./Waves";
 import { many, say, tr } from "@/lib/code/i18n";
 
@@ -57,8 +61,9 @@ const NEXT: { icon: Icon; title: string; page?: boolean; ask: string }[] = [
 ];
 
 /** The conversation of the open project, with the box to write in floating over its end. */
-export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onComputer }: { onComputer: () => void; chat: ChatType | null; models: ModelInfo[]; siteModel: string; onOpenFile: (path: string, line?: number) => void; onKit: () => void }) {
+export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onComputer, onAccounts }: { onComputer: () => void; onAccounts: () => void; chat: ChatType | null; models: ModelInfo[]; siteModel: string; onOpenFile: (path: string, line?: number) => void; onKit: () => void }) {
   const p = prefs.use();
+  const guest = useGuest();
   const { skills } = kit.use();
   const { live: all, testing } = chats.use();
   const live = chat ? all[chat.id] : undefined;
@@ -66,6 +71,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
   const busy = Boolean(live || now);
   const model = p.model || siteModel;
   const info = models.find((m) => m.id === model);
+  const none = useStopped(model);
   const showThoughts = p.thoughts || (isOneProvider(model) && p.think !== "off");
   const can = (id?: string) => models.find((x) => x.id === id)?.thinking;
   /** This model has shown its thoughts here before: without any, it just didn't think. */
@@ -347,10 +353,12 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
           </ol>
         )}
       </div>
-      <Composer busy={busy} chat={chat?.id} resets={chat?.messages.findLast((m) => m.resets)?.resets} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)} onKit={onKit}>
+      <Composer busy={busy} chat={chat?.id} resets={chat?.messages.findLast((m) => m.resets)?.resets} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)} onKit={onKit} note={none && <PlanStop stop={none} model={model} models={models} onModel={(id) => chooseCodeModel(id, siteModel)} onAccounts={onAccounts} />}>
         <ComputerPick onMore={onComputer} />
         <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
         {info?.thinking && <ThinkPick small value={p.think} model={info} onChange={chooseThink} />}
+        {/* Visitors aren't bothered with what the AI takes. */}
+        {!guest && <Room last={live?.asked?.at(-1) ?? chat?.messages.findLast((m) => m.asked?.length)?.asked?.at(-1)} model={info} onOpen={() => lookAtPlan(model)}>{(isChatGpt(model) || isClaudePlan(model)) && <PlanRoom model={model} />}</Room>}
         {isChatGpt(model) ? <PlanNote /> : isClaudePlan(model) && <PlanNote claude />}
       </Composer>
       {/* After the box: it can only hang on something that comes before it. */}
@@ -478,7 +486,7 @@ function AddMenu({ onFiles, onKit, onLater, resets }: { onFiles: () => void; onK
   );
 }
 
-function Composer({ busy, chat, resets, files = [], blind, onSend, onStop, onKit, children }: { onKit: () => void; busy: boolean; chat?: string; /** When a used-up plan goes on. */ resets?: number; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
+function Composer({ busy, chat, resets, files = [], blind, note, onSend, onStop, onKit, children }: { onKit: () => void; /** Why the model can’t be asked, over the box. Until it goes nothing is sent. */ note?: React.ReactNode; busy: boolean; chat?: string; /** When a used-up plan goes on. */ resets?: number; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   // Words another part of the page puts in: they follow what is already written.
@@ -499,7 +507,7 @@ function Composer({ busy, chat, resets, files = [], blind, onSend, onStop, onKit
   const { skills } = kit.use();
   const { shots, docs, reading } = pinned.use();
   /** There is something to send, and all of it is there. */
-  const full = !reading.length && Boolean(text.trim() || shots.length || docs.length);
+  const full = !note && !reading.length && Boolean(text.trim() || shots.length || docs.length);
   const { enter } = prefs.use();
   /** Skills for the next question only. */
   const [use, setUse] = useState<string[]>([]);
@@ -592,6 +600,7 @@ function Composer({ busy, chat, resets, files = [], blind, onSend, onStop, onKit
         </ul>
       )}
       {chat && <Waiting chat={chat} busy={busy} />}
+      {note}
       {use.length > 0 && (
         <ul className="cd-using" aria-label={tr("For this question")}>
           {use.map((id) => (
