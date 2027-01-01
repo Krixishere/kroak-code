@@ -154,11 +154,11 @@ mod mac {
     }
 
     /// A row takes the largest size the system has that still fits into the page's.
-    fn fill(row: &NSSegmentedControl, parts: &[(String, f64)], high: f64) {
+    fn fill(row: &NSSegmentedControl, parts: &[(String, f64)], wide: f64, high: f64) {
         row.setSegmentCount(parts.len() as isize);
-        for (i, (words, wide)) in parts.iter().enumerate() {
+        for (i, (words, part)) in parts.iter().enumerate() {
             row.setLabel_forSegment(&NSString::from_str(words), i as isize);
-            row.setWidth_forSegment(*wide, i as isize);
+            row.setWidth_forSegment(*part, i as isize);
         }
         let sizes = if available!(macos = 26.0) { &[4, 3, 0][..] } else { &[3, 0][..] };
         for size in sizes {
@@ -166,6 +166,11 @@ mod mac {
             if row.intrinsicContentSize().height <= high + 1.0 {
                 break;
             }
+        }
+        // What the page has around its parts is theirs here: the row ends where the page's does.
+        let more = (wide - row.intrinsicContentSize().width) / parts.len().max(1) as f64;
+        for (i, (_, part)) in parts.iter().enumerate() {
+            row.setWidth_forSegment(part + more, i as isize);
         }
     }
 
@@ -205,7 +210,7 @@ mod mac {
                 if let Some(row) = view.downcast_ref::<NSSegmentedControl>()
                     && one.parts != c.parts
                 {
-                    fill(row, &c.parts, c.h);
+                    fill(row, &c.parts, c.w, c.h);
                     one.parts = c.parts;
                 }
                 let size = view.intrinsicContentSize();

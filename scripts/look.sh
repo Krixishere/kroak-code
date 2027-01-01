@@ -70,11 +70,13 @@ PY
       sleep 1
     else
       /tmp/press $spot 3 &
+      pressing=$!
       sleep 2.4
     fi
     screencapture -x -R 60,40,1400,920 "pictures/$page-$kind.png" || true
     [ $kind = list ] && osascript -e 'tell application "System Events" to key code 53'
-    wait %+ 2> /dev/null || true
+    [ -z "${pressing:-}" ] || wait "$pressing" || true
+    pressing=
     sleep 2
     ask said
   done
