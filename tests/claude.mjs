@@ -60,6 +60,7 @@ else if (args[0] === "auth" && args[1] === "login") {
     for (const text of play.text.match(/[^]{1,24}/g)) piece({ type: "content_block_delta", delta: { type: "text_delta", text } }), await wait(8);
     whole("msg_b", { type: "text", text: play.text });
     if (play.hang) return;
+    if (play.slow) await wait(play.slow);
     turn("end_turn");
     say({ type: "result", subtype: "success", is_error: false, result: play.text, stop_reason: "end_turn" });
   };

@@ -1,9 +1,10 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
-import { IconAppWindow, IconCloudUp, IconCopy, IconFileCode, IconFileDownload, IconMessage, IconMore, IconPencil, IconPin, IconPinOff, IconSearch, IconShapes } from "@/components/keyline";
+import { IconAppWindow, IconBranch, IconClock, IconCloudUp, IconCopy, IconFileCode, IconFileDownload, IconMessage, IconMore, IconPencil, IconPin, IconPinOff, IconSearch, IconShapes } from "@/components/keyline";
 import { BinMark } from "@/components/ui/Feedback";
-import { chats, exportChats, openChat, pinChat, removeChat, rename, site, type Chat, type Live } from "@/lib/code/chats";
+import { chats, copyChat, exportChats, openChat, pinChat, removeChat, rename, site, type Chat, type Live } from "@/lib/code/chats";
+import { later } from "@/lib/code/later";
 import { download, fileName } from "@/lib/code/project";
 import { toast } from "@/lib/toast";
 import { appearSoon, vanish } from "@/lib/vanish";
@@ -13,7 +14,9 @@ import { siteOf } from "@/lib/code/site";
 
 /** What came of it, as an icon: a page, drawings, other code, or only words so far. */
 function Mark({ chat: c, live }: { chat: Chat; live?: Live }) {
+  const waits = later.use().list.some((x) => x.chat === c.id && x.at);
   if (live) return <Working />;
+  if (waits) return <IconClock size={17} strokeWidth={1.75} aria-label={tr("A question waits for its time")} />;
   const has = (r: RegExp) => c.files.some((f) => r.test(f.path));
   const Kind = !c.files.length ? IconMessage : has(/\.html?$/) || siteOf(c.files) ? IconAppWindow : c.files.every((f) => /\.(svg|png|jpe?g|webp|gif)$/.test(f.path)) ? IconShapes : IconFileCode;
   return <Kind size={17} strokeWidth={1.75} />;
@@ -86,6 +89,17 @@ export default function ChatList({ here, onPick }: { /** The open one is on scre
               <Item icon={c.pinned ? <IconPinOff size={16} strokeWidth={1.75} /> : <IconPin size={16} strokeWidth={1.75} />} act={() => pinChat(c.id)}>
                 {c.pinned ? tr("Unpin") : tr("Pin")}
               </Item>
+              {c.messages.length + c.files.length > 0 && (
+                <Item
+                  icon={<IconBranch size={16} strokeWidth={1.75} />}
+                  act={() => {
+                    copyChat(c.id);
+                    onPick();
+                  }}
+                >
+                  {tr("Duplicate")}
+                </Item>
+              )}
               <Item icon={<IconCopy size={16} strokeWidth={1.75} />} act={() => void copyId(c)}>
                 {tr("Copy its ID")}
               </Item>

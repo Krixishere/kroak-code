@@ -24,6 +24,10 @@ Keys and the sign-ins with ChatGPT and krixishere.dev
   Where: Encrypted on your computer, the key to them in the Keychain or the Credential Manager
   Who gets it: Each only to the service it is from
 
+The sign-in with Claude
+  Where: Where Claude Code keeps it. The app remembers only the address and the plan, to show them
+  Who gets it: Anthropic, through Claude Code
+
 A look for a new version, every four hours
   Who gets it: GitHub, which sees your internet address as with any download. You can switch it off under Settings, App
 

@@ -7,21 +7,29 @@ import type { Effort } from "./shared";
 /** Thinks when it is first picked: without a level such a model answers from the hip. */
 const thinksFirst = (id: string) => isOneProvider(id) && Boolean(effortsOf(id));
 
-type Shelf = "chats" | "flows" | "pictures";
+type Shelf = "chats" | "flows" | "pictures" | "later";
 /** People who share a browser don't share what is in it: whoever isn't the owner has a place under a name of their own. */
 let space = "krix-code";
 export const moveIn = (id?: string) => void (space = id ? `krix-code-${id}` : "krix-code");
-let opening: Promise<IDBDatabase> | null = null;
-const base = () =>
-  (opening ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open(space, 1);
-    r.onupgradeneeded = () => (["chats", "flows", "pictures"] as Shelf[]).forEach((s) => r.result.createObjectStore(s, { keyPath: "id" }));
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  }));
+const opening = new Map<string, Promise<IDBDatabase>>();
+function base(shelf: Shelf) {
+  // What came later has a database of its own: a page still open with the older code would hold up a change of the first.
+  const [name, shelves] = shelf === "later" ? [`${space}-later`, ["later"]] : [space, ["chats", "flows", "pictures"]];
+  let db = opening.get(name);
+  if (!db) {
+    db = new Promise((resolve, reject) => {
+      const r = indexedDB.open(name, 1);
+      r.onupgradeneeded = () => shelves.forEach((s) => r.result.createObjectStore(s, { keyPath: "id" }));
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    opening.set(name, db);
+  }
+  return db;
+}
 
 async function run<T>(shelf: Shelf, mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await base();
+  const db = await base(shelf);
   return new Promise((resolve, reject) => {
     const t = db.transaction(shelf, mode);
     const r = act(t.objectStore(shelf));
@@ -34,6 +42,17 @@ export const shelf = {
   put: (s: Shelf, v: object) => run(s, "readwrite", (o) => o.put(v)),
   drop: (s: Shelf, id: string) => run(s, "readwrite", (o) => o.delete(id)),
   clear: (s: Shelf) => run(s, "readwrite", (o) => o.clear()),
+  /** Takes one away, and says whether it was there. */
+  take: async (s: Shelf, id: string) => {
+    const db = await base(s);
+    return new Promise<boolean>((resolve, reject) => {
+      const t = db.transaction(s, "readwrite");
+      const had = t.objectStore(s).getKey(id);
+      t.objectStore(s).delete(id);
+      t.oncomplete = () => resolve(had.result !== undefined);
+      t.onerror = t.onabort = () => reject(t.error);
+    });
+  },
 };
 
 /** A value many components read, changed in one place. */

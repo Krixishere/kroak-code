@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBug, IconCheck, IconChevronRight, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconFolderPlus, IconMicrophone, IconPaperclip, IconPencil, IconPlayerStopFilled, IconPlus, IconPuzzle, IconRefresh, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
+import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBranch, IconBug, IconCheck, IconChevronRight, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconFolderPlus, IconMicrophone, IconPaperclip, IconPencil, IconPlayerStopFilled, IconPlus, IconPuzzle, IconRefresh, IconSendClock, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
 import Kropla from "@/components/kropla/Kropla";
 import { Clock, Meter } from "@/components/site/VoiceBar";
 import { CopyButton, Tick } from "@/components/ui/Feedback";
-import { isOneProvider, type ModelInfo } from "@/lib/ai-models";
-import { addFiles, chats, draft, folderOf, goOn, pinned, rename, retry, send, stop, suggest, testAgain, type Chat as ChatType } from "@/lib/code/chats";
+import { byFamily, isOneProvider, type ModelInfo } from "@/lib/ai-models";
+import { providerOf } from "@/lib/code/provider";
+import { addFiles, chats, copyChat, draft, folderOf, goOn, handOn, pinned, rename, retry, send, sendLater, stop, suggest, testAgain, type Chat as ChatType } from "@/lib/code/chats";
 import { flipServer, flipSkill, kit } from "@/lib/code/kit-client";
 import type { CodeFile, Step, View } from "@/lib/code/shared";
 import { canTest } from "@/lib/code/look";
 import { siteOf } from "@/lib/code/site";
 import { chooseCodeModel, chooseThink, prefs } from "@/lib/code/store";
 import { useDictation, type Dictation } from "@/lib/code/useDictation";
+import { atTime, later, wait } from "@/lib/code/later";
 import { useFlow } from "@/lib/code/useFlow";
 import { glide, type Spot } from "@/lib/glide";
 import { calm } from "@/lib/settings";
@@ -20,6 +22,8 @@ import { sayTally, sayTokens } from "@/lib/tally";
 import { toast } from "@/lib/toast";
 import { Answer } from "./Answer";
 import { Details, Thought } from "./Thought";
+import { AiLogo } from "@/components/brand-logos";
+import Waiting, { Times } from "./Waiting";
 import { Item, Menu, ModelPick, Rename, ThinkPick } from "./bits";
 import { CLAUDE_USAGE, PlanNote, USAGE } from "./Accounts";
 import { ComputerPick } from "./Computer";
@@ -83,8 +87,10 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
   const tried = chat?.messages.findLast((m) => m.check)?.id;
   const isPage = chat && !["server", "other"].includes(siteOf(chat.files)?.kind ?? "") && (siteOf(chat.files) || chat.files.some((f) => /\.html?$/.test(f.path)));
 
+  const queue = later.use().list.filter((x) => x.chat === chat?.id);
+  const asksAgain = queue.some((x) => x.again);
   const waits = pinned.use();
-  const taller = waits.shots.length + waits.docs.length + waits.reading.length > 0;
+  const taller = waits.shots.length + waits.docs.length + waits.reading.length + queue.length > 0;
 
   const toEnd = () => {
     if (list.current && stick.current) list.current.scrollTop = list.current.scrollHeight;
@@ -264,6 +270,27 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                         {tr("Continue")}
                       </button>
                     )}
+                    {last && !busy && m.error && m.resets && !asksAgain && (
+                      <button type="button" className="btn btn-light" onClick={() => wait({ chat: chat.id, text: "", again: true, model: m.model, at: m.resets! + 60_000 })}>
+                        {tr("Ask again at {0}", atTime(m.resets + 60_000))}
+                      </button>
+                    )}
+                    {last && !busy && m.error && models.length > 1 && (
+                      <Menu label={tr("Go on with another model")} text={tr("Go on with another model")} icon={null} className="btn btn-outline">
+                        {others(models, m.model ?? model).map((x) => (
+                          <Item
+                            key={x.id}
+                            icon={<AiLogo brand={x.brand ?? ""} size={16} />}
+                            act={() => {
+                              chooseCodeModel(x.id, siteModel);
+                              handOn(chat.id, siteModel);
+                            }}
+                          >
+                            {x.label} <small>{providerOf(x.id).name}</small>
+                          </Item>
+                        ))}
+                      </Menu>
+                    )}
                     {(m.error?.startsWith(LIMIT_REACHED) || m.error?.startsWith(tr(CLAUDE_LIMIT))) && (
                       <a className="btn btn-light" href={m.error.startsWith(LIMIT_REACHED) ? USAGE : CLAUDE_USAGE} target="_blank" rel="noreferrer">
                         {tr("Manage usage")}
@@ -278,6 +305,11 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                     {last && !busy && (
                       <button type="button" className="icon-btn" aria-label={tr("Answer again")} title={tr("Answer again")} onClick={() => retry(chat.id, siteModel)}>
                         <IconRefresh size={15} strokeWidth={1.75} />
+                      </button>
+                    )}
+                    {(!last || !busy) && (
+                      <button type="button" className="icon-btn" aria-label={tr("Go on from here in a copy")} title={tr("Go on from here in a copy")} onClick={() => copyChat(chat.id, m.id)}>
+                        <IconBranch size={15} strokeWidth={1.75} />
                       </button>
                     )}
                     {/* The model saw no need for one. */}
@@ -315,7 +347,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
           </ol>
         )}
       </div>
-      <Composer busy={busy} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)} onKit={onKit}>
+      <Composer busy={busy} chat={chat?.id} resets={chat?.messages.findLast((m) => m.resets)?.resets} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)} onKit={onKit}>
         <ComputerPick onMore={onComputer} />
         <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
         {info?.thinking && <ThinkPick small value={p.think} model={info} onChange={chooseThink} />}
@@ -339,6 +371,16 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
       </button>
     </section>
   );
+}
+
+/** What else could answer: other services first, since a used-up plan has used up all of its models. */
+function others(models: ModelInfo[], used: string): ModelInfo[] {
+  const from = providerOf(used).id;
+  const same = (m: ModelInfo) => Number(providerOf(m.id).id === from);
+  return byFamily(models)
+    .flatMap((f) => f.models.map((m) => ({ ...m, brand: m.brand || f.brand })))
+    .filter((m) => m.id !== used)
+    .sort((a, b) => same(a) - same(b));
 }
 
 /** A question, which comes out of the box it was written in. */
@@ -365,8 +407,8 @@ function Flowing({ text, steps, on, onGrow, ...rest }: { text: string; steps?: S
 }
 
 /** What else a question can take along, behind one plus: files for the project itself, and the skills and servers that go with every one. */
-function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void }) {
-  const [inside, setInside] = useState(false);
+function AddMenu({ onFiles, onKit, onLater, resets }: { onFiles: () => void; onKit: () => void; /** Left out while there is nothing to send. */ onLater?: (at: number) => void; resets?: number }) {
+  const [inside, setInside] = useState<"" | "kit" | "later">("");
   const { skills, servers } = kit.use();
   const p = prefs.use();
   const count = skills.filter((s) => p.skills.includes(s.id)).length + servers.filter((s) => p.servers.includes(s.id)).length;
@@ -386,7 +428,7 @@ function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void })
     </button>
   );
   return (
-    <Menu label={tr("Add to the question")} className="icon-btn" icon={<IconPlus size={19} strokeWidth={1.75} />} onOpen={() => setInside(false)}>
+    <Menu label={tr("Add to the question")} className="icon-btn" icon={<IconPlus size={19} strokeWidth={1.75} />} onOpen={() => setInside("")}>
       {!inside ? (
         <>
           <Item icon={<IconFolderPlus size={16} strokeWidth={1.75} />} act={onFiles}>
@@ -398,12 +440,27 @@ function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void })
             aria-haspopup="menu"
             onClick={(e) => {
               e.stopPropagation();
-              setInside(true);
+              setInside("kit");
             }}
           >
             <IconPuzzle size={16} strokeWidth={1.75} /> <span>{count ? tr("Skills and servers, {0} on", count) : tr("Skills and servers")}</span> <IconChevronRight size={15} strokeWidth={1.75} />
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="menu"
+            disabled={!onLater}
+            title={onLater ? undefined : tr("Write the question first")}
+            onClick={(e) => {
+              e.stopPropagation();
+              setInside("later");
+            }}
+          >
+            <IconSendClock size={16} strokeWidth={1.75} /> <span>{tr("Send later")}</span> <IconChevronRight size={15} strokeWidth={1.75} />
+          </button>
         </>
+      ) : inside === "later" ? (
+        <Times resets={resets} onPick={(at) => onLater?.(at)} />
       ) : (
         <>
           <div className="cd-kit-list">
@@ -421,7 +478,7 @@ function AddMenu({ onFiles, onKit }: { onFiles: () => void; onKit: () => void })
   );
 }
 
-function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: { onKit: () => void; busy: boolean; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
+function Composer({ busy, chat, resets, files = [], blind, onSend, onStop, onKit, children }: { onKit: () => void; busy: boolean; chat?: string; /** When a used-up plan goes on. */ resets?: number; files?: CodeFile[]; /** The name of a model that can't see. */ blind?: string; onSend: (t: string, use?: string[], source?: Element | null) => void; onStop: () => void; children: React.ReactNode }) {
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   // Words another part of the page puts in: they follow what is already written.
@@ -486,14 +543,23 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
     setText("");
     setAt(0);
   };
-  const go = () => {
-    if (busy || !full) return;
+  /** What goes out, and an empty box. */
+  const out = () => {
     // Typed out by hand it counts the same as picked from the list.
     const typed = /^\/([\w-]+)\s+(\S[\s\S]*)$/.exec(text.trim());
     const named = typed && skills.find((s) => s.id === typed[1]);
-    onSend(named ? typed[2] : text, [...new Set([...use, ...(named ? [named.id] : [])])], area.current);
     setText("");
     setUse([]);
+    return { said: named ? typed[2] : text, skills: [...new Set([...use, ...(named ? [named.id] : [])])] };
+  };
+  const go = () => {
+    if (!full) return;
+    const { said, skills } = out();
+    onSend(said, skills, area.current);
+  };
+  const goLater = (at: number) => {
+    const { said, skills } = out();
+    sendLater(said, skills, at);
   };
   const toProject = async (files: File[]) => {
     const { files: good, bad } = await readFiles(files);
@@ -525,6 +591,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
           ))}
         </ul>
       )}
+      {chat && <Waiting chat={chat} busy={busy} />}
       {use.length > 0 && (
         <ul className="cd-using" aria-label={tr("For this question")}>
           {use.map((id) => (
@@ -577,7 +644,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
         value={speaking ? after(text, voice.words) : text}
         readOnly={speaking}
         data-voice={speaking ? voice.state : undefined}
-        placeholder={speaking ? HEARS[voice.state] : tr("Describe it, or say what to change")}
+        placeholder={speaking ? HEARS[voice.state] : busy ? tr("Write what comes next") : tr("Describe it, or say what to change")}
         aria-label={tr("Message")}
         onChange={(e) => {
           setText(e.target.value);
@@ -611,7 +678,7 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
           <button type="button" className="icon-btn" aria-label={tr("Add photos or files")} title={tr("Add photos or files")} onClick={() => pick.current?.click()}>
             <IconPaperclip size={18} strokeWidth={1.75} />
           </button>
-          <AddMenu onFiles={() => pickProject.current?.click()} onKit={onKit} />
+          <AddMenu onFiles={() => pickProject.current?.click()} onKit={onKit} onLater={full ? goLater : undefined} resets={resets} />
           {[
             { ref: pick, give: attach },
             { ref: pickProject, give: toProject },
@@ -632,6 +699,11 @@ function Composer({ busy, files = [], blind, onSend, onStop, onKit, children }: 
           <button type="button" className="icon-btn cd-mic" aria-label={tr("Dictate")} title={tr("Dictate")} onClick={voice.start}>
             <IconMicrophone size={17} strokeWidth={1.75} />
           </button>
+          {busy && full && (
+            <button type="button" className="cd-send" onClick={go} aria-label={tr("Send it after this answer")} title={tr("Send it after this answer")}>
+              <IconArrowUp size={18} strokeWidth={2} />
+            </button>
+          )}
           {busy ? (
             <button type="button" className="cd-send" data-stop onClick={onStop} aria-label={tr("Stop")}>
               <IconPlayerStopFilled size={14} />

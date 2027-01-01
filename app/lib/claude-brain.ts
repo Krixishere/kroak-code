@@ -21,7 +21,11 @@ function untilWhen(resets: number): string {
 }
 export function claudeTrouble(e: Pick<End, "kind" | "status" | "said">, limit?: Limit): TomdacatError {
   const status = e.status ?? 0;
-  if (e.kind === "rate_limit" || status === 429 || limit?.status === "rejected") return told(429, limit?.resets ? `${tr(CLAUDE_LIMIT)} ${tr("It goes on at {0}.", untilWhen(limit.resets))}` : tr(CLAUDE_LIMIT));
+  if (e.kind === "rate_limit" || status === 429 || limit?.status === "rejected") {
+    const used = told(429, limit?.resets ? `${tr(CLAUDE_LIMIT)} ${tr("It goes on at {0}.", untilWhen(limit.resets))}` : tr(CLAUDE_LIMIT));
+    used.resets = limit?.resets ? limit.resets * 1000 : undefined;
+    return used;
+  }
   if (/^authentication|^oauth/.test(e.kind) || status === 401) return told(401, tr("Claude Code isn’t signed in any more. Sign in again in Settings."));
   if (e.kind === "billing_error" || status === 402) return told(402, tr("This Claude account has nothing left to pay with."));
   if (e.kind === "model_not_found" || status === 404) return told(404, tr("That model isn’t available right now. Pick another one."));

@@ -9,6 +9,7 @@ export class AskError extends Error {
     message: string,
     readonly so: Answer,
     readonly details?: string,
+    readonly resets?: number,
   ) {
     super(message);
   }
@@ -61,7 +62,7 @@ export async function ask(req: CodeRequest, signal: AbortSignal, onGrow?: (now: 
         }
         else if (e.t === "error") {
           out.tally = e.tally;
-          throw new AskError(e.message, out, e.details);
+          throw new AskError(e.message, out, e.details, e.resets);
         } else if (e.t === "done") {
           ended = true;
           out.cut = e.cut;

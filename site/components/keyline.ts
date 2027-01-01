@@ -217,6 +217,8 @@ export { Table as IconTable } from "@keyline-icons/react/icons/table";
 export { Scale as IconScale } from "@keyline-icons/react/icons/scale";
 export { Footprints as IconFootprints } from "@keyline-icons/react/icons/footprints";
 export { Timer as IconTimer } from "@keyline-icons/react/icons/timer";
+export { SendClock as IconSendClock } from "@keyline-icons/react/icons/send-clock";
+export { GitBranch as IconBranch } from "@keyline-icons/react/icons/git-branch";
 export { Clock as IconClock } from "@keyline-icons/react/icons/clock";
 export { CalendarClock as IconCalendarClock } from "@keyline-icons/react/icons/calendar-clock";
 export { ListCollapse as IconListCollapse } from "@keyline-icons/react/icons/list-collapse";

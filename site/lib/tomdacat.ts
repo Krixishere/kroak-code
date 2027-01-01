@@ -18,6 +18,8 @@ export type ChatCredentials = Credentials | { key: string; oneprovider: true; pa
 export class TomdacatError extends Error {
   readonly status: number;
   readonly type: string;
+  /** When a used-up plan goes on, as far as it said so. */
+  resets?: number;
   constructor(status: number, message: string, type = "") {
     super(message || `tomdacat answered ${status}`);
     this.status = status;

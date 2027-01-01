@@ -315,7 +315,7 @@ export async function POST(request: NextRequest) {
         const details = oneError && !late
           ? `${oneError.status > 0 ? `OneProvider HTTP ${oneError.status}` : oneError.type === "stream_interrupted" ? "OneProvider stream interrupted" : "OneProvider connection error"}${oneError.type ? ` (${oneError.type})` : ""}${oneError.message ? `: ${oneError.message}` : ""}`
           : undefined;
-        send({ t: "error", message, details, tally });
+        send({ t: "error", message, details, resets: error instanceof TomdacatError ? error.resets : undefined, tally });
       } finally {
         clearTimeout(first);
         clearInterval(beat);

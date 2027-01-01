@@ -8,6 +8,7 @@ Build pages, apps and bots by talking to an AI. A small desktop app for Windows 
 - New versions are fetched by themselves. Only ones signed with the key of this project are taken.
 - On macOS 26 the window and its controls are made of the system's own Liquid Glass. On macOS 15 the window has the older blur.
 - The AI looks at what it builds: it takes a picture whenever it wants one, and tests a page when something could be broken.
+- Questions can wait: for the answer before them, for a time you pick, or until a used-up plan goes on. Or another model takes over where the first one stopped.
 - If you allow it, the AI works on your computer: it runs commands (PowerShell on Windows, zsh on a Mac) and reads and changes files.
 - English and Polish.
 

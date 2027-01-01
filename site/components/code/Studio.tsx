@@ -9,6 +9,7 @@ import { chats, draft, loadChats, newChat, whoSees } from "@/lib/code/chats";
 import { isFile, readAnswer } from "@/lib/code/project";
 import { loadFlows } from "@/lib/code/flows";
 import { kit } from "@/lib/code/kit-client";
+import { wakeLater } from "@/lib/code/later";
 import { loadPictures } from "@/lib/code/pictures-client";
 import type { Kit as KitType } from "@/lib/code/shared";
 import { loadPrefs, moveIn, prefs, setPrefs } from "@/lib/code/store";
@@ -63,14 +64,14 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
   useEffect(() => {
     moveIn(space);
     loadPrefs();
-    void loadChats();
+    void loadChats().then(() => wakeLater(siteModel));
     void loadFlows();
     void loadPictures();
     const at = location.hash.slice(1);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     if (isTab(at)) go(at);
     else if (at === "settings") setSettings("answers");
-  }, [space]);
+  }, [space, siteModel]);
   useEffect(() => kit.set(mine), [mine]);
   useEffect(() => whoSees(models.flatMap((m) => (m.vision ? [m.id] : []))), [models]);
   const toCode = () => {

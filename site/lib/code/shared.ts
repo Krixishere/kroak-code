@@ -85,7 +85,8 @@ export type CodeEvent =
   /** `cut`: it ran out of room and can go on. */
   | { t: "done"; cut: boolean; tokens: number; tally: Tally }
   /** `details`: for support, when an answer was paid for and never came. */
-  | { t: "error"; message: string; details?: string; tally?: Tally };
+  /** `resets`: when it is worth another try, known for a used-up plan. */
+  | { t: "error"; message: string; details?: string; resets?: number; tally?: Tally };
 
 export const LIMIT = {
   messages: 40,

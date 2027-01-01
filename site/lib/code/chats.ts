@@ -9,6 +9,7 @@ import { isPath, LIMIT, slug, type Asked, type Attached, type Check, type CodeFi
 import { ding } from "./ding";
 import { makeState, ownWords, prefs, setPrefs, shelf, uid } from "./store";
 import { say, tr } from "./i18n";
+import { later, tick, wait } from "./later";
 
 // The conversations of Kroak Code. They live outside the page's components, so an answer goes on being written while
 // another tab of the page is open.
@@ -53,8 +54,12 @@ export type Message = {
   error?: string;
   /** What tomdacat's support needs, when an answer was paid for and never came. */
   details?: string;
+  /** When a used-up plan goes on. */
+  resets?: number;
+  /** A question for this model, whichever is picked. */
+  by?: string;
 };
-export type Version = { id: string; at: number; label: string; files: CodeFile[] };
+export type Version = { id: string; /** The question whose answer changed it. */ of?: string; at: number; label: string; files: CodeFile[] };
 export type Chat = { id: string; title: string; /** The folder its files lie in. It is only a name: paths start inside it. */ folder?: string; at: number; pinned?: boolean; messages: Message[]; files: CodeFile[]; versions: Version[] };
 /** An answer on its way. */
 export type Live = { text: string; thought: string; since: number; mused?: number; think?: boolean; /** Tokens that went in, and the price. */ read?: number; cost?: Cost; steps?: Step[]; views?: View[]; /** It has thought enough and was told to write. */ again?: boolean; /** What it runs on, and the requests: the one being answered and those before it. */ model?: string; id?: string; asked?: Asked[] };
@@ -63,15 +68,21 @@ export const chats = makeState<{ ready: boolean; list: Chat[]; open: string | nu
 /** Models that can look at a picture. The page knows, and says so. */
 let seeing = new Set<string>();
 export const whoSees = (ids: string[]) => void (seeing = new Set(ids));
+/** Between the answer and its test nothing of it is to be seen, and still it isn't over. */
+const working = new Set<string>();
 /** An answer is being written, or tested. */
-export const isBusy = (id: string) => Boolean(chats.get().live[id] || chats.get().testing[id]);
+export const isBusy = (id: string) => Boolean(working.has(id) || chats.get().live[id] || chats.get().testing[id]);
 /** The last thing the owner asked. */
 const asked = (c: Chat) => c.messages.findLast((m) => m.role === "user" && !m.auto);
+/** What answers it. */
+const runsOn = (c: Chat, siteModel: string) => asked(c)?.by || prefs.get().model || siteModel;
 const stops = new Map<string, AbortController>();
 
 export const byDate = (a: Chat, b: Chat) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || b.at - a.at;
 export const current = () => chats.get().list.find((c) => c.id === chats.get().open) ?? null;
 
+/** Nothing is in it, and nothing waits for it. */
+const isBare = (c: Chat) => !c.messages.length && !c.files.length && !later.get().list.some((x) => x.chat === c.id);
 let warned = false;
 const waiting = new Map<string, ReturnType<typeof setTimeout>>();
 /** Written a moment after the last change, not on every letter. */
@@ -82,7 +93,7 @@ function keep(id: string) {
     setTimeout(() => {
       waiting.delete(id);
       const c = chats.get().list.find((x) => x.id === id);
-      if (c && (c.messages.length || c.files.length))
+      if (c && !isBare(c))
         shelf.put("chats", c).catch(() => {
           if (!warned) toast.error(tr("This browser won’t store the conversation. Download what you need."));
           warned = true;
@@ -132,16 +143,16 @@ function change(id: string, next: (c: Chat) => Partial<Chat>) {
 export function newChat(files: CodeFile[] = [], title = ""): string {
   // An empty one that is open already will do.
   const now = current();
-  if (now && !now.messages.length && !now.files.length) {
+  if (now && isBare(now)) {
     if (files.length) change(now.id, () => ({ files: [...files].sort(byPath), title, at: Date.now() }));
     return now.id;
   }
   const chat: Chat = { id: uid(), title, at: Date.now(), messages: [], files: [...files].sort(byPath), versions: [] };
-  chats.set((s) => ({ list: [chat, ...s.list.filter((c) => c.messages.length || c.files.length)], open: chat.id }));
+  chats.set((s) => ({ list: [chat, ...s.list.filter((c) => !isBare(c))], open: chat.id }));
   if (files.length) keep(chat.id);
   return chat.id;
 }
-export const openChat = (id: string) => chats.set((s) => ({ open: id, list: s.list.filter((c) => c.id === id || c.messages.length || c.files.length) }));
+export const openChat = (id: string) => chats.set((s) => ({ open: id, list: s.list.filter((c) => c.id === id || !isBare(c)) }));
 export const rename = (id: string, title: string) => change(id, () => ({ title: title.trim().slice(0, 80) }));
 /** The name of a project's folder, also for one that was never named. */
 export const folderOf = (c: Chat) => {
@@ -182,7 +193,7 @@ export async function removeAllChats() {
 // ---------- files ----------
 
 const isEmpty = (c: Chat) => !c.messages.length && !c.files.length;
-const snapshot = (c: Chat, label: string): Version[] => (c.files.length ? [{ id: uid(), at: Date.now(), label, files: c.files }, ...c.versions].slice(0, prefs.get().keep) : c.versions);
+const snapshot = (c: Chat, label: string, of?: string): Version[] => (c.files.length ? [{ id: uid(), of, at: Date.now(), label, files: c.files }, ...c.versions].slice(0, prefs.get().keep) : c.versions);
 
 export const writeFile = (id: string, path: string, text: string) => change(id, (c) => ({ files: c.files.map((f) => (f.path === path ? { path, text } : f)), at: Date.now() }));
 
@@ -358,7 +369,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
   const add = (steps?: Step[]) => (more?.steps || steps ? [...(more?.steps ?? []), ...(steps ?? []).map((s) => ({ ...s, id: `${since}-${s.id}`, from: before.length + (s.from ?? 0) }))] : undefined);
   try {
     const a = await ask(
-      { kind: "code", model: p.model || siteModel, think: think === true, effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, attached: attached(chat), ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },
+      { kind: "code", model: runsOn(chat, siteModel), think: think === true, effort: p.think === "off" ? "low" : p.think, own: ownWords(p), files: forModel(chat.files), folder: chat.files.length ? folderOf(chat) : chat.folder, messages, attached: attached(chat), ...along(asked(chat)?.with), pictures, look, tests: p.check === "auto" || p.check === "off" ? p.check : "always" },
       ctrl.signal,
       (now) => {
         if (now.text.trim()) mused ??= Date.now() - since;
@@ -384,7 +395,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
     result = { error: e instanceof Error ? e.message : tr("Something went wrong. Try again."), thought: more?.thought };
     if (e instanceof AskError) {
       const { tally, asked, thought, model, steps }: Answer = e.so;
-      Object.assign(result, { details: e.details, thought: thought || more?.thought, model, steps: add(steps), ...took(tally, asked) });
+      Object.assign(result, { details: e.details, resets: e.resets, thought: thought || more?.thought, model, steps: add(steps), ...took(tally, asked) });
     }
   }
   clearTimeout(late);
@@ -414,7 +425,7 @@ async function answer(id: string, siteModel: string, { more, seen, pictures, loo
       files,
       // Named once and kept: a new title of the page doesn't rename the folder.
       folder: named || c.folder || (files.length ? folderOf({ ...c, files }) : undefined),
-      versions: moved && base === c.files ? snapshot(c, `Before “${titleFrom(lastAsked(c))}”`) : c.versions,
+      versions: moved && base === c.files ? snapshot(c, `Before “${titleFrom(lastAsked(c))}”`, asked(c)?.id) : c.versions,
     };
   });
   chats.set((s) => ({ list: [...s.list].sort(byDate) }));
@@ -431,10 +442,11 @@ const LOOKS = 2;
 const isWell = (m: Message | null): m is Message => Boolean(m && !m.error && !m.stopped && !m.cut);
 const moves = (m: Message | null) => Boolean(m?.done?.some((d) => d.act !== "same" && d.act !== "missed"));
 
+const chatOf = (id: string) => chats.get().list.find((c) => c.id === id);
 /** An answer to its end. One that ends with a picture waits for it: the model sees it and goes on from there. */
 async function write(id: string, siteModel: string, first: Parameters<typeof answer>[2] = {}) {
   let msg = await answer(id, siteModel, first);
-  for (let n = 0; n < LIMIT.viewsSeen && isWell(msg) && seeing.has(prefs.get().model || siteModel); n++) {
+  for (let n = 0; n < LIMIT.viewsSeen && isWell(msg) && seeing.has(runsOn(chatOf(id)!, siteModel)); n++) {
     const parts = readAnswer(msg.content);
     if (parts.at(-1)?.kind !== "look") break;
     const { text, pictures } = await handOver(msg.views?.[parts.filter((p) => p.kind === "look").length - 1]);
@@ -449,6 +461,15 @@ async function write(id: string, siteModel: string, first: Parameters<typeof ans
 
 /** An answer, and what follows by itself: the project is run and tested, the model looks at it, and mends what is wrong. */
 async function work(id: string, siteModel: string, more?: Message) {
+  working.add(id);
+  try {
+    await wholeAnswer(id, siteModel, more);
+  } finally {
+    working.delete(id);
+    tick();
+  }
+}
+async function wholeAnswer(id: string, siteModel: string, more?: Message) {
   const find = () => chats.get().list.find((c) => c.id === id);
   const shots = inView(find()!)?.shots.map((s) => s.src);
   let msg = await write(id, siteModel, { more, pictures: shots });
@@ -485,7 +506,7 @@ async function work(id: string, siteModel: string, more?: Message) {
       const with_ = c.messages.filter((m) => m.check && m.id !== of);
       return { messages: c.messages.map((m) => (m.check && m.id !== of ? { ...m, check: { ...m.check, film: undefined, shots: m.id === with_.at(-1)?.id ? m.check.shots : [] } } : m)) };
     });
-    const sees = seeing.has(prefs.get().model || siteModel);
+    const sees = seeing.has(runsOn(find()!, siteModel));
     const wants = (wish || when !== "test") && (check.found.length > 0 || (sees && looks === 0));
     if (!wants || looks >= LOOKS) {
       save({ ...check, ...((wish || when !== "test") && !sees && { look: "blind" as const }) });
@@ -537,22 +558,74 @@ const aboutShots = (shots: Shot[], how: string) =>
   `[${how}, in this order: ${shots.map((s, i) => `${i + 1}. ${s.path ? s.path + (s.file || /, [^.]+$/.test(s.path) ? "" : ", also a file of the project") : s.of === "yours" ? "a picture" : `a picture of the running page (${s.of})`}`).join("; ")}]`;
 
 export function send(text: string, siteModel: string, use: string[] = []) {
-  const id = current()?.id ?? newChat();
+  const q = take(text, use);
+  if (!q) return;
+  // One asked while it still answers waits its turn.
+  if (isBusy(q.chat)) wait(q);
+  else sendTo(q.chat, q, siteModel);
+}
+/** The same question at another time. */
+export function sendLater(text: string, use: string[], at: number) {
+  const q = take(text, use);
+  if (!q) return;
+  wait({ ...q, at });
+  change(q.chat, (c) => ({ title: c.title || titleFrom(q.text || q.docs[0]?.name || q.shots[0]?.path || "") }));
+}
+/** What is in the box, with what was pinned to it, which goes along. */
+function take(text: string, use: string[]) {
   const { shots, docs, reading } = pinned.get();
-  if (isBusy(id) || reading.length || !(text.trim() || shots.length || docs.length)) return;
+  if (reading.length || !(text.trim() || shots.length || docs.length)) return null;
+  const chat = current()?.id ?? newChat();
   if (shots.length || docs.length) pinned.set({ shots: [], docs: [] });
-  change(id, (c) => ({ title: c.title || titleFrom(text.trim() || docs[0]?.name || shots[0]?.path || ""), at: Date.now(), messages: [...c.messages, { id: uid(), role: "user", content: text.trim().slice(0, LIMIT.message), ...(use.length && { with: use }), ...(shots.length && { shots }), ...(docs.length && { docs }) }] }));
+  return { chat, text: text.trim().slice(0, LIMIT.message), use, shots, docs };
+}
+export function sendTo(id: string, { text, use = [], shots = [], docs = [] }: { text: string; use?: string[]; shots?: Shot[]; docs?: Doc[] }, siteModel: string, by?: string) {
+  if (isBusy(id)) return;
+  change(id, (c) => ({ title: c.title || titleFrom(text || docs[0]?.name || shots[0]?.path || ""), at: Date.now(), messages: [...c.messages, { id: uid(), role: "user", content: text, ...(by && by !== (prefs.get().model || siteModel) && { by }), ...(use.length && { with: use }), ...(shots.length && { shots }), ...(docs.length && { docs }) }] }));
   void work(id, siteModel);
 }
+/** The last question is answered by the model that is picked now, or by this one. */
+const handTo = (id: string, by?: string) => change(id, (c) => ({ messages: c.messages.map((m) => (m.id === asked(c)?.id ? { ...m, by } : m)) }));
 /** Once more, from the last question. Files stay as they are now. */
-export function retry(id: string, siteModel: string) {
-  if (isBusy(id)) return;
-  change(id, (c) => ({ messages: c.messages.slice(0, c.messages.findLastIndex((m) => m.role === "user" && !m.auto) + 1) }));
+export function retry(id: string, siteModel: string, by?: string) {
+  const c = chatOf(id);
+  if (!c || !asked(c) || isBusy(id)) return;
+  change(id, () => ({ messages: c.messages.slice(0, c.messages.findLastIndex((m) => m.role === "user" && !m.auto) + 1) }));
+  handTo(id, by);
   void work(id, siteModel);
 }
 export function goOn(id: string, siteModel: string) {
-  const last = chats.get().list.find((c) => c.id === id)?.messages.at(-1);
-  if (last?.role === "assistant" && !isBusy(id)) void work(id, siteModel, last);
+  const last = chatOf(id)?.messages.at(-1);
+  if (last?.role !== "assistant" || isBusy(id)) return;
+  handTo(id);
+  void work(id, siteModel, last);
+}
+/** Another model takes over an answer that broke off: where it broke off, if there is something to go on from. */
+export function handOn(id: string, siteModel: string) {
+  if (chatOf(id)?.messages.at(-1)?.content.trim()) goOn(id, siteModel);
+  else retry(id, siteModel);
+}
+
+/** The files as they were after this answer: what stands in the version the next change was made from. */
+function filesAfter(c: Chat, at: number): CodeFile[] {
+  for (let i = at + 1; i < c.messages.length; i++) {
+    const q = c.messages[i];
+    if (q.role !== "user" || q.auto) continue;
+    const v = c.versions.find((v) => v.of === q.id);
+    if (v) return v.files;
+  }
+  return c.files;
+}
+/** The same conversation once more, whole or up to this answer. Both go on by themselves. */
+export function copyChat(id: string, upTo?: string) {
+  const c = chatOf(id);
+  if (!c) return;
+  const end = upTo ? c.messages.findIndex((m) => m.id === upTo) : c.messages.length - 1;
+  const messages = c.messages.slice(0, end + 1);
+  const ids = new Set(messages.map((m) => m.id));
+  const copy: Chat = { ...c, id: uid(), pinned: undefined, title: tr("{0} (copy)", c.title || tr("New project")).slice(0, 80), at: Date.now(), messages, files: filesAfter(c, end), versions: upTo ? c.versions.filter((v) => v.of && ids.has(v.of)) : c.versions };
+  chats.set((s) => ({ list: [copy, ...s.list].sort(byDate), open: copy.id }));
+  keep(copy.id);
 }
 
 // ---------- copies on the site, and files ----------

@@ -757,6 +757,79 @@ li[data-on="true"] > .cd-row > .icon-btn {
 .cd-slash li[aria-selected="true"] {
   background: rgb(255 255 255 / 0.12);
 }
+/* Questions that wait for their turn or their time */
+.cd-waiting {
+  max-height: 168px;
+  padding: 2px 4px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cd-waiting li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 46px;
+  padding-left: 10px;
+  color: var(--text-2);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+@starting-style {
+  .cd-waiting li {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.cd-waiting li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.cd-waiting li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin-left: 8px;
+}
+.cd-waiting b {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-waiting small {
+  font-size: 12.5px;
+}
+.cd-waiting .icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.cd-waiting ~ textarea {
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+.cd-when {
+  display: flex;
+  gap: 8px;
+  padding: 8px 4px 4px;
+}
+.cd-when .field {
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  font-size: 14px;
+  color-scheme: dark;
+}
+.cd-when .btn {
+  height: 38px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-waiting li {
+    transition: opacity 180ms;
+    transform: none;
+  }
+}
 .cd-using {
   display: flex;
   flex-wrap: wrap;
@@ -857,7 +930,7 @@ li[data-on="true"] > .cd-row > .icon-btn {
   scrollbar-color: var(--surface-3) transparent;
 }
 /* The box is taller with files in it */
-.cd-chat:has(.cd-pinned) > .cd-talk {
+.cd-chat:has(.cd-pinned, .cd-waiting) > .cd-talk {
   padding-bottom: 240px;
 }
 .cd-talk > ol {
