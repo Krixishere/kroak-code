@@ -77,6 +77,7 @@ pub fn run() {
             updates::update_get,
             updates::update_use,
             system::system,
+            system::pane,
             menu::menu,
             computer::computer_do,
             computer::computer_answer,

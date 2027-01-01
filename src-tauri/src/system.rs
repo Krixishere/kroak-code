@@ -91,12 +91,11 @@ pub const GROUND: tauri::window::Color = tauri::window::Color(0, 0, 0, 255);
 #[cfg(target_os = "macos")]
 pub fn glass(window: &tauri::WebviewWindow) {
     use objc2::{msg_send, runtime::AnyObject, sel};
-    use tauri::window::{Effect, EffectState, EffectsBuilder};
     if let Ok(w) = window.ns_window() {
         let w = w as *mut AnyObject;
         let _: () = unsafe { msg_send![w, setOpaque: false] };
     }
-    let _ = window.set_effects(EffectsBuilder::new().effects([Effect::LiquidGlassRegular, Effect::UnderWindowBackground]).state(EffectState::FollowsWindowActiveState).build());
+    pane(window.clone(), true);
     let _ = window.with_webview(|view| unsafe {
         let view = view.inner() as *mut AnyObject;
         let config: *mut AnyObject = msg_send![view, configuration];
@@ -114,6 +113,20 @@ pub fn glass(window: &tauri::WebviewWindow) {
 }
 #[cfg(not(target_os = "macos"))]
 pub fn glass(_: &tauri::WebviewWindow) {}
+
+/// The system makes two kinds of glass: a clear one, that of its Dock and Control Center, and a frosted one. Which of them
+/// the window is follows the setting for glass in the page.
+#[tauri::command]
+pub fn pane(window: tauri::WebviewWindow, clear: bool) {
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::window::{Effect, EffectState, EffectsBuilder};
+        let kind = if clear { Effect::LiquidGlassClear } else { Effect::LiquidGlassRegular };
+        let _ = window.set_effects(EffectsBuilder::new().effects([kind, Effect::UnderWindowBackground]).state(EffectState::FollowsWindowActiveState).build());
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (window, clear);
+}
 
 /// For pictures of a build for development, where no driver can press the buttons (a Mac): runs $KROAK_DRIVE in the page
 /// each time that file changes, and says what came of it.

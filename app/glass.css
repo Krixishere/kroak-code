@@ -33,7 +33,7 @@
      pane is one more picture of what is behind it to be made for every frame, and settings had a dozen on top of another.
      What is white stays white: it is the one thing to press. */
   .btn:not(.btn-light),
-  .kp-seg,
+  .kp-seg:not(:is(.cd-bar, .cd-top) > *),
   .cd-settings .kp-select {
     border-color: transparent;
     background: rgb(255 255 255 / calc(0.09 + 0.07 * var(--frost, 0)));
@@ -59,7 +59,9 @@
  * straight on it. The work lies on a dark sheet with round corners, clear enough for the glass to go on under it.
  */
 html[data-mac] {
-  --sheet: rgb(0 0 0 / 0.62);
+  --sheet: rgb(0 0 0 / 0.66);
+  /* The clear glass of the window hides nothing: words on it need some shade. The frosted one brings its own. */
+  --dusk: rgb(0 0 0 / 0.3);
   --gap: 8px;
   /* Greys that hold on glass, where the ground isn't black */
   --text-2: rgb(255 255 255 / 0.76);
@@ -67,12 +69,18 @@ html[data-mac] {
   --line: rgb(255 255 255 / 0.11);
   --line-strong: rgb(255 255 255 / 0.17);
   &,
-  body,
   .bg-bg,
   .sh-page,
   .sh-main,
   .studio {
     background: none;
+  }
+  &[data-feel="ice"] {
+    --dusk: transparent;
+    --sheet: rgb(0 0 0 / 0.62);
+  }
+  body {
+    background: var(--dusk);
   }
   .cd-left {
     border: 0;
@@ -183,6 +191,37 @@ html[data-mac] {
       background: rgb(14 14 14 / 0.86);
       -webkit-backdrop-filter: blur(30px) saturate(1.6);
       backdrop-filter: blur(30px) saturate(1.6);
+    }
+  }
+}
+/*
+ * The bar: what stands in it goes into capsules of the system's glass, those that belong together into one, as in the
+ * system's own windows. Nothing moves behind them, so they cost nothing once they are made.
+ */
+@supports (-apple-visual-effect: -apple-system-glass-material) {
+  html[data-mac]:not([data-glass="off"], [data-contrast]) {
+    :is(.cd-bar, .cd-top) > .kp-seg,
+    .cd-bar-end,
+    .cd-open,
+    .cd-two > .cd-reveal,
+    .cd-left > footer > .cd-key {
+      -apple-visual-effect: -apple-system-glass-material;
+      border: 0;
+      border-radius: 99px;
+      background: none;
+      box-shadow: none;
+    }
+    .cd-bar-end {
+      padding: 0 4px;
+    }
+    .cd-bar {
+      border-bottom-color: transparent;
+    }
+    .cd-open > .cd-key {
+      height: 36px;
+    }
+    &[data-feel="liquid"] :is(:is(.cd-bar, .cd-top) > .kp-seg, .cd-bar-end, .cd-open, .cd-two > .cd-reveal, .cd-left > footer > .cd-key) {
+      -apple-visual-effect: -apple-system-glass-material-clear;
     }
   }
 }

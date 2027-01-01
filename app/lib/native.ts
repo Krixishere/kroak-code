@@ -11,6 +11,8 @@ export type Update = { version: string; notes: string };
 
 export const native = {
   system: () => invoke<System>("system"),
+  /** What the window is made of on a Mac: clear glass, or frosted. */
+  pane: (clear: boolean) => invoke<void>("pane", { clear }),
   /** The bar at the top of a Mac, in the language of the page. */
   menu: (polish: boolean) => invoke<void>("menu", { polish }),
   onMenu: (f: (what: string) => void) => listen<string>("menu", (e) => f(e.payload)),

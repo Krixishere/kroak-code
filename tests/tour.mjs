@@ -66,6 +66,8 @@ const parts = {
   account: `(async () => {${tools} await press("Settings"); await press("Accounts", "dialog"); await press("Sign in", "dialog [data-account=out]"); })(); 1`,
   new: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); localStorage.setItem("kroak:version", "0.0.1"); location.reload(); })(); 1`,
   page: `(async () => {${tools} document.querySelectorAll("dialog[open]").forEach((d) => d.close()); await press("Make a small page", ".cd-lists"); })(); 1`,
+  frozen: `localStorage.setItem("krix-settings", '{"ice":1}'); location.reload(); 1`,
+  liquid: `localStorage.setItem("krix-settings", '{"ice":0}'); location.reload(); 1`,
   folded: `(async () => {${tools} document.querySelector(".cd-left > header > .cd-key").click(); })(); 1`,
 };
 const what = process.argv[2];

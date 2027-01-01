@@ -34,7 +34,7 @@ import { studioProps } from "@/lib/code/studio-props";
 import { native } from "@/lib/native";
 import { patchFetch } from "@/lib/net";
 import { patchLinks } from "@/lib/links";
-import { putSaved } from "@/lib/settings";
+import { getSettings, NATURAL, onSettings, putSaved } from "@/lib/settings";
 
 type Props = Awaited<ReturnType<typeof studioProps>>;
 
@@ -74,6 +74,15 @@ patchFetch();
 patchLinks();
 if (navigator.vendor.startsWith("Apple")) document.documentElement.dataset.webkit = "";
 void native.system().then((s) => (document.documentElement.dataset.os = s.os));
+if ("mac" in document.documentElement.dataset) {
+  let clear = true; // as the window starts (system.rs)
+  const fit = () => {
+    const now = getSettings().ice <= NATURAL;
+    if (now !== clear) void native.pane((clear = now));
+  };
+  fit();
+  onSettings(fit);
+}
 void wakeChatGpt();
 void wakeComputer();
 void wakeAccount();
