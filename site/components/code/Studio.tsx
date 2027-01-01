@@ -242,6 +242,9 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
                   {tr("Continue with ChatGPT")}
                 </button>{" "}
                 <button type="button" onClick={() => setSettings("accounts")}>
+                  {tr("Use your Claude account")}
+                </button>{" "}
+                <button type="button" onClick={() => setSettings("accounts")}>
                   {tr("Use a key of your own")}
                 </button>
               </>

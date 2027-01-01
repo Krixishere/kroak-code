@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { NextRequest } from "next/server";
 import { AI_MODEL, codeKeys, getAiSettings, resolveProvider } from "@/lib/ai";
 import { isChatGpt } from "@/lib/accounts";
+import { isClaudePlan } from "@/lib/claude-plan";
 import { isShared } from "@/lib/shared-models";
 import { getModelCatalog } from "@/lib/ai-catalog";
 import { CLAUDE, EFFORTS, ONEPROVIDER, fitEffort, isOneProvider, modelInfo } from "@/lib/ai-models";
@@ -145,14 +146,14 @@ export async function POST(request: NextRequest) {
   const one = oneprovider?.models.find((m) => m.id === ask.model)
     ?? (!ask.model && site.kind === "none" && !claude?.models.length ? oneprovider?.models[0] : undefined);
   if (isOneProvider(ask.model) && !one) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
-  // Nor may one of a ChatGPT plan, or of a service in models/, that isn't here any more.
-  if ((isChatGpt(ask.model) || isShared(ask.model)) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
+  // Nor may one of a ChatGPT plan or a Claude account, or of a service in models/, that isn't here any more.
+  if ((isChatGpt(ask.model) || isClaudePlan(ask.model) || isShared(ask.model)) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
   const own = claude?.models.find((m) => m.id === ask.model) ?? (!one && site.kind === "none" ? claude?.models[0] : undefined);
   const provider = one && oneprovider
     ? { kind: "oneprovider", credentials: { key: oneprovider.key, oneprovider: true } } as const
     : own && claude ? { kind: "claude", apiKey: claude.key } as const : site;
   if (provider.kind === "none" && coder) return Response.json({ error: "No model answers here yet. Ask the owner of the site." }, { status: 503 });
-  if (provider.kind === "none") return Response.json({ error: "Nothing is connected yet. Sign in with ChatGPT or add a key in Settings." }, { status: 503 });
+  if (provider.kind === "none") return Response.json({ error: "Nothing is connected yet. Sign in with ChatGPT or Claude, or add a key in Settings." }, { status: 503 });
   const model = one ? one.id : own ? own.id : [...settings.models, ...catalog.models.map((m) => m.id)].includes(ask.model) ? ask.model : settings.defaultModel;
   const info = one ?? own ?? modelInfo(model, settings.modelDetails[model], catalog.models);
   const sees = info.vision === true;

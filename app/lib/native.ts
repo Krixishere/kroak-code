@@ -4,6 +4,19 @@ import { listen } from "@tauri-apps/api/event";
 // What the Rust side does for the page. Keys and tokens only ever go in: there is no call that gives one back.
 
 export type ChatGptUser = { name: string; email: string; /** The plan may be used, not only the name. */ plan: boolean };
+/** What Claude Code on this computer says about itself. */
+export type ClaudeFound = { version: string; signed: boolean; email: string; plan: string; how: string };
+export type ClaudeModel = { id: string; model: string; name: string; about: string; efforts: string[] };
+/** What is heard of an answer of Claude Code, see claude.rs. */
+export type ClaudeNews =
+  | { is: "message"; id: string }
+  | { is: "text" | "thought"; text: string }
+  | { is: "busy"; tool: string }
+  | { is: "call"; id: string; name: string; args: string }
+  | { is: "turn"; stop: string; usage: Record<string, unknown> }
+  | { is: "limit"; status: string; resets: number | null }
+  | { is: "end"; failed: boolean; kind: string; status: number | null; said: string; stop: string };
+type ClaudeAsk = { model: string; effort?: string; system: string; text: string; pictures: { media: string; data: string }[]; tools: { name: string; description: string; input_schema: unknown }[] };
 /** Somebody signed in at krixishere.dev. */
 export type Member = { id: string; name: string; via: "google" | "github" | "discord" | "claude" };
 export type System = { os: "macos" | "windows" | "linux"; version: string; commit: string; built: string; arch: string; /** The version of the system itself. */ on: string; engine: string; tauri: string };
@@ -43,6 +56,20 @@ export const native = {
   stopSignIn: () => invoke<void>("chatgpt_stop"),
   /** False: this computer forgot it, but ChatGPT didn't confirm it. */
   signOut: () => invoke<boolean>("chatgpt_sign_out"),
+
+  /** Claude Code on this computer. Null: it isn't here. */
+  claude: () => invoke<ClaudeFound | null>("claude"),
+  /** Claude Code opens the browser and signs in by itself. */
+  claudeIn: (console: boolean) => invoke<ClaudeFound>("claude_in", { console }),
+  claudeInStop: () => invoke<void>("claude_in_stop"),
+  claudeModels: () => invoke<ClaudeModel[]>("claude_models"),
+  claudeAsk: (ask: ClaudeAsk, hear: (news: ClaudeNews) => void) => {
+    const id = ++count;
+    return { id, done: invoke<void>("claude_ask", { id, ask, on: new Channel<ClaudeNews>(hear) }) };
+  },
+  /** What a tool gave that it asked for. */
+  claudeResult: (id: number, call: string, output: string, failed: boolean) => void invoke("claude_result", { id, call, output, failed }).catch(() => {}),
+  claudeStop: (id: number) => void invoke("claude_stop", { id }).catch(() => {}),
 
   account: () => invoke<Member | null>("account"),
   accountIn: (polish: boolean) => invoke<Member>("account_in", { polish }),

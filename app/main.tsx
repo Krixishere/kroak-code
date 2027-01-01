@@ -28,6 +28,7 @@ import { Welcome } from "@/components/code/Account";
 import { PlanWelcome } from "@/components/code/Accounts";
 import { ComputerAsk } from "@/components/code/Computer";
 import { accounts, wakeChatGpt } from "@/lib/accounts";
+import { wakeClaude } from "@/lib/claude-plan";
 import { wakeComputer } from "@/lib/computer";
 import { wakeAccount } from "@/lib/sync";
 import { studioProps } from "@/lib/code/studio-props";
@@ -77,6 +78,7 @@ if (navigator.vendor.startsWith("Apple")) document.documentElement.dataset.webki
 void native.system().then((s) => (document.documentElement.dataset.os = s.os));
 if ("mac" in document.documentElement.dataset) void systemControls();
 void wakeChatGpt();
+void wakeClaude();
 void wakeComputer();
 void wakeAccount();
 void studioProps().then((first) =>

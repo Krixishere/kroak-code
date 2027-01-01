@@ -7,6 +7,7 @@ import { AiLogo } from "@/components/brand-logos";
 import { AI_LOGOS } from "@/components/brand-logos.data";
 import { IconBookOpen, IconBrain, IconEye } from "@/components/keyline";
 import { isChatGpt } from "@/lib/accounts";
+import { isClaudePlan } from "@/lib/claude-plan";
 import { isShared, sharedPrice } from "@/lib/shared-models";
 import { byFamily, fitEffort, isClaude, isOneProvider, type ModelInfo } from "@/lib/ai-models";
 import type { Prefs } from "@/lib/code/store";
@@ -26,6 +27,7 @@ export function price(m: ModelInfo, guest = false): { note: string; title: strin
   }
   if (isClaude(m.id)) return guest ? { note: tr("Claude"), title: tr("Claude") } : { note: tr("Paid by tokens, to Anthropic"), title: tr("Paid: Anthropic bills its tokens to your own Claude key.") };
   if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };
+  if (isClaudePlan(m.id)) return { note: tr("Claude account"), title: tr("Uses what is included in your Claude plan, or is billed to your Console organization if you signed in with it.") };
   if (isShared(m.id)) return sharedPrice(m);
   if (m.free || (m.cost && !m.cost.in && !m.cost.out)) return { note: tr("Free"), title: tr("Free: takes no credits.") };
   if (!m.cost) return { note: tr("Paid by tokens"), title: tr("Paid by tokens. tomdacat doesn’t list its price.") };

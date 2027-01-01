@@ -4,7 +4,8 @@ import { AiLogo } from "@/components/brand-logos";
 import { IconExternalLink } from "@/components/keyline";
 import { Action, Hold } from "@/components/ui/Buttons";
 import { accounts, check, checkShared, connect, connectShared, disconnect, disconnectShared, setAccounts, signIn, signOut, wakeChatGpt, type Accounts as All, type Service } from "@/lib/accounts";
-import { native } from "@/lib/native";
+import { findClaude, leaveClaude, useClaude as takeClaude } from "@/lib/claude-plan";
+import { native, type ClaudeFound } from "@/lib/native";
 import { hostOf, SHARED_SERVICES } from "@/lib/shared-models";
 import { hidePop, showPop } from "@/lib/pop";
 import { toast } from "@/lib/toast";
@@ -12,6 +13,8 @@ import { say, tr } from "@/lib/code/i18n";
 import { when } from "./bits";
 
 export const USAGE = "https://chatgpt.com/settings/usage";
+export const CLAUDE_USAGE = "https://claude.ai/settings/usage";
+const GET_CLAUDE = "https://code.claude.com/docs/en/setup";
 
 const words = (e: unknown) => say(e instanceof Error ? e.message : String(e));
 
@@ -21,6 +24,7 @@ export default function Accounts() {
     <>
       <Account />
       <ChatGpt account={now.chatgpt} />
+      <Claude account={now.claudePlan} />
       <section>
         <h3>{tr("Your own keys")}</h3>
         <p className="cd-hint">{tr("Each one adds its models. A key is kept with the passwords of this computer and goes only to the service it is from.")}</p>
@@ -134,6 +138,132 @@ function ChatGpt({ account }: { account: All["chatgpt"] }) {
     </section>
   );
 }
+const PLANS: Record<string, string> = { pro: "Claude Pro", max: "Claude Max", team: "Claude Team", enterprise: "Claude Enterprise" };
+/** A Claude account, through Claude Code. Signing in and out of it is Claude Code’s own business: the app only asks whether somebody is. */
+function Claude({ account }: { account: All["claudePlan"] }) {
+  /** undefined: still looking. */
+  const [found, setFound] = useState<ClaudeFound | null>();
+  const [busy, setBusy] = useState<"" | "browser" | "look">("");
+  const [error, setError] = useState("");
+  const look = async () => {
+    setBusy("look");
+    setError("");
+    await findClaude().then(setFound, (e) => {
+      setFound(null);
+      setError(words(e));
+    });
+    setBusy("");
+  };
+  useEffect(() => {
+    let on = true;
+    void findClaude().then(
+      (f) => on && setFound(f),
+      (e) => on && (setFound(null), setError(words(e))),
+    );
+    return () => void (on = false);
+  }, []);
+  const take = async (from: ClaudeFound | null, console = false) => {
+    setBusy(from ? "look" : "browser");
+    setError("");
+    try {
+      await takeClaude(from, console);
+    } catch (e) {
+      setError(words(e));
+    }
+    await findClaude().then(setFound, () => {});
+    setBusy("");
+  };
+  const who = (a: { email: string; plan: string; how: string }) => a.email || PLANS[a.plan] || tr(/api|key|console/i.test(a.how) ? "A Console account" : "Signed in");
+  const below = (
+    <>
+      {busy === "browser" && (
+        <p className="cd-hint" role="status">
+          {tr("Claude Code has opened your browser. Sign in there, then come back.")}{" "}
+          <button type="button" className="ap-link" onClick={() => void native.claudeInStop()}>
+            {tr("Cancel")}
+          </button>
+        </p>
+      )}
+      {error && (
+        <p className="cd-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+  const ways = (
+    <>
+      <button type="button" className={account || found?.signed ? "btn btn-outline" : "btn btn-light"} disabled={Boolean(busy)} onClick={() => void take(null)}>
+        {tr(account || found?.signed ? "Use another account" : "Sign in to Claude")}
+      </button>
+      <button type="button" className="btn btn-outline" disabled={Boolean(busy)} onClick={() => void take(null, true)}>
+        {tr("Use a Console account")}
+      </button>
+    </>
+  );
+  if (account)
+    return (
+      <section className="ap-claude">
+        <h3>
+          <AiLogo brand="claude" size={20} /> Claude
+        </h3>
+        <div className="cd-set">
+          <span>
+            {who(account)}
+            <small>{[account.email && PLANS[account.plan], `Claude Code ${account.version}`].filter(Boolean).join(", ")}</small>
+          </span>
+          <Hold labels={{ label: tr("Stop using it"), hint: tr("Keep holding"), doneLabel: tr("Not in use") }} onConfirm={() => leaveClaude()} />
+        </div>
+        <div className="cd-set">
+          <span>
+            {tr("Using your Claude account")}
+            <small>{account.models.map((m) => m.label).join(", ")}</small>
+          </span>
+          <a className="btn btn-outline" href={CLAUDE_USAGE} target="_blank" rel="noreferrer">
+            {tr("Manage usage")}
+          </a>
+        </div>
+        <div className="cd-btns">{ways}</div>
+        <p className="cd-hint">{tr("Claude Code itself stays signed in when the app stops using it.")}</p>
+        {below}
+      </section>
+    );
+  return (
+    <section className="ap-claude">
+      <h3>
+        <AiLogo brand="claude" size={20} /> {tr("Use your Claude account")}
+      </h3>
+      <p className="cd-hint">{tr("Claude answers through Claude Code, Anthropic’s own program on your computer, with what is in your plan. You sign in there. The app never sees your password or token.")}</p>
+      {found === undefined ? (
+        <p className="cd-hint" role="status">
+          {tr("Looking for Claude Code")}
+        </p>
+      ) : found ? (
+        <div className="cd-btns">
+          {found.signed && (
+            <button type="button" className="btn btn-light" disabled={Boolean(busy)} onClick={() => void take(found)}>
+              {found.email ? tr("Use {0}", found.email) : tr("Use the account in Claude Code")}
+            </button>
+          )}
+          {ways}
+        </div>
+      ) : (
+        <>
+          <p className="cd-hint">{tr("Claude Code isn’t on this computer yet. Install it, then look again.")}</p>
+          <div className="cd-btns">
+            <a className="btn btn-light" href={GET_CLAUDE} target="_blank" rel="noreferrer">
+              <IconExternalLink size={16} strokeWidth={1.75} /> {tr("Get Claude Code")}
+            </a>
+            <button type="button" className="btn btn-outline" disabled={Boolean(busy)} onClick={() => void look()}>
+              {tr("Look again")}
+            </button>
+          </div>
+        </>
+      )}
+      {below}
+    </section>
+  );
+}
 export function ChatGptButton({ onClick, busy }: { onClick: () => void; busy?: boolean }) {
   return (
     <button type="button" className="btn ap-gpt" disabled={busy} onClick={onClick}>
@@ -222,11 +352,11 @@ function Key({ service: s, now, connect, check, disconnect }: KeyProps) {
 }
 
 /** Beside the model while the plan pays, as OpenAI asks for. */
-export function PlanNote() {
+export function PlanNote({ claude }: { claude?: boolean }) {
   return (
     <span className="ap-plan">
-      <AiLogo brand="openai" size={13} /> {tr("Using ChatGPT plan")}
-      <a href={USAGE} target="_blank" rel="noreferrer">
+      <AiLogo brand={claude ? "claude" : "openai"} size={13} /> {tr(claude ? "Using your Claude account" : "Using ChatGPT plan")}
+      <a href={claude ? CLAUDE_USAGE : USAGE} target="_blank" rel="noreferrer">
         {tr("Manage usage")}
       </a>
     </span>

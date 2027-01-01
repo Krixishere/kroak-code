@@ -21,9 +21,10 @@ import { toast } from "@/lib/toast";
 import { Answer } from "./Answer";
 import { Details, Thought } from "./Thought";
 import { Item, Menu, ModelPick, Rename, ThinkPick } from "./bits";
-import { PlanNote, USAGE } from "./Accounts";
+import { CLAUDE_USAGE, PlanNote, USAGE } from "./Accounts";
 import { ComputerPick } from "./Computer";
 import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
+import { CLAUDE_LIMIT, isClaudePlan } from "@/lib/claude-plan";
 import Busy from "./Busy";
 import Checks, { stands, Thumb } from "./Checks";
 import { attach } from "./attach";
@@ -263,8 +264,8 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                         {tr("Continue")}
                       </button>
                     )}
-                    {m.error?.startsWith(LIMIT_REACHED) && (
-                      <a className="btn btn-light" href={USAGE} target="_blank" rel="noreferrer">
+                    {(m.error?.startsWith(LIMIT_REACHED) || m.error?.startsWith(tr(CLAUDE_LIMIT))) && (
+                      <a className="btn btn-light" href={m.error.startsWith(LIMIT_REACHED) ? USAGE : CLAUDE_USAGE} target="_blank" rel="noreferrer">
                         {tr("Manage usage")}
                       </a>
                     )}
@@ -318,7 +319,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
         <ComputerPick onMore={onComputer} />
         <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
         {info?.thinking && <ThinkPick small value={p.think} model={info} onChange={chooseThink} />}
-        {isChatGpt(model) && <PlanNote />}
+        {isChatGpt(model) ? <PlanNote /> : isClaudePlan(model) && <PlanNote claude />}
       </Composer>
       {/* After the box: it can only hang on something that comes before it. */}
       <button

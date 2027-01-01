@@ -1,6 +1,7 @@
 // Goes through the app the way a person would, against played servers: node tests/ui.mjs [folder for pictures]
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { play, seen, start } from "./app.mjs";
 
@@ -16,7 +17,10 @@ for (const folder of ["app", "models", "site", "public", "src-tauri/src"])
       process.exit(1);
     }
 
-let app = await start();
+const home = fs.mkdtempSync(path.join(os.tmpdir(), "kroak-"));
+/** Where the played Claude Code lies, once it is "installed". */
+const claude = path.join(home, "claude");
+let app = await start({ home, env: { KROAK_CLAUDE: claude } });
 const picture = (name) => (shots ? app.picture(path.join(shots, `${name}.png`)) : undefined);
 const last = (p, host = "api.openai.com") => seen.filter((r) => r.host === host && r.path === p).at(-1);
 let failed = false;
@@ -372,6 +376,78 @@ await step("works on its own only after one more look", async () => {
   await app.sees("Ran a command, laid the project on the disk");
   assert.match(came()[1], /index\.html/);
 });
+const heard = () => fs.readFileSync(path.join(home, "claude-heard.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const plays = (o) => fs.writeFileSync(path.join(home, "claude-play.json"), JSON.stringify({ text: play.page.replace("It is done.", "Claude is done."), ...o }));
+await step("signs in with Claude, through Claude Code", async () => {
+  await settings("Accounts");
+  await app.sees("Claude Code isn’t on this computer yet");
+  fs.copyFileSync(path.join(import.meta.dirname, "claude.mjs"), `${claude}.mjs`);
+  fs.writeFileSync(claude, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(`${claude}.mjs`)} "$@"\n`, { mode: 0o755 });
+  await app.press("Look again", ".ap-claude");
+  await app.press("Sign in to Claude", ".ap-claude");
+  await app.sees("Claude Code has opened your browser");
+  await app.sees("Using your Claude account");
+  await app.sees("Claude Sonnet 5.6, Claude Opus 5.6");
+  assert.deepEqual(heard()[0], { login: "--claudeai" });
+  await app.run(() => document.querySelector(".ap-claude").scrollIntoView({ block: "center" }));
+  await app.wait(500);
+  await picture("claude");
+  await app.press("Close", "dialog");
+});
+await step("Claude answers, and uses the computer as the app allows it", async () => {
+  await app.press("Models", ".cd-left");
+  await app.until(() => document.querySelector("button.cd-model"));
+  await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.querySelector("b").innerText === "Claude Opus 5.6" && /Claude account/.test(b.innerText)).click());
+  await app.press("Make a small page", ".cd-lists");
+  await app.sees("Using your Claude account");
+  plays({ calls: [["computer_run", { command: "echo from claude > claude.txt && cat claude.txt" }], ["computer_list", {}]] });
+  await ask("Now you, Claude");
+  await app.sees("Claude is done.");
+  await rest();
+  const all = heard();
+  const { args, kroak, folder } = all.findLast((x) => x.args);
+  assert.equal(args[args.indexOf("--model") + 1], "opus");
+  assert.equal(args[args.indexOf("--tools") + 1], "", "it has no tool of its own");
+  assert.equal(args[args.indexOf("--setting-sources") + 1], "");
+  assert.deepEqual([kroak, folder], [[], []]);
+  const asked = all.findLast((x) => x.asked).asked[0].text;
+  assert.match(asked, /<message from="user">\n[^]*The newest message, which you answer now:\n\nNow you, Claude/);
+  assert.ok(all.findLast((x) => x.system).system[0].length > 500);
+  const { got } = all.findLast((x) => x.got);
+  assert.equal(got[0], "from claude");
+  assert.match(got[1], /claude\.txt/);
+  await app.wait(600);
+  await picture("claude-answer");
+});
+await step("a used-up Claude plan says when it goes on", async () => {
+  plays({ limit: Date.now() / 1000 + 3600 });
+  await ask("One more, Claude");
+  await app.sees("The usage of your Claude plan is used up for now. It goes on at");
+  assert.ok(await app.run(() => [...document.querySelectorAll("a.btn")].some((a) => a.href === "https://claude.ai/settings/usage")));
+  await rest();
+});
+await step("Stop ends Claude Code", async () => {
+  plays({ hang: true });
+  await ask("Once more, Claude");
+  const runs = () => fs.readdirSync("/proc").some((p) => /^\d+$/.test(p) && fs.existsSync(`/proc/${p}/cmdline`) && fs.readFileSync(`/proc/${p}/cmdline`, "utf8").includes(`${claude}.mjs`));
+  for (let i = 0; i < 50 && !runs(); i++) await app.wait(100);
+  assert.ok(runs());
+  await app.run(() => document.querySelector(".cd-send[data-stop]").click());
+  await rest();
+  for (let i = 0; i < 20 && runs(); i++) await app.wait(100);
+  assert.ok(!runs());
+});
+await step("stops using the Claude account, which stays signed in", async () => {
+  await settings("Accounts");
+  await app.run(() => [...document.querySelectorAll(".ap-claude button")].find((b) => b.innerText.includes("Stop using it")).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true })));
+  await app.sees("Use someone@example.com");
+  assert.ok(fs.existsSync(path.join(home, "claude-signed.json")));
+  await app.press("Close", "dialog");
+  await app.press("Models", ".cd-left");
+  await app.until(() => document.querySelector("button.cd-model"));
+  await app.run(() => [...document.querySelectorAll("button.cd-model")].find((b) => b.querySelector("b").innerText === "GPT-6.1").click());
+  await app.press("Make a small page", ".cd-lists");
+});
 await step("every tab opens", async () => {
   await app.until(() => !document.querySelector("dialog[open]"));
   for (const name of ["Agents", "Images", "Effects", "Skills and servers", "Models"]) {
@@ -425,7 +501,6 @@ await step("says what a beta means", async () => {
   await app.press("Zamknij", ".cd-menu:popover-open");
   await app.until(() => !document.querySelector(".cd-menu:popover-open"));
 });
-const { home } = app;
 await app.end();
 await step("nothing readable is left on the disk", async () => {
   const files = fs.readdirSync(home, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());

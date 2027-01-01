@@ -23,20 +23,20 @@ export const patches = {
   "components/code/bits.tsx": [
     {
       find: `  if (m.free || (m.cost`,
-      put: `  if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };\n  if (isShared(m.id)) return sharedPrice(m);\n  if (m.free || (m.cost`,
+      put: `  if (isChatGpt(m.id)) return { note: tr("ChatGPT plan"), title: tr("Uses what is included in your ChatGPT plan, or its credits.") };\n  if (isClaudePlan(m.id)) return { note: tr("Claude account"), title: tr("Uses what is included in your Claude plan, or is billed to your Console organization if you signed in with it.") };\n  if (isShared(m.id)) return sharedPrice(m);\n  if (m.free || (m.cost`,
     },
     { find: `return "now";`, put: `return tr("now");` },
-    { find: `import { byFamily, fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isShared, sharedPrice } from "@/lib/shared-models";\nimport { byFamily, fitEffort, isClaude,` },
+    { find: `import { byFamily, fitEffort, isClaude,`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isClaudePlan } from "@/lib/claude-plan";\nimport { isShared, sharedPrice } from "@/lib/shared-models";\nimport { byFamily, fitEffort, isClaude,` },
   ],
   "components/code/Chat.tsx": [
     { find: `onKit={onKit}>\n`, put: `onKit={onKit}>\n        <ComputerPick onMore={onComputer} />\n` },
     { find: `onOpenFile, onKit }: {`, put: `onOpenFile, onKit, onComputer }: { onComputer: () => void;` },
-    { find: `import Busy from "./Busy";`, put: `import { PlanNote, USAGE } from "./Accounts";\nimport { ComputerPick } from "./Computer";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport Busy from "./Busy";` },
-    { find: `onChange={chooseThink} />}\n      </Composer>`, put: `onChange={chooseThink} />}\n        {isChatGpt(model) && <PlanNote />}\n      </Composer>` },
+    { find: `import Busy from "./Busy";`, put: `import { CLAUDE_USAGE, PlanNote, USAGE } from "./Accounts";\nimport { ComputerPick } from "./Computer";\nimport { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";\nimport { CLAUDE_LIMIT, isClaudePlan } from "@/lib/claude-plan";\nimport Busy from "./Busy";` },
+    { find: `onChange={chooseThink} />}\n      </Composer>`, put: `onChange={chooseThink} />}\n        {isChatGpt(model) ? <PlanNote /> : isClaudePlan(model) && <PlanNote claude />}\n      </Composer>` },
     {
       find: `                    {m.details && (`,
-      put: `                    {m.error?.startsWith(LIMIT_REACHED) && (
-                      <a className="btn btn-light" href={USAGE} target="_blank" rel="noreferrer">
+      put: `                    {(m.error?.startsWith(LIMIT_REACHED) || m.error?.startsWith(tr(CLAUDE_LIMIT))) && (
+                      <a className="btn btn-light" href={m.error.startsWith(LIMIT_REACHED) ? USAGE : CLAUDE_USAGE} target="_blank" rel="noreferrer">
                         {tr("Manage usage")}
                       </a>
                     )}
@@ -74,6 +74,9 @@ export const patches = {
       put: `                {tr("Nothing is connected yet, so nothing answers here.")}{" "}
                 <button type="button" onClick={() => setSettings("accounts")}>
                   {tr("Continue with ChatGPT")}
+                </button>{" "}
+                <button type="button" onClick={() => setSettings("accounts")}>
+                  {tr("Use your Claude account")}
                 </button>{" "}
                 <button type="button" onClick={() => setSettings("accounts")}>
                   {tr("Use a key of your own")}
@@ -119,12 +122,12 @@ export const patches = {
     { find: `round === ROUNDS;`, put: `round === (onComputer ? COMPUTER_ROUNDS : ROUNDS);` },
     {
       find: `  const own = claude?.models.find(`,
-      put: `  // Nor may one of a ChatGPT plan, or of a service in models/, that isn't here any more.
-  if ((isChatGpt(ask.model) || isShared(ask.model)) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
+      put: `  // Nor may one of a ChatGPT plan or a Claude account, or of a service in models/, that isn't here any more.
+  if ((isChatGpt(ask.model) || isClaudePlan(ask.model) || isShared(ask.model)) && !catalog.models.some((m) => m.id === ask.model)) return Response.json({ error: "That model isn’t available right now. Pick another one." }, { status: 400 });
   const own = claude?.models.find(`,
     },
-    { find: `import { getModelCatalog } from "@/lib/ai-catalog";`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isShared } from "@/lib/shared-models";\nimport { getModelCatalog } from "@/lib/ai-catalog";` },
-    { find: "`No AI key yet. Add one on the ${settings.name} page, or connect Claude or OneProvider in Settings.`", put: `"Nothing is connected yet. Sign in with ChatGPT or add a key in Settings."` },
+    { find: `import { getModelCatalog } from "@/lib/ai-catalog";`, put: `import { isChatGpt } from "@/lib/accounts";\nimport { isClaudePlan } from "@/lib/claude-plan";\nimport { isShared } from "@/lib/shared-models";\nimport { getModelCatalog } from "@/lib/ai-catalog";` },
+    { find: "`No AI key yet. Add one on the ${settings.name} page, or connect Claude or OneProvider in Settings.`", put: `"Nothing is connected yet. Sign in with ChatGPT or Claude, or add a key in Settings."` },
   ],
 };
 /** How often a text stands in another. */

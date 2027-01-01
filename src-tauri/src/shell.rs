@@ -37,7 +37,7 @@ fn command(text: &str) -> Command {
 }
 
 /// Everything the command has started. Letting go of it ends all of that.
-struct Family {
+pub struct Family {
     #[cfg(windows)]
     job: windows_sys::Win32::Foundation::HANDLE,
     #[cfg(not(windows))]
@@ -47,7 +47,7 @@ struct Family {
 unsafe impl Send for Family {}
 #[cfg(windows)]
 impl Family {
-    fn of(child: &Child) -> Result<Self, String> {
+    pub fn of(child: &Child) -> Result<Self, String> {
         use windows_sys::Win32::System::JobObjects::*;
         unsafe {
             let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
@@ -71,7 +71,7 @@ impl Drop for Family {
 }
 #[cfg(not(windows))]
 impl Family {
-    fn of(child: &Child) -> Result<Self, String> {
+    pub fn of(child: &Child) -> Result<Self, String> {
         Ok(Self { group: child.id().ok_or("It ended at once.")? as i32 })
     }
 }

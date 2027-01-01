@@ -9,11 +9,11 @@ import type { Credentials } from "@/lib/tomdacat";
 export const AI_MODEL = "claude-opus-5-5";
 export type Provider = { kind: "tomdacat"; credentials: Credentials } | { kind: "claude"; apiKey: string } | { kind: "mock" } | { kind: "none" };
 
-const plan = () => accounts.get().now.chatgpt?.models ?? [];
+const plan = () => [...(accounts.get().now.chatgpt?.models ?? []), ...(accounts.get().now.claudePlan?.models ?? [])];
 
 const firstShared = () => SHARED_SERVICES.flatMap((s) => sharedModels(s, accounts.get().now.shared?.[s.id]?.models ?? []))[0]?.id;
 
-/** ChatGPT, tomdacat and the services in models/ go the same way: which of them it is, the name of the model says. */
+/** ChatGPT, a Claude account, tomdacat and the services in models/ go the same way: which of them it is, the name of the model says. */
 export async function resolveProvider(): Promise<Provider> {
   return plan().length || accounts.get().now.tomdacat || firstShared() ? { kind: "tomdacat", credentials: { key: STAND.tomdacat } } : { kind: "none" };
 }

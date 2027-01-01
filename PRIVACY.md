@@ -10,6 +10,7 @@ Kroak Code counts nothing: no analytics, no crash reports. It works without an a
 | A question, with the files, pictures and earlier messages it needs | | The service of the model you picked |
 | What the AI reads on your computer, and what its commands answer | | The same service, if you allowed it |
 | Keys and the sign-ins with ChatGPT and krixishere.dev | Encrypted on your computer, the key to them in the Keychain or the Credential Manager | Each only to the service it is from |
+| The sign-in with Claude | Where Claude Code keeps it. The app remembers only the address and the plan, to show them | Anthropic, through Claude Code |
 | A look for a new version, every four hours | | GitHub, which sees your internet address as with any download. You can switch it off under **Settings, App** |
 
 A few more things leave the computer only because you do something:

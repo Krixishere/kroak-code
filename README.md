@@ -2,7 +2,7 @@
 
 Build pages, apps and bots by talking to an AI. A small desktop app for Windows and macOS, written in Rust with [Tauri](https://tauri.app): the window is the browser engine the system already has, so the app doesn't bring one along.
 
-- Sign in with ChatGPT and use the plan you have, or bring a key of your own: Claude, OneProvider, TomDaCat AI, and Cloudflare for pictures. More services come from [files that anybody can add](models/README.md).
+- Sign in with ChatGPT or Claude and use the plan you have, or bring a key of your own: Claude, OneProvider, TomDaCat AI, and Cloudflare for pictures. More services come from [files that anybody can add](models/README.md).
 - A project runs next to the conversation, closed off from the app and from your keys.
 - Conversations and projects stay on your computer. Sign in, and they are also kept on [krixishere.dev](https://krixishere.dev/code) under your account, for your other computers. Questions go straight to the service you picked, with no server in between.
 - New versions are fetched by themselves. Only ones signed with the key of this project are taken.
@@ -29,6 +29,8 @@ We put no malware in it and know of none, and you don't have to take our word fo
 ## Where the keys are
 
 Keys and the ChatGPT sign-in are encrypted on disk, and the key to that lies in the Credential Manager of Windows or the Keychain of macOS. The page in the window never holds them: it has stand-ins, and the Rust side puts the real key in only for the server it belongs to.
+
+A Claude account works another way. Claude answers through [Claude Code](https://code.claude.com/docs/en/setup), Anthropic's own program, which you install yourself. You sign in there, and the app starts it unchanged, without any of its own tools, for each question. The app never sees your password or token and doesn't look where Claude Code keeps them ([claude.rs](src-tauri/src/claude.rs)). Anthropic's [rules](https://code.claude.com/docs/en/legal-and-compliance) decide how a plan may be used this way, and they can change. A key from the Claude Console is always the other choice.
 
 ## What the AI may do on your computer
 

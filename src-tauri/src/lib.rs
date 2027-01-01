@@ -1,5 +1,6 @@
 mod account;
 mod chatgpt;
+mod claude;
 mod computer;
 mod controls;
 mod files;
@@ -36,6 +37,7 @@ pub fn run() {
         .manage(net::Net::new())
         .manage(chatgpt::Gate::default())
         .manage(account::Waiting::default())
+        .manage(claude::Claude::default())
         .manage(updates::Ready::default())
         .setup(|app| {
             app.manage(vault::Vault::new(app.path().app_local_data_dir()?));
@@ -68,6 +70,13 @@ pub fn run() {
             chatgpt::chatgpt_sign_in,
             chatgpt::chatgpt_stop,
             chatgpt::chatgpt_sign_out,
+            claude::claude,
+            claude::claude_in,
+            claude::claude_in_stop,
+            claude::claude_models,
+            claude::claude_ask,
+            claude::claude_result,
+            claude::claude_stop,
             account::account,
             account::account_in,
             account::account_stop,
