@@ -2,6 +2,20 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.6
+
+- On macOS 26 the window is the system’s own clear Liquid Glass, the same as the Dock: what lies behind it bends at its edges.
+- The buttons in the bar stand in capsules of glass, as in Apple’s own windows, and the words on the glass are easier to read.
+- With the sidebar closed, its buttons stand clear of the three that close, minimise and enlarge the window.
+- Up to 50 conversations can be kept on the site now, instead of 20.
+
+### Po polsku
+
+- W macOS 26 okno jest z prawdziwego, przezroczystego Liquid Glass systemu, tak jak Dock: to, co jest za nim, ugina się na brzegach.
+- Przyciski na pasku leżą w szklanych kapsułkach, jak w oknach Apple’a, a tekst na szkle czyta się łatwiej.
+- Gdy pasek boczny jest zamknięty, jego przyciski nie zachodzą na trzy guziki okna.
+- Na stronie można teraz trzymać do 50 rozmów zamiast 20.
+
 ## 0.2.5
 
 - What the AI does between its words is one quiet line now, like “Ran 3 commands, edited 2 files”. Press it to see every command, file and result.
