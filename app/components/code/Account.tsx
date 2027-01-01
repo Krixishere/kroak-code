@@ -144,14 +144,14 @@ function Who({ user }: { user: Member }) {
   );
 }
 
-/** Conversations in an account at krixishere.org (lib/sync). */
+/** Conversations in an account at krixishere.dev (lib/sync). */
 export default function Account() {
   const { user, busy, at, n, big, error } = account.use();
   if (!user)
     return (
       <section data-account="out">
         <h3>{tr("Keep your conversations")}</h3>
-        <p className="cd-hint">{tr("Signed in, your conversations and their projects are also saved on krixishere.org, with your name and picture. On another computer you sign in the same way and everything is there by itself.")}</p>
+        <p className="cd-hint">{tr("Signed in, your conversations and their projects are also saved on krixishere.dev, with your name and picture. On another computer you sign in the same way and everything is there by itself.")}</p>
         {error && (
           <p className="cd-error" role="alert">
             {say(error)}
@@ -183,7 +183,7 @@ export default function Account() {
       </div>
       <div className="cd-set">
         <span>
-          {tr("Delete the copies on krixishere.org")}
+          {tr("Delete the copies on krixishere.dev")}
           <small>{tr("Signs out every computer. What is on this one stays.")}</small>
         </span>
         <Hold labels={{ label: tr("Delete"), hint: tr("Keep holding"), doneLabel: tr("Deleted") }} onConfirm={() => accountWipe().catch((e) => void toast.error(words(e)))} />
@@ -246,7 +246,7 @@ export function Welcome() {
       <div>
         <img src={icon} width={96} height={96} alt="" draggable={false} />
         <h2 id="ap-hello-title">{tr("Welcome to Kroak Code")}</h2>
-        <p>{tr("Sign in to keep your conversations and projects on krixishere.org, under your account. You find them again on every computer.")}</p>
+        <p>{tr("Sign in to keep your conversations and projects on krixishere.dev, under your account. You find them again on every computer.")}</p>
         <Door>
           <button type="button" className="ap-link ap-skip" onClick={skip}>
             {tr("Skip for now")}

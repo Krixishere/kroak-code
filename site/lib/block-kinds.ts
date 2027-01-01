@@ -66,7 +66,7 @@ export const KINDS = {
   strip: kind("Film strip", "pictures", "Pictures passing by", { items: items("picture", { src: picture(), alt }, 16, 3) }, { items: [1, 2, 3, 4].map(() => ({ src: "", alt: "" })) }),
   pile: kind("Pile of pictures", "pictures", "Throw the top one aside to see the next", { items: items("picture", { src: picture(), alt }, 12, 3) }, { items: [1, 2, 3].map(() => ({ src: "", alt: "" })) }),
   points: kind("Picture with points", "pictures", "Press a point to read about it", { src: picture("Picture", true), alt, items: items("point", { title: line("Title"), text: area("Text", 300, 2), x: num("From the left, %", 0, 100, 50), y: num("From the top, %", 0, 100, 50) }, 12) }, { items: [{ title: "Here", text: "What this part does.", x: 30, y: 40 }, { title: "And here", text: "What that part does.", x: 68, y: 62 }] }),
-  window: kind("In a window", "pictures", "A picture as if in a browser", { src: picture("Picture", true), alt, url: line("Address in the bar", 80) }, { url: "krixishere.org" }),
+  window: kind("In a window", "pictures", "A picture as if in a browser", { src: picture("Picture", true), alt, url: line("Address in the bar", 80) }, { url: "krixishere.dev" }),
   phone: kind("On a phone", "pictures", "A picture on a phone, text beside it", { src: picture("Picture, tall"), alt, title: line("Title"), text: md("Text") }, { title: "In your pocket", text: LOREM }),
 
   // ---------- cards ----------
@@ -124,7 +124,7 @@ export const KINDS = {
   contact: kind("Contact", "reach", "Mail, phone and place, to press or copy", { mail: line("Mail", 100), phone: line("Phone", 40), discord: line("Discord name", 40), place: line("Place", 120) }, { mail: "you@example.com", discord: "yourname", place: "Warsaw, Poland" }),
   downloads: kind("Files", "reach", "Things to download", { items: items("file", { title: line("Name"), text: line("Size or kind", 60), url: link("Link to the file", { must: true }) }, 20) }, { items: [{ title: "Press kit", text: "ZIP, 4 MB", url: "/" }] }),
   copy: kind("Line to copy", "reach", "A command or a code, copied with a press", { label: line("What it is", 60), text: line("What gets copied", 300) }, { label: "Install it", text: "npm install something" }),
-  qr: kind("QR code", "reach", "Leads a phone to a link", { url: link("Link", { must: true }), label: line("Under it") }, { url: "https://krixishere.org", label: "Scan me" }),
+  qr: kind("QR code", "reach", "Leads a phone to a link", { url: link("Link", { must: true }), label: line("Under it") }, { url: "https://krixishere.dev", label: "Scan me" }),
   share: kind("Share", "reach", "Sends this page to somebody", { label: line("Button", 40) }, { label: "Share this page" }),
   contents: kind("On this page", "reach", "Links to the headings below", { title: line("Title", 40) }, { title: "On this page" }),
   video: kind("Video", "reach", "From YouTube, loaded when somebody presses play", { url: link("Link to the video", { must: true, hint: "https://www.youtube.com/watch?v=…" }), title: line("Title") }, { title: "The video" }),

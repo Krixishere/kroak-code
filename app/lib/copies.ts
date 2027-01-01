@@ -1,7 +1,7 @@
 import { tr } from "@/lib/code/i18n";
 
-/** What krixishere.org keeps for the person who signed in: each conversation packed, under its ID. */
-const API = "https://krixishere.org/api/app/";
+/** What krixishere.dev keeps for the person who signed in: each conversation packed, under its ID. */
+const API = "https://krixishere.dev/api/app/";
 
 export type Copy = { /** The conversation. */ id: string; /** SHA-256 of it. */ sum: string; /** Deleted by the person, on some computer. */ gone: boolean };
 
@@ -17,7 +17,7 @@ async function call(to: string, init: RequestInit = {}): Promise<Response> {
   if (res.status === 409) throw new Changed();
   if (res.status === 507) throw new Error(tr("There is no room left in your account. Delete conversations you don’t need."));
   if (res.status === 429) throw new Error(tr("That was a lot at once. It goes on by itself."));
-  throw new Error(tr("krixishere.org didn’t answer ({0}). It is tried again.", res.status));
+  throw new Error(tr("krixishere.dev didn’t answer ({0}). It is tried again.", res.status));
 }
 
 const through = async (bytes: BodyInit, by: CompressionStream | DecompressionStream) => new Response(new Response(bytes).body!.pipeThrough(by as ReadableWritablePair<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>));

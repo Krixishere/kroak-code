@@ -40,7 +40,7 @@ shasum -a 256 Kroak-Code-macos.dmg
 | Starting | Only when you open it. It isn't added to what starts with the computer |
 | Files | Its own folder, the work folder `Kroak Code`, and what you save or let the AI change |
 | Commands | None, until you switch that on under **Settings, Computer**. Then it asks before each one, unless you tell it not to |
-| Internet | The AI you picked, krixishere.org if you sign in, GitHub for updates, and what you connect yourself. [All of it](PRIVACY.md) |
+| Internet | The AI you picked, krixishere.dev if you sign in, GitHub for updates, and what you connect yourself. [All of it](PRIVACY.md) |
 | Counting you | Never. No analytics, no crash reports |
 | Keys | Encrypted on your computer. Each goes only to the service it is for |
 | Updates | Only ones signed with the key of this project. You can switch the search for them off |
@@ -99,7 +99,7 @@ shasum -a 256 Kroak-Code-macos.dmg
 | Uruchamianie | Tylko gdy ją otworzysz. Nie dopisuje się do autostartu |
 | Pliki | Jej własny folder, folder roboczy `Kroak Code` i to, co zapiszesz albo pozwolisz zmienić AI |
 | Polecenia | Żadne, dopóki nie włączysz tego w **Ustawienia, Komputer**. Potem pyta przed każdym, chyba że powiesz inaczej |
-| Internet | Wybrane przez Ciebie AI, krixishere.org po zalogowaniu, GitHub w sprawie aktualizacji i to, co podłączysz. [Pełna lista](PRIVACY.md) |
+| Internet | Wybrane przez Ciebie AI, krixishere.dev po zalogowaniu, GitHub w sprawie aktualizacji i to, co podłączysz. [Pełna lista](PRIVACY.md) |
 | Śledzenie | Nigdy. Żadnych statystyk ani raportów o błędach |
 | Klucze | Zaszyfrowane na Twoim komputerze. Każdy trafia tylko do usługi, do której należy |
 | Aktualizacje | Tylko podpisane kluczem tego projektu. Ich szukanie można wyłączyć |

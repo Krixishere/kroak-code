@@ -81,7 +81,7 @@ export const STARTS: { id: string; label: string; note: string; blocks: () => Bl
     label: "Article",
     note: "Text, a picture, a quote",
     blocks: () => [
-      make("text", { text: "Start with the one thing a reader should take away.\n\nThen tell the rest of it. **Bold**, *italic*, [links](https://krixishere.org) and lists work here." }),
+      make("text", { text: "Start with the one thing a reader should take away.\n\nThen tell the rest of it. **Bold**, *italic*, [links](https://krixishere.dev) and lists work here." }),
       make("image", { wide: true }),
       make("heading", { text: "What happened next", size: "small" }),
       make("text", { text: "The second half of the story goes here." }),

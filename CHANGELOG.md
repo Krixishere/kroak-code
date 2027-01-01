@@ -2,6 +2,16 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.7
+
+- Signing in and keeping your conversations work again: the site has moved to krixishere.dev, and the app asks there now.
+- What you kept is still there, and you stay signed in.
+
+### Po polsku
+
+- Logowanie i zapisywanie rozmów znowu działają: strona przeniosła się na krixishere.dev i tam zagląda teraz aplikacja.
+- To, co masz zapisane, nadal tam jest, a Ty zostajesz na swoim koncie.
+
 ## 0.2.6
 
 - On macOS 26 the window is the system’s own clear Liquid Glass, the same as the Dock: what lies behind it bends at its edges.

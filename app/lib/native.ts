@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 // What the Rust side does for the page. Keys and tokens only ever go in: there is no call that gives one back.
 
 export type ChatGptUser = { name: string; email: string; /** The plan may be used, not only the name. */ plan: boolean };
-/** Somebody signed in at krixishere.org. */
+/** Somebody signed in at krixishere.dev. */
 export type Member = { id: string; name: string; via: "google" | "github" | "discord" | "claude" };
 export type System = { os: "macos" | "windows" | "linux"; version: string; commit: string; built: string; arch: string; /** The version of the system itself. */ on: string; engine: string; tauri: string };
 export type Update = { version: string; notes: string };

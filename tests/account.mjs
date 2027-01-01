@@ -1,4 +1,4 @@
-// Conversations kept in an account at krixishere.org, on two computers, against a played site: node tests/account.mjs [folder for pictures]
+// Conversations kept in an account at krixishere.dev, on two computers, against a played site: node tests/account.mjs [folder for pictures]
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -76,7 +76,7 @@ await step("keeps the conversations in the account", async () => {
   for (const [id, c] of play.copies) assert.equal(c.sum, sums(unpacked(c)), id);
   await settings("Accounts");
   await app.until(() => /\d+ conversations?,/.test(document.querySelector("[data-account=in]")?.innerText));
-  const q = last("/code/app", "krixishere.org").query;
+  const q = last("/code/app", "krixishere.dev").query;
   assert.deepEqual(Object.keys(q).toSorted(), ["challenge", "lang", "port", "state"]);
   await app.wait(500);
   await picture("account");
@@ -86,7 +86,7 @@ await step("keeps the conversations in the account", async () => {
   assert.match(said, /isn’t for that server/);
 });
 await step("sends only what changed", async () => {
-  const sent = () => seen.filter((r) => r.host === "krixishere.org" && r.path.includes("/chats/")).length;
+  const sent = () => seen.filter((r) => r.host === "krixishere.dev" && r.path.includes("/chats/")).length;
   const before = sent();
   await app.press("Sync now", "dialog");
   await app.wait(1500);

@@ -1,4 +1,4 @@
-//! An account at krixishere.org, so that conversations can be kept there and are the same on every computer. The site
+//! An account at krixishere.dev, so that conversations can be kept there and are the same on every computer. The site
 //! only learns which Google, GitHub, Discord or Claude account it is; the browser does that part, on the site's own page.
 //! It then sends a code to this computer, and only the app that asked can trade it in (PKCE).
 
@@ -19,7 +19,7 @@ use crate::{
 
 /// Stands for the token on the page.
 pub const STAND: &str = "vault:krixishere";
-pub const API: &str = "krixishere.org";
+pub const API: &str = "krixishere.dev";
 const ENDED: &str = "You aren’t signed in any more.";
 
 /// The sign-in that waits for the browser.
@@ -64,7 +64,7 @@ async fn sign_in(vault: &Vault, client: &Client, polish: bool) -> Result<User, S
     let port = door.local_addr().map_err(|e| e.to_string())?.port().to_string();
     let (state, verifier) = (word(), word());
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(&verifier));
-    let mut url = at("https://krixishere.org/code/app");
+    let mut url = at("https://krixishere.dev/code/app");
     url.query_pairs_mut().extend_pairs([("port", port.as_str()), ("state", &state), ("challenge", &challenge), ("lang", if polish { "pl" } else { "en" })]);
     show(url)?;
 
@@ -77,11 +77,11 @@ async fn sign_in(vault: &Vault, client: &Client, polish: bool) -> Result<User, S
         }
         let code = answer.iter().find(|(n, _)| n == "code").map(|(_, v)| v.as_str()).ok_or("The sign-in wasn’t finished. Try again.")?;
         let ask = serde_json::json!({ "code": code, "verifier": verifier });
-        let res = client.post(at("https://krixishere.org/api/app/token")).json(&ask).timeout(Duration::from_secs(30)).send().await.map_err(|e| plain(&e))?;
+        let res = client.post(at("https://krixishere.dev/api/app/token")).json(&ask).timeout(Duration::from_secs(30)).send().await.map_err(|e| plain(&e))?;
         if !res.status().is_success() {
-            return Err(if res.status() == 400 { "The sign-in took too long. Try again.".to_string() } else { format!("krixishere.org didn’t answer ({}).", res.status().as_u16()) });
+            return Err(if res.status() == 400 { "The sign-in took too long. Try again.".to_string() } else { format!("krixishere.dev didn’t answer ({}).", res.status().as_u16()) });
         }
-        let got: Got = res.json().await.map_err(|_| "krixishere.org answered in an unexpected way.")?;
+        let got: Got = res.json().await.map_err(|_| "krixishere.dev answered in an unexpected way.")?;
         vault.change(|c| c.member = Some(Member { user: got.user.clone(), token: got.token }))?;
         Ok(got.user)
     }
@@ -95,7 +95,7 @@ async fn sign_in(vault: &Vault, client: &Client, polish: bool) -> Result<User, S
 #[tauri::command]
 pub async fn account_out(vault: State<'_, Vault>, net: State<'_, Net>) -> Result<(), String> {
     if let Some(m) = vault.change(|c| c.member.take())? {
-        let _ = net.client.post(at("https://krixishere.org/api/app/out")).bearer_auth(m.token).timeout(Duration::from_secs(5)).send().await;
+        let _ = net.client.post(at("https://krixishere.dev/api/app/out")).bearer_auth(m.token).timeout(Duration::from_secs(5)).send().await;
     }
     Ok(())
 }

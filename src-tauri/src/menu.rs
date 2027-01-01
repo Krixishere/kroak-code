@@ -13,7 +13,7 @@ fn address(id: &str) -> Option<String> {
     Some(match id {
         "help" => format!("{REPO}#readme"),
         "problem" => format!("{REPO}/issues/new/choose"),
-        "site" => "https://krixishere.org".into(),
+        "site" => "https://krixishere.dev".into(),
         "repo" => REPO.into(),
         "profile" => "https://github.com/Krixishere".into(),
         "privacy" => format!("{REPO}/blob/main/PRIVACY.md"),
@@ -89,7 +89,7 @@ pub fn make(app: &AppHandle, polish: bool) -> tauri::Result<Menu<Wry>> {
         .item(&item("new-in", t("What’s New", "Co nowego"), "")?)
         .item(&item("problem", t("Report a Problem…", "Zgłoś problem…"), "")?)
         .separator()
-        .item(&item("site", "krixishere.org", "")?)
+        .item(&item("site", "krixishere.dev", "")?)
         .item(&item("repo", t("Kroak Code on GitHub", "Kroak Code na GitHubie"), "")?)
         .item(&item("profile", t("krix on GitHub", "krix na GitHubie"), "")?)
         .separator()

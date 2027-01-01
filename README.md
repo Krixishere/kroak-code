@@ -4,7 +4,7 @@ Build pages, apps and bots by talking to an AI. A small desktop app for Windows 
 
 - Sign in with ChatGPT and use the plan you have, or bring a key of your own: Claude, OneProvider, TomDaCat AI, and Cloudflare for pictures. More services come from [files that anybody can add](models/README.md).
 - A project runs next to the conversation, closed off from the app and from your keys.
-- Conversations and projects stay on your computer. Sign in, and they are also kept on [krixishere.org](https://krixishere.org/code) under your account, for your other computers. Questions go straight to the service you picked, with no server in between.
+- Conversations and projects stay on your computer. Sign in, and they are also kept on [krixishere.dev](https://krixishere.dev/code) under your account, for your other computers. Questions go straight to the service you picked, with no server in between.
 - New versions are fetched by themselves. Only ones signed with the key of this project are taken.
 - On macOS 26 the window and its controls are made of the system's own Liquid Glass. On macOS 15 the window has the older blur.
 - The AI looks at what it builds: it takes a picture whenever it wants one, and tests a page when something could be broken.
@@ -77,7 +77,7 @@ The installer for Windows isn't signed yet, and Windows warns you about that. Ho
 
 Raise `version` in `package.json` and push to `main`. GitHub builds both systems, starts them, and publishes the release. It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, the other half of the public key in `src-tauri/tauri.conf.json`. Without that key no installed app will ever take an update again, so keep a copy.
 
-The account lives on krixishere.org: `/code/app` signs somebody in, in the browser, and `/api/app` keeps the packed conversations, the name and the picture. `tests/fake.mjs` plays both, so none of it needs a real account.
+The account lives on krixishere.dev: `/code/app` signs somebody in, in the browser, and `/api/app` keeps the packed conversations, the name and the picture. `tests/fake.mjs` plays both, so none of it needs a real account.
 
 ## Licence
 

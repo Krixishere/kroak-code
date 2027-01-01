@@ -81,7 +81,7 @@ export default function About() {
           </dl>
         )}
         <nav aria-label={tr("Links")}>
-          <a className="btn btn-outline" href="https://krixishere.org" target="_blank" rel="noreferrer">
+          <a className="btn btn-outline" href="https://krixishere.dev" target="_blank" rel="noreferrer">
             <IconWorld size={16} strokeWidth={1.75} /> {tr("Website")}
           </a>
           <a className="btn btn-outline" href={REPO} target="_blank" rel="noreferrer">

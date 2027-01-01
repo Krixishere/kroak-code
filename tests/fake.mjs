@@ -12,7 +12,7 @@ const jwt = (claims) => {
 const codes = new Map();
 /** What was asked, for the tests: method, address, headers, body. */
 export const seen = [];
-export const play = { denies: false, limit: false, short: false, /** How long a Claude of OneProvider thinks without a word, in ms. */ silence: 300, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "", /** What the model answers. */ page: "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.", /** krixishere.org: what is kept there, packed, and every sign-in that still works. */ copies: new Map(), members: new Set() };
+export const play = { denies: false, limit: false, short: false, /** How long a Claude of OneProvider thinks without a word, in ms. */ silence: 300, /** What the model wants to use, one list for each round. */ calls: [], access: "", refresh: "", /** What the model answers. */ page: "Here is a small page.\n\n```html index.html\n<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Hello</title><style>body{background:#000;color:#fff;font:700 64px system-ui;display:grid;place-content:center;min-height:100vh;margin:0}</style></head><body><h1>Hello from the plan</h1><script>document.body.dataset.bridge = String(Boolean(window.__TAURI_INTERNALS__))</script></body></html>\n```\n\nIt is done.", /** krixishere.dev: what is kept there, packed, and every sign-in that still works. */ copies: new Map(), members: new Set() };
 
 const hosts = {
   "auth.openai.com": (q, url, body, res) => {
@@ -97,7 +97,7 @@ const hosts = {
     return [402, { error: { message: "no credits", type: "insufficient_quota" } }];
   },
   // The site with an account on it. Its real side is tested where it lives; this one keeps to the same words.
-  "krixishere.org": (q, url, body, res, raw) => {
+  "krixishere.dev": (q, url, body, res, raw) => {
     if (url.pathname === "/code/app") {
       const code = randomUUID();
       codes.set(code, url.searchParams.get("challenge"));

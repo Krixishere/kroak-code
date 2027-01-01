@@ -51,7 +51,7 @@ pub struct Content {
     /// The client of the account in use.
     #[serde(default)]
     pub active: Option<String>,
-    /// The account at krixishere.org that keeps the conversations.
+    /// The account at krixishere.dev that keeps the conversations.
     #[serde(default)]
     pub member: Option<Member>,
 }

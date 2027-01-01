@@ -7,7 +7,7 @@ import { native, type Member } from "./native";
 import { forgetMe, meOf, syncMe } from "./profile";
 
 /*
- * Conversations on every computer of one person, through their account at krixishere.org. The sum of what was the same on
+ * Conversations on every computer of one person, through their account at krixishere.dev. The sum of what was the same on
  * both sides last time is written down (`known`), so it is clear afterwards which side changed. Nothing is deleted because
  * something is missing: only what the person deleted themselves leaves a note, and only that note deletes it elsewhere.
  * Changed on two computers at once, both stay.
