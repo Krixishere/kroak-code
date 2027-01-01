@@ -1205,6 +1205,7 @@ export const PL: Record<string, string> = {
   "Send the link": "Wyślij link",
   "Copy the link": "Kopiuj link",
   "Home": "Strona główna",
+  "How it works": "Jak to działa",
   "Back to the top": "Na górę",
   "A free app for Windows and macOS. Say what you want, and it writes the code and runs it beside the conversation.": "Darmowa aplikacja na Windows i macOS. Mówisz, czego chcesz, a ona pisze kod i uruchamia go obok rozmowy.",
   "Kroak Code with a conversation on the left and the page it made on the right": "Kroak Code: po lewej rozmowa, po prawej strona, która z niej powstała",

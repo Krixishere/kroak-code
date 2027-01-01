@@ -313,7 +313,7 @@ export function describeAction(a: KroakAction): { title: string; rows: [string, 
       return {
         title: a.match === null ? `${a.post ? "Write the post" : "Build the page"} “${a.set.title}”` : a.set.slug || a.set.title ? `Change the ${a.post ? "post" : "page"} “${a.set.title ?? a.set.slug}”` : `Change a ${a.post ? "post" : "page"}`,
         rows: [
-          ...(a.set.slug ? [["Address", pathOf(a.set.slug, a.post)] as [string, string]] : []),
+          ...(a.set.slug ? [["Address", pathOf(a.set.slug, a.post ? "post" : "page")] as [string, string]] : []),
           ...(a.set.published !== undefined || a.match === null ? [["Saved as", a.set.published ? "Published" : "Draft, only you see it"] as [string, string]] : []),
           ...(a.set.blocks ? [["Blocks", String(a.set.blocks.length)] as [string, string]] : []),
         ],

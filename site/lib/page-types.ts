@@ -32,8 +32,13 @@ export type Post = SubPage & {
 export type PostInfo = Omit<Post, "blocks" | "inMenu" | "titlePosition" | "textPosition"> & { minutes: number; /** Every picture in it, for Assets. */ pictures: string[] };
 
 export const POST_LIMIT = { posts: 200, tags: 6, tag: 24 };
-/** Where a page or a post is on the site. */
-export const pathOf = (slug: string, post = false) => (post ? `/blog/${slug}` : `/${slug}`);
+/** What the block editor writes: a page of its own, a post of the blog, a chapter of the docs. */
+export type PageKind = "page" | "post" | "doc";
+const HOME: Record<PageKind, string> = { page: "/", post: "/blog/", doc: "/docs/" };
+/** What each is called in a sentence. */
+export const KIND_NAME: Record<PageKind, string> = { page: "page", post: "post", doc: "chapter" };
+/** Where one is on the site. */
+export const pathOf = (slug: string, kind: PageKind = "page") => HOME[kind] + slug;
 /** "design, Discord" as tags: trimmed, each once. */
 export const tagsOf = (text: string) => {
   const seen = new Set<string>();
@@ -47,7 +52,7 @@ export const tagsOf = (text: string) => {
 export const PAGE_LIMIT = { pages: 40, blocks: 60, title: 80, description: 200, slug: 48 };
 
 /** Addresses the site needs for itself. */
-const TAKEN = new Set(["admin", "api", "a", "blog", "code", "licenses", "login", "logout", "home", "index", "cdn-cgi", "static", "assets", "robots", "sitemap", "favicon", "global-not-found", "not-found"]);
+const TAKEN = new Set(["admin", "api", "a", "blog", "code", "licenses", "login", "logout", "home", "index", "docs", "cdn-cgi", "static", "assets", "robots", "sitemap", "favicon", "global-not-found", "not-found"]);
 
 /** "Żółta łódź!" as an address: zolta-lodz */
 export const slugOf = (text: string) =>
@@ -62,12 +67,12 @@ export const slugOf = (text: string) =>
     .replace(/-+$/, "");
 export const isSlug = (s: string) => s.length <= PAGE_LIMIT.slug && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 
-/** What is wrong with an address, or null. `others`: the addresses other pages (or posts) have. */
-export function slugProblem(slug: string, others: string[], post = false): string | null {
-  const it = post ? "post" : "page";
+/** What is wrong with an address, or null. `others`: the addresses the others of its kind have. */
+export function slugProblem(slug: string, others: string[], kind: PageKind = "page"): string | null {
+  const it = KIND_NAME[kind];
   if (!slug) return `The ${it} needs an address.`;
   if (!isSlug(slug)) return "Only small letters, digits and single hyphens.";
-  if (!post && TAKEN.has(slug)) return "The site uses this address itself. Pick another.";
+  if (kind === "page" && TAKEN.has(slug)) return "The site uses this address itself. Pick another.";
   if (others.includes(slug)) return `Another ${it} has this address.`;
   return null;
 }
@@ -86,6 +91,17 @@ export const STARTS: { id: string; label: string; note: string; blocks: () => Bl
       make("heading", { text: "What happened next", size: "small" }),
       make("text", { text: "The second half of the story goes here." }),
       make("quote", { text: "A sentence worth repeating.", by: "Who said it" }),
+    ],
+  },
+  {
+    id: "chapter",
+    label: "How to",
+    note: "What it is, the steps, a tip",
+    blocks: () => [
+      make("text", { text: "One or two sentences: what this is for and who needs it." }),
+      make("steps", { items: [{ title: "First", text: "What to press or open." }, { title: "Then", text: "What happens, and what to do with it." }, { title: "Done", text: "How one can tell that it worked." }] }),
+      make("heading", { text: "Good to know", size: "big" }),
+      make("note", { look: "tip", title: "A tip", text: "The thing everybody finds out too late." }),
     ],
   },
   {
@@ -122,6 +138,8 @@ export const STARTS: { id: string; label: string; note: string; blocks: () => Bl
   },
 ];
 
+/** The parts of a page by their headings, as links to them. */
+export const headsOf = (p: Pick<SubPage, "blocks">) => p.blocks.flatMap((b) => (b.type === "heading" && b.text.trim() ? [{ id: `b-${b.id}`, text: b.text.trim(), small: b.size === "small" }] : []));
 /** The pictures of a page that come from Assets or elsewhere. */
 export const picturesOf = (p: SubPage) => p.blocks.flatMap(picturesIn);
 /** Everything written on a page, for search. */
