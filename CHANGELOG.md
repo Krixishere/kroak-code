@@ -2,6 +2,20 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.9
+
+- A ring beside the model shows how full the context is: how much of what the model can read at once your conversation takes.
+- See what is left of your Claude plan. The five hours and the week stand under the message box, and the ring says when each starts anew.
+- If your Claude plan doesn’t cover Fable, the app says so before you ask, and shows other ways to use it. Nothing is taken from paid credits without you knowing.
+- Settings, Accounts recommends the official accounts, and says what stays private and who can read what you write to an AI.
+
+### Po polsku
+
+- Kółko obok modelu pokazuje, ile kontekstu jest zajęte: jaką część tego, co model czyta naraz, zabiera rozmowa.
+- Zobacz, ile zostało z planu Claude. Limit 5-godzinny i tygodniowy stoją pod polem wiadomości, a kółko mówi, kiedy się odnowią.
+- Jeśli Twój plan Claude nie obejmuje Fable, aplikacja powie o tym przed wysłaniem pytania i pokaże inne sposoby. Nic nie schodzi z płatnych kredytów bez Twojej wiedzy.
+- Ustawienia w zakładce Konta polecają oficjalne konta i mówią, co zostaje prywatne i kto może czytać to, co piszesz do AI.
+
 ## 0.2.8
 
 - Use the Claude plan you already have. Install Claude Code from Anthropic, then sign in under Settings, Accounts. The app never sees your password.
