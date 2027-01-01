@@ -2,6 +2,22 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.8
+
+- Use the Claude plan you already have. Install Claude Code from Anthropic, then sign in under Settings, Accounts. The app never sees your password.
+- Write the next question while an answer is still coming, or pick a time for it. It waits above the message box. The app has to be open at that time.
+- When a plan is used up, the app says when it goes on. It can ask again then, or go on with another model that gets the conversation and the files.
+- Go on from any answer in a copy. The first conversation and its project stay as they are.
+- On macOS 26 the switches, sliders and lists are the system’s own, and the glass of the window is frosted a little, so that words are easier to read.
+
+### Po polsku
+
+- Korzystaj z planu Claude, który już masz. Zainstaluj Claude Code od Anthropic i zaloguj się w Ustawieniach, w zakładce Konta. Aplikacja nigdy nie widzi hasła.
+- Napisz następne pytanie, gdy odpowiedź jeszcze trwa, albo wybierz dla niego godzinę. Czeka nad polem wiadomości. O tej godzinie aplikacja musi być otwarta.
+- Gdy limit planu się skończy, aplikacja mówi, kiedy wróci. Może wtedy zapytać ponownie albo przejść na inny model, który dostanie rozmowę i pliki.
+- Od każdej odpowiedzi możesz iść dalej w kopii. Pierwsza rozmowa i jej projekt zostają bez zmian.
+- W macOS 26 przełączniki, suwaki i listy pochodzą z samego systemu, a szkło okna jest lekko matowe, żeby tekst czytało się łatwiej.
+
 ## 0.2.7
 
 - Signing in and keeping your conversations work again: the site has moved to krixishere.dev, and the app asks there now.
