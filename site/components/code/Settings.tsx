@@ -8,6 +8,7 @@ import { Action, Hold } from "@/components/ui/Buttons";
 import { BinMark } from "@/components/ui/Feedback";
 import { isClaude, isOneProvider, type ModelInfo } from "@/lib/ai-models";
 import { chats, exportChats, importChats, removeAllChats, site } from "@/lib/code/chats";
+import { account } from "@/lib/code/account";
 import { flows, removeAllFlows } from "@/lib/code/flows";
 import { pictures, removeAllPictures } from "@/lib/code/pictures-client";
 import { download } from "@/lib/code/project";
@@ -21,11 +22,11 @@ import { vanish } from "@/lib/vanish";
 import { ModelPick, ThinkPick, when } from "./bits";
 import { Flip as Switch, Slider } from "./controls";
 import { many, said, say, tr } from "@/lib/code/i18n";
+import { AccountHint } from "./Account";
 import { usePlace } from "./place";
 import Accounts from "./Accounts";
 import { ComputerPage } from "./Computer";
 import { AppPage } from "./Updates";
-import { AccountHint } from "./Account";
 
 export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";
 const PAGES = [
@@ -155,6 +156,7 @@ function Answers({ models, siteModel }: Props) {
       <Pick name={tr("Answers in")} note={tr("Auto answers in the one you write in.")} value={p.speak} onChange={(speak) => setPrefs({ speak })} options={[{ value: "auto", label: tr("Auto") }, { value: "pl", label: "Polski" }, { value: "en", label: "English" }]} />
       <Pick wrap name={tr("Build with")} note={tr("New projects. Auto takes what fits.")} value={p.stack} onChange={(stack) => setPrefs({ stack })} options={[{ value: "any", label: tr("Auto") }, { value: "html", label: "HTML" }, { value: "next", label: "Next.js" }, { value: "react", label: "React" }, { value: "vue", label: "Vue" }, { value: "svelte", label: "Svelte" }]} />
       <Flip of="plan" name={tr("Plan first")} note={tr("A list of steps above the files, ticked off as they are done.")} />
+      <Flip of="brief" name={tr("Sum up long conversations")} note={tr("Before one gets too long for the model, its older part goes along as a summary. Nothing disappears from the page.")} />
       <Pick wrap name={tr("When it is done")} note={tr(CHECKS[p.check])} value={p.check} onChange={(check) => setPrefs({ check })} options={[{ value: "auto", label: tr("Up to the AI") }, { value: "always", label: tr("Test and look") }, { value: "test", label: tr("Only test") }, { value: "off", label: tr("Nothing") }]} />
       <Pick name={tr("Words around the files")} value={p.long} onChange={(long) => setPrefs({ long })} options={[{ value: "short", label: tr("Few") }, { value: "normal", label: tr("Normal") }, { value: "full", label: tr("Explain") }]} />
       <Pick name={tr("Comments in the code")} value={p.notes} onChange={(notes) => setPrefs({ notes })} options={[{ value: "few", label: tr("Few") }, { value: "some", label: tr("Some") }, { value: "many", label: tr("Many") }]} />
@@ -244,7 +246,7 @@ function Storage() {
       <section>
         <h3>{tr("In this browser")}</h3>
         <p className="cd-hint">
-          {many(kept.length, "conversation")}, {many(teams.length, "team")}, {many(art.length, "picture")}{tr(". They stay on this device and go when you clear the browser’s data.")}
+          {many(kept.length, "conversation")}, {many(teams.length, "team")}, {many(art.length, "picture")}{account.use().user ? tr(". Your conversations are in your account too.") : tr(". They stay on this device and go when you clear the browser’s data.")}
         </p>
         <AccountHint />
         <div className="cd-btns">

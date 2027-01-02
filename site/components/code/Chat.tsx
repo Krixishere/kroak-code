@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { IconAlertCircle, IconAppWindow, IconArrowDown, IconArrowUp, IconBookOpen, IconBot, IconBranch, IconBug, IconCheck, IconChevronRight, IconDeviceGamepad2, IconDeviceMobile, IconEye, IconFileCode, IconLayers, IconFolderPlus, IconMicrophone, IconPaperclip, IconPencil, IconPlayerStopFilled, IconPlus, IconPuzzle, IconRefresh, IconSendClock, IconServer, IconSettings, IconSparkles, IconTool, IconWind, IconX, type Icon } from "@/components/keyline";
 import Kropla from "@/components/kropla/Kropla";
+import { Thinking } from "@/components/site/KroakSteps";
 import { Clock, Meter } from "@/components/site/VoiceBar";
 import { CopyButton, Tick } from "@/components/ui/Feedback";
 import { byFamily, isOneProvider, type ModelInfo } from "@/lib/ai-models";
@@ -24,7 +25,7 @@ import { Answer } from "./Answer";
 import { Details, Thought } from "./Thought";
 import { AiLogo } from "@/components/brand-logos";
 import Waiting, { Times } from "./Waiting";
-import { Item, Menu, ModelPick, Rename, ThinkPick } from "./bits";
+import { Item, Menu, ModelPick, Rename } from "./bits";
 import { CLAUDE_USAGE, PlanNote, USAGE } from "./Accounts";
 import { ComputerPick } from "./Computer";
 import { isChatGpt, LIMIT_REACHED } from "@/lib/accounts";
@@ -34,7 +35,8 @@ import { lookAtPlan, PlanRoom, PlanStop } from "./PlanLimits";
 import Busy from "./Busy";
 import Checks, { stands, Thumb } from "./Checks";
 import { attach } from "./attach";
-import Room from "./Room";
+import Room, { Summary } from "./Room";
+import ThinkSlide from "./ThinkSlide";
 import DocChip, { Opening } from "./DocChip";
 import { readFiles } from "./files";
 import { useGuest } from "./place";
@@ -65,10 +67,11 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
   const p = prefs.use();
   const guest = useGuest();
   const { skills } = kit.use();
-  const { live: all, testing } = chats.use();
+  const { live: all, testing, summing } = chats.use();
   const live = chat ? all[chat.id] : undefined;
   const now = chat ? testing[chat.id] : undefined;
-  const busy = Boolean(live || now);
+  const sums = Boolean(chat && summing[chat.id]);
+  const busy = Boolean(live || now || sums);
   const model = p.model || siteModel;
   const info = models.find((m) => m.id === model);
   const none = useStopped(model);
@@ -103,7 +106,7 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
   };
   useEffect(() => {
     if (count || live) toEnd();
-  }, [live, count, now, taller]);
+  }, [live, count, now, taller, sums]);
   /** Whether the end is in sight. Asked on every scroll, and when the page or what stands in it gets another size: then nothing may scroll at all. */
   const look = () => {
     const el = list.current;
@@ -231,34 +234,37 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
               const check = now?.of === m.id ? now.check : m.check;
               if (m.role === "user")
                 return (
-                  <li key={m.id} className="cd-you">
-                    {m.docs && (
-                      <div className="cd-docs">
-                        {m.docs.map((d) => (
-                          <DocChip key={d.name} doc={d} />
-                        ))}
-                      </div>
-                    )}
-                    {m.shots && (
-                      <div className="cd-pics">
-                        {m.shots.map((x, n) => (
-                          <Thumb key={n} shot={x} />
-                        ))}
-                      </div>
-                    )}
-                    {m.content && <You text={m.content} lift={lift} />}
-                    <footer>
-                      {m.with && <small>{tr("With")} {m.with.map((id) => tr(skills.find((s) => s.id === id)?.name ?? id)).join(", ")}</small>}
-                      {m.content && (
-                        <>
-                          <CopyButton text={m.content} label={tr("Copy the question")} size={14} />
-                          <button type="button" className="icon-btn" aria-label={tr("Put it back in the box")} title={tr("Put it back in the box")} onClick={() => suggest(m.content)}>
-                            <IconPencil size={14} strokeWidth={1.75} />
-                          </button>
-                        </>
+                  <Fragment key={m.id}>
+                    {chat.brief && i > 0 && chat.messages[i - 1].id === chat.brief.upTo && <Summary brief={chat.brief} />}
+                    <li className="cd-you">
+                      {m.docs && (
+                        <div className="cd-docs">
+                          {m.docs.map((d) => (
+                            <DocChip key={d.name} doc={d} />
+                          ))}
+                        </div>
                       )}
-                    </footer>
-                  </li>
+                      {m.shots && (
+                        <div className="cd-pics">
+                          {m.shots.map((x, n) => (
+                            <Thumb key={n} shot={x} />
+                          ))}
+                        </div>
+                      )}
+                      {m.content && <You text={m.content} lift={lift} />}
+                      <footer>
+                        {m.with && <small>{tr("With")} {m.with.map((id) => tr(skills.find((s) => s.id === id)?.name ?? id)).join(", ")}</small>}
+                        {m.content && (
+                          <>
+                            <CopyButton text={m.content} label={tr("Copy the question")} size={14} />
+                            <button type="button" className="icon-btn" aria-label={tr("Put it back in the box")} title={tr("Put it back in the box")} onClick={() => suggest(m.content)}>
+                              <IconPencil size={14} strokeWidth={1.75} />
+                            </button>
+                          </>
+                        )}
+                      </footer>
+                    </li>
+                  </Fragment>
                 );
               return (
                 <li key={m.id} className="cd-it" data-last={last || undefined}>
@@ -343,6 +349,11 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
                 </li>
               );
             })}
+            {sums && !live && (
+              <li className="cd-it" aria-busy="true">
+                <Thinking text={tr("Summing up the conversation")} pattern="spiral" facts={[]} />
+              </li>
+            )}
             {live && (
               <li className="cd-it" aria-busy="true">
                 {live.text && <Thought text={live.thought} mused={live.mused} shown={showThoughts} think={live.think && can(live.model)} shares={shares(live.model)} asked={live.asked} model={live.model} />}
@@ -356,9 +367,9 @@ export default function Chat({ chat, models, siteModel, onOpenFile, onKit, onCom
       <Composer busy={busy} chat={chat?.id} resets={chat?.messages.findLast((m) => m.resets)?.resets} files={chat?.files} blind={info && !info.vision ? info.label : undefined} onSend={go} onStop={() => chat && stop(chat.id)} onKit={onKit} note={none && <PlanStop stop={none} model={model} models={models} onModel={(id) => chooseCodeModel(id, siteModel)} onAccounts={onAccounts} />}>
         <ComputerPick onMore={onComputer} />
         <ModelPick models={models} value={model} onChange={(id) => chooseCodeModel(id, siteModel)} />
-        {info?.thinking && <ThinkPick small value={p.think} model={info} onChange={chooseThink} />}
+        {info?.thinking && <ThinkSlide value={p.think} model={info} onChange={chooseThink} />}
         {/* Visitors aren't bothered with what the AI takes. */}
-        {!guest && <Room last={live?.asked?.at(-1) ?? chat?.messages.findLast((m) => m.asked?.length)?.asked?.at(-1)} model={info} onOpen={() => lookAtPlan(model)}>{(isChatGpt(model) || isClaudePlan(model)) && <PlanRoom model={model} />}</Room>}
+        {!guest && <Room chat={chat} live={live} busy={busy} siteModel={siteModel} model={info} onOpen={() => lookAtPlan(model)}>{(isChatGpt(model) || isClaudePlan(model)) && <PlanRoom model={model} />}</Room>}
         {isChatGpt(model) ? <PlanNote /> : isClaudePlan(model) && <PlanNote claude />}
       </Composer>
       {/* After the box: it can only hang on something that comes before it. */}

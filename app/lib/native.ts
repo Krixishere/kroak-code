@@ -20,7 +20,7 @@ export type ClaudeNews =
   | { is: "end"; failed: boolean; kind: string; status: number | null; said: string; stop: string; /** How much the model that answered reads at once. */ room: number | null };
 type ClaudeAsk = { model: string; effort?: string; system: string; text: string; pictures: { media: string; data: string }[]; tools: { name: string; description: string; input_schema: unknown }[] };
 /** Somebody signed in at krixishere.dev. */
-export type Member = { id: string; name: string; via: "google" | "github" | "discord" | "claude" };
+export type Member = { id: string; name: string; via: "google" | "github" | "discord" | "claude" | "clerk" };
 export type System = { os: "macos" | "windows" | "linux"; version: string; commit: string; built: string; arch: string; /** The version of the system itself. */ on: string; engine: string; tauri: string };
 export type SystemControl = {
   id: number;

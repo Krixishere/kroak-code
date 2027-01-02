@@ -11,6 +11,7 @@ type Shelf = "chats" | "flows" | "pictures" | "later";
 /** People who share a browser don't share what is in it: whoever isn't the owner has a place under a name of their own. */
 let space = "krix-code";
 export const moveIn = (id?: string) => void (space = id ? `krix-code-${id}` : "krix-code");
+export const spaceName = () => space;
 const opening = new Map<string, Promise<IDBDatabase>>();
 function base(shelf: Shelf) {
   // What came later has a database of its own: a page still open with the older code would hold up a change of the first.
@@ -113,6 +114,8 @@ export type Prefs = {
   /** The plan before the files, and what happens after them. "auto": the model says when a test is worth it. "always": a test, and a look at it by the model. */
   plan: boolean;
   check: "auto" | "always" | "test" | "off";
+  /** A conversation that gets too long is summed up before the next answer. */
+  brief: boolean;
   /** A sound when an answer is done. */
   ding: boolean;
   /** Size of the words in the conversation, and whether they may run wide. */
@@ -140,7 +143,7 @@ export type Prefs = {
   skills: string[];
   servers: string[];
 };
-const FIRST: Prefs = { model: "", think: "off", thinkConfigured: false, own: "", font: 13, wrap: false, auto: true, folded: false, split: 42, panel: true, tree: true, device: "", waves: true, speak: "auto", long: "normal", notes: "some", stack: "any", enter: true, talk: "", tidy: "pro", plan: true, check: "auto", ding: false, say: 15, wide: false, flow: true, thoughts: false, numbers: true, next: true, after: "makes", indent: 2, rows: true, line: true, tabs: true, keep: 15, skills: [], servers: [] };
+const FIRST: Prefs = { model: "", think: "off", thinkConfigured: false, own: "", font: 13, wrap: false, auto: true, folded: false, split: 42, panel: true, tree: true, device: "", waves: true, speak: "auto", long: "normal", notes: "some", stack: "any", enter: true, talk: "", tidy: "pro", plan: true, check: "auto", brief: true, ding: false, say: 15, wide: false, flow: true, thoughts: false, numbers: true, next: true, after: "makes", indent: 2, rows: true, line: true, tabs: true, keep: 15, skills: [], servers: [] };
 /** What the settings window sets. The model, the skills and where things stand are no part of it. */
 const LOOKS: (keyof Prefs)[] = ["font", "wrap", "auto", "waves", "speak", "long", "notes", "stack", "enter", "talk", "tidy", "plan", "check", "ding", "say", "wide", "flow", "thoughts", "numbers", "next", "after", "indent", "rows", "line", "tabs", "keep"];
 export const prefs = makeState<Prefs>(FIRST);

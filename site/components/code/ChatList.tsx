@@ -4,6 +4,7 @@ import { useDeferredValue, useState } from "react";
 import { IconAppWindow, IconBranch, IconClock, IconCloudUp, IconCopy, IconFileCode, IconFileDownload, IconMessage, IconMore, IconPencil, IconPin, IconPinOff, IconSearch, IconShapes } from "@/components/keyline";
 import { BinMark } from "@/components/ui/Feedback";
 import { chats, copyChat, exportChats, openChat, pinChat, removeChat, rename, site, type Chat, type Live } from "@/lib/code/chats";
+import { account } from "@/lib/code/account";
 import { later } from "@/lib/code/later";
 import { download, fileName } from "@/lib/code/project";
 import { toast } from "@/lib/toast";
@@ -25,6 +26,7 @@ function Mark({ chat: c, live }: { chat: Chat; live?: Live }) {
 /** The conversations kept in this browser. */
 export default function ChatList({ here, onPick }: { /** The open one is on screen. */ here: boolean; onPick: () => void }) {
   const { list, open, live, ready } = chats.use();
+  const synced = Boolean(account.use().user);
   const [q, setQ] = useState("");
   const [naming, setNaming] = useState<string | null>(null);
   const find = useDeferredValue(q.trim().toLowerCase());

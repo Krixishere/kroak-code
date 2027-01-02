@@ -5,7 +5,8 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { IconPanelLeft, IconPanelRight, IconPlus } from "@/components/keyline";
 import Seg from "@/components/kropla/Seg";
 import type { ModelInfo } from "@/lib/ai-models";
-import { chats, draft, loadChats, newChat, whoSees } from "@/lib/code/chats";
+import { wakeAccount } from "@/lib/code/account";
+import { chats, draft, loadChats, meet, newChat } from "@/lib/code/chats";
 import { isFile, readAnswer } from "@/lib/code/project";
 import { loadFlows } from "@/lib/code/flows";
 import { kit } from "@/lib/code/kit-client";
@@ -65,6 +66,7 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
     moveIn(space);
     loadPrefs();
     void loadChats().then(() => wakeLater(siteModel));
+    void wakeAccount();
     void loadFlows();
     void loadPictures();
     const at = location.hash.slice(1);
@@ -73,7 +75,7 @@ function Whole({ name, models, siteModel, ready, claude, oneprovider, mine }: Om
     else if (at === "settings") setSettings("answers");
   }, [space, siteModel]);
   useEffect(() => kit.set(mine), [mine]);
-  useEffect(() => whoSees(models.flatMap((m) => (m.vision ? [m.id] : []))), [models]);
+  useEffect(() => meet(models), [models]);
   const toCode = () => {
     go("code");
     reveal(true);

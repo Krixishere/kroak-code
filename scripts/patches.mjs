@@ -18,7 +18,7 @@ export const patches = {
   // GSAP is free of charge but not open source, and the app holds nothing that isn't (sync.mjs leaves its file out).
   "lib/code/kit-list.json": [{ find: ` },\n "gsap": {`, until: `\n}`, put: ` }` }],
   "lib/code/prompts.ts": [{ find: `@react-three/fiber, gsap, styled-components`, put: `@react-three/fiber, styled-components` }],
-  "components/code/ChatList.tsx": [{ find: `              <Item icon={<IconCloudUp`, until: `              <Item icon={<IconFileDownload`, put: "" }],
+  "components/code/ChatList.tsx": [{ find: `              {!synced && (`, until: `              <Item icon={<IconFileDownload`, put: "" }],
   "components/code/Effects.tsx": [{ find: `      {!guest && <p className="cd-hint">`, until: `    </div>\n  );\n}`, put: "" }],
   "components/code/bits.tsx": [
     {
@@ -86,9 +86,9 @@ export const patches = {
   ],
   "components/code/Settings.tsx": [
     { find: `import Link from "next/link";\nimport { useRouter } from "next/navigation";\n`, put: "" },
-    { find: `import Desktop from "./Desktop";\n`, put: "" },
+    { find: `import Account, { AccountHint } from "./Account";\nimport Desktop from "./Desktop";\n`, put: `import { AccountHint } from "./Account";\n` },
     { find: `          {at === "app" && <Desktop />}\n`, put: "" },
-    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { ComputerPage } from "./Computer";\nimport { AppPage } from "./Updates";\nimport { AccountHint } from "./Account";` },
+    { find: `import { useGuest, usePlace } from "./place";`, put: `import { usePlace } from "./place";\nimport Accounts from "./Accounts";\nimport { ComputerPage } from "./Computer";\nimport { AppPage } from "./Updates";` },
     { find: `export type Page = "answers" | "chat" | "oneprovider" | "claude" | "editor" | "storage" | "app";`, put: `export type Page = "accounts" | "computer" | "answers" | "chat" | "editor" | "storage" | "app";` },
     { find: `const PAGES = [`, put: `const PAGES = [\n  { value: "accounts", label: "Accounts" },\n  { value: "computer", label: "Computer" },` },
     { find: `  { value: "claude", label: "Claude" },\n  { value: "oneprovider", label: "OneProvider" },\n  { value: "storage", label: "Storage" },`, put: `  { value: "storage", label: "Storage" },` },
@@ -98,8 +98,7 @@ export const patches = {
     { find: `          {at === "storage" && (`, until: `        </div>\n      </div>\n    </dialog>`, put: `          {at === "storage" && <Storage />}\n` },
     { find: `type ConnectionName = "claude" | "oneprovider";`, until: `function EditorPage()`, put: "" },
     { find: `function Storage({ onCode }: { onCode: () => void }) {\n  const guest = useGuest();`, put: `function Storage() {` },
-    { find: `clear the browser’s data.")}\n        </p>`, put: `clear the browser’s data.")}\n        </p>\n        <AccountHint />` },
-    { find: `      <Kept onCode={onCode} />`, until: `      <section>\n        <h3>{tr("Settings")}</h3>`, put: "" },
+    { find: `      <Account />\n      <Kept onCode={onCode} />`, until: `      <section>\n        <h3>{tr("Settings")}</h3>`, put: "" },
     { find: `/** The copies on the site.`, put: "", until: null },
     { find: `, onCode, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void; onCode: () => void })`, put: `, ...rest }: Props & { page: Page | null; onPage: (p: Page | null) => void })` },
   ],

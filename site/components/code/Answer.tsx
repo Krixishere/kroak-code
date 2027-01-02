@@ -35,7 +35,7 @@ export function Answer({ text, steps, views, done, live, folder, test, onOpen }:
   return (
     <div className="cd-answer">
       {rows.map((r, i) =>
-        r.kind === "text" ? <Md key={i} text={live && i === rows.length - 1 ? sofar(r.text) : r.text} className="kroak-reply" /> : r.kind === "plan" ? <Plan key={i} steps={r.steps} files={files} begun={r.begun} live={live} test={last} onOpen={onOpen} /> : <Work key={i} items={r.items} folder={name} live={live} onOpen={onOpen} />,
+        r.kind === "text" ? <Md key={i} text={live && i === rows.length - 1 ? sofar(r.text) : r.text} className="kroak-reply" /> : r.kind === "plan" ? <Plan key={i} steps={r.steps} files={files} begun={r.begun} live={live} test={last} onOpen={onOpen} /> : <Work key={i} items={r.items} folder={name} live={live} now={live && i === rows.length - 1} onOpen={onOpen} />,
       )}
     </div>
   );

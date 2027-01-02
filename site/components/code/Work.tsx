@@ -12,7 +12,8 @@ import FileIcon from "./FileIcon";
 import { StepRow } from "./Steps";
 
 // What an answer did between two pieces of its words: one quiet line that says it all in short, and folds out to every
-// command, question, file and picture behind it.
+// command, question, file and picture behind it, strung on a line. While it is at it, the newest of them stand there by
+// themselves and fold into that line once it goes on with words.
 
 /** Opens a file, at a line of it. */
 export type Open = (path: string, line?: number) => void;
@@ -76,10 +77,15 @@ function count(all: Item[], live?: boolean) {
   return n;
 }
 
-export default function Work({ items, folder, live, onOpen }: { items: Item[]; /** The project's folder, for the files. */ folder?: string; live?: boolean; onOpen?: Open }) {
-  const [open, setOpen] = useState(false);
+/** How many of the newest stand there while it works. */
+const TAIL = 4;
+
+export default function Work({ items, folder, live, now = false, onOpen }: { items: Item[]; /** The project's folder, for the files. */ folder?: string; live?: boolean; /** It is at this right now. */ now?: boolean; onOpen?: Open }) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? now;
   /** Drawn from the first time it is opened, so that it can also fold back. */
-  const [seen, setSeen] = useState(false);
+  const [seen, setSeen] = useState(open);
+  if (open && !seen) setSeen(true);
   // What was broken off in the middle never came to an end.
   const all = items
     .map((x): Item => (!live && x.kind === "step" && x.step.is === "run" ? { ...x, step: { ...x.step, is: "failed", got: tr("Stopped before an answer came.") } } : x))
@@ -92,16 +98,18 @@ export default function Work({ items, folder, live, onOpen }: { items: Item[]; /
   const n = count(done, live);
   const shots = done.flatMap((x) => (x.kind === "look" ? (x.view?.film ?? x.view?.shot ?? []) : []));
   const files = all.some((x) => x.kind === "file");
+  // By itself it shows what is over: what it is at stands in the line below, next to the lights.
+  const tail = chosen === null;
+  const from = tail ? Math.max(0, done.length - TAIL) : 0;
+  const rows = tail ? done.slice(from) : all;
   return (
     <div className="cd-work" data-open={open}>
       <div className="cd-work-line">
         <button
           type="button"
           aria-expanded={open}
-          onClick={() => {
-            setSeen(true);
-            setOpen(!open);
-          }}
+          // The first press on the newest few brings all of them.
+          onClick={() => setChosen(chosen === null && now && from > 0 ? true : !open)}
         >
           <span>
             {said ? upper(said) : tr("Nothing changed")}
@@ -121,13 +129,13 @@ export default function Work({ items, folder, live, onOpen }: { items: Item[]; /
         <div>
           {seen && (
             <div className="cd-work-all">
-              {files && folder && (
+              {files && folder && !tail && (
                 <p className="cd-work-folder">
                   <FolderFace open={open} /> {folder}
                 </p>
               )}
-              <ul className="cd-steps">
-                {all.map((x, i) => (x.kind === "step" ? <StepRow key={x.step.id} s={x.step} /> : <li key={i}>{x.kind === "file" ? <FileCard part={x.part} done={x.done} onOpen={onOpen} /> : <Sight view={x.view} live={live} />}</li>))}
+              <ul className="cd-steps" data-cut={from > 0 || undefined}>
+                {rows.map((x) => (x.kind === "step" ? <StepRow key={x.step.id} s={x.step} /> : <li key={all.indexOf(x)}>{x.kind === "file" ? <FileCard part={x.part} done={x.done} onOpen={onOpen} /> : <Sight view={x.view} live={live} />}</li>))}
               </ul>
             </div>
           )}

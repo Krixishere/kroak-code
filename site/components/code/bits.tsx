@@ -89,10 +89,11 @@ export const THINK = [
   { value: "xhigh", label: "Think harder" },
   { value: "max", label: "Think the most" },
 ] as const;
-/** How hard it thinks: the levels this model has. One it doesn't have shows as the one it gets instead. */
-export function ThinkPick({ value, model, onChange, small }: { /** In the box, where only the mark is left once room gets scarce. */ small?: boolean; value: Prefs["think"]; model?: ModelInfo; onChange: (v: Prefs["think"]) => void }) {
-  const has = said(THINK).filter((x) => x.value === "off" || fitEffort(x.value, model) === x.value);
-  return <Select label={tr("Thinking")} value={value === "off" ? value : fitEffort(value, model)} onChange={onChange} className={small ? "cd-pick cd-think" : "cd-pick"} options={small ? has.map((x) => ({ ...x, title: x.label, icon: <IconBrain size={16} strokeWidth={1.75} /> })) : has} />;
+/** The levels this model has, from none to all. */
+export const levels = (model?: ModelInfo) => said(THINK).filter((x) => x.value === "off" || fitEffort(x.value, model) === x.value);
+/** How hard it thinks. One it doesn't have shows as the one it gets instead. */
+export function ThinkPick({ value, model, onChange }: { value: Prefs["think"]; model?: ModelInfo; onChange: (v: Prefs["think"]) => void }) {
+  return <Select label={tr("Thinking")} value={value === "off" ? value : fitEffort(value, model)} onChange={onChange} className="cd-pick" options={levels(model)} />;
 }
 
 /**

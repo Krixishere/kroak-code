@@ -1243,9 +1243,41 @@ li[data-on="true"] > .cd-row > .icon-btn {
   object-position: top;
 }
 .cd-work-all {
-  margin: 4px 0 6px;
-  padding: 2px 0 2px 16px;
-  border-left: 1px solid var(--line-strong);
+  margin: 2px 0 6px;
+}
+/* Strung on a line that runs from sign to sign */
+.cd-work-all .cd-steps {
+  gap: 0;
+}
+.cd-work-all .cd-steps > li {
+  position: relative;
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+@starting-style {
+  .cd-it[aria-busy] .cd-work-all .cd-steps > li {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.cd-work-all .cd-steps > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  bottom: -5px;
+  left: 7.5px;
+  width: 1px;
+  background: var(--line-strong);
+}
+/* There are more above the newest few */
+.cd-work-all .cd-steps[data-cut] {
+  -webkit-mask-image: linear-gradient(rgb(0 0 0 / 0.25), #000 40px);
+  mask-image: linear-gradient(rgb(0 0 0 / 0.25), #000 40px);
+}
+.cd-work-all .cd-step-all {
+  margin-left: 8px;
+  border-left-color: transparent;
 }
 .cd-work-all .cd-file {
   gap: 9px;
@@ -1723,6 +1755,9 @@ li[data-on="true"] > .cd-row > .icon-btn {
   width: min(320px, calc(100vw - 16px));
   max-width: none;
 }
+.cd-menu:has(.cd-room-in) .cd-menu-in {
+  max-height: min(640px, calc(100dvh - 160px));
+}
 .cd-room-in {
   display: grid;
   gap: 14px;
@@ -1761,6 +1796,177 @@ li[data-on="true"] > .cd-row > .icon-btn {
 @container (max-width: 500px) {
   .cd-box .cd-think > :is(span, svg:last-child) {
     display: none;
+  }
+}
+/* What fills it, each in a colour of its own, which the list below names */
+.cd-parts {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.cd-parts > i {
+  flex: 0 1 0;
+  min-width: 0;
+  background: rgb(255 255 255 / 0.14);
+  transition: flex-grow 260ms var(--ease-out);
+}
+.cd-parts > i[data-of] {
+  min-width: 3px;
+  background: var(--of);
+}
+.cd-room-in [data-of] {
+  --of: #338ced;
+}
+.cd-room-in [data-of="kit"] {
+  --of: #e76624;
+}
+.cd-room-in [data-of="files"] {
+  --of: #00a888;
+}
+.cd-room-in [data-of="docs"] {
+  --of: #d28e05;
+}
+.cd-room-in [data-of="talk"] {
+  --of: #e24d8b;
+}
+.cd-room-in [data-of="found"] {
+  --of: #0aac23;
+}
+.cd-room-in dl {
+  display: grid;
+  gap: 5px;
+}
+.cd-room-in dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cd-room-in dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cd-room-in dt::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--of, rgb(255 255 255 / 0.22));
+}
+.cd-room-in dd {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.cd-room-in .btn {
+  justify-self: start;
+}
+
+/* ---------- how hard it thinks: a slider over a field of lights ---------- */
+.cd-menu:has(.cd-mind) {
+  width: min(312px, calc(100vw - 16px));
+  max-width: none;
+}
+.cd-mind {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cd-mind h4 {
+  display: flex;
+  justify-content: space-between;
+  overflow: clip;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+.cd-mind h4 b {
+  font-weight: 500;
+}
+.cd-mind h4 b[data-way] {
+  animation: cd-roll 220ms var(--ease-out) backwards;
+}
+.cd-mind h4 b[data-way="-1"] {
+  --roll: -14px;
+}
+@keyframes cd-roll {
+  from {
+    opacity: 0;
+    transform: translateX(var(--roll, 14px));
+  }
+}
+.cd-mind-run {
+  position: relative;
+}
+.cd-mind-run > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cd-mind-run > .kp-slider,
+.cd-mind-run > .ak-slider {
+  height: 42px;
+}
+.cd-mind-run .kp-groove {
+  display: none;
+}
+.cd-mind-run .kp-slider-run {
+  top: 9px;
+}
+.cd-mind-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-3);
+  font-size: 12px;
+}
+/* Room for the longest of them, so that the pane keeps its size under the finger */
+.cd-mind > p:last-child {
+  min-height: 2.9em;
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-mind h4 b[data-way] {
+    animation: none;
+  }
+}
+
+/* ---------- where the summary ends ---------- */
+.cd-brief > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.cd-brief > button::before,
+.cd-brief > button::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+.cd-brief > button > svg {
+  flex: none;
+  transition: transform 220ms var(--ease-out);
+}
+.cd-brief[data-open="true"] > button > svg {
+  transform: rotate(180deg);
+}
+.cd-brief .kroak-reply {
+  padding: 8px 0 12px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+@media (hover: hover) {
+  .cd-brief > button:hover {
+    color: #fff;
   }
 }
 .cd-face {

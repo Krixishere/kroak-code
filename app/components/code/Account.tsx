@@ -12,7 +12,7 @@ import { toast } from "@/lib/toast";
 import { when } from "./bits";
 
 const words = (e: unknown) => say(e instanceof Error ? e.message : String(e));
-const VIA: Record<Member["via"], string> = { google: "Google", github: "GitHub", discord: "Discord", claude: "Claude" };
+const VIA: Record<Member["via"], string> = { google: "Google", github: "GitHub", discord: "Discord", claude: "Claude", clerk: "krixishere.dev" };
 
 /** The sign-in that waits for the browser, wherever it was begun. */
 const door = makeState({ waits: false, error: "" });
