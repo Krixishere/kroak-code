@@ -2,6 +2,22 @@
 
 The app shows the part of its own version after an update, in the language it speaks, and a release on GitHub carries it too. `npm run check` asks for a part for the version in `package.json`.
 
+## 0.2.10
+
+- How hard a model thinks is a slider now. Press the brain beside the model and pull it from faster to smarter.
+- The ring shows what fills the context: instructions, files, the conversation and what was looked up on the way.
+- A long conversation is summed up for the model before it stops fitting, or when you press **Sum up the conversation**. You still see every message. You can switch it off in Settings.
+- The steps of an answer stand in a line, and the newest are open while the AI works.
+- Sign in on the site as well, and it shows the same conversations as the app.
+
+### Po polsku
+
+- To, jak mocno model myśli, ustawiasz teraz suwakiem. Kliknij mózg obok modelu i przesuń od „szybciej” do „mądrzej”.
+- Kółko pokazuje, co zajmuje kontekst: instrukcje, pliki, rozmowa i to, co AI sprawdziło po drodze.
+- Długa rozmowa streszcza się dla modelu, zanim przestanie się mieścić, albo gdy klikniesz przycisk pod kółkiem. Ty dalej widzisz wszystkie wiadomości. Możesz to wyłączyć w Ustawieniach.
+- Kroki odpowiedzi stoją w jednej linii, a najnowsze są otwarte, gdy AI pracuje.
+- Zaloguj się też na stronie, a pokaże te same rozmowy co aplikacja.
+
 ## 0.2.9
 
 - A ring beside the model shows how full the context is: how much of what the model can read at once your conversation takes.
