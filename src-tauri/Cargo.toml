@@ -29,7 +29,7 @@ url = "2"
 base64 = "0.22"
 sha2 = "0.10"
 getrandom = "0.3"
-chacha20poly1305 = "0.10"
+chacha20poly1305 = "0.11"
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
 open = "5"
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
