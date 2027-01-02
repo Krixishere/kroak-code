@@ -16,7 +16,7 @@ Who you are, if you sign in
 
 The sign-in to krixishere.dev itself
   Where: In your browser
-  Who gets it: If the page is one by Clerk: that company, which keeps your e-mail address and how you signed in, and never sees your conversations
+  Who gets it: If the page is one by Clerk: that company, which keeps your e-mail address and how you signed in, and looks at the browser for signs of a bot. It never sees your conversations
 
 A question, with the files, pictures and earlier messages it needs
   Who gets it: The service of the model you picked
