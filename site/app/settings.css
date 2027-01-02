@@ -5,10 +5,6 @@
 html[data-feel="ice"] {
   --kropla: var(--glide);
 }
-/* Frozen, the light in the rim doesn't fall apart any more */
-html[data-feel="ice"] .kp > .kp-dots {
-  display: none;
-}
 html[data-glass="off"],
 html[data-contrast] {
   --pane: #101010;
@@ -20,9 +16,6 @@ html:is([data-glass="off"], [data-contrast]) .kp > :is(.kp-lens, .kp-fog) {
 }
 html:is([data-glass="off"], [data-contrast]) [data-over="white"] > .kp > :is(.kp-lens, .kp-fog) {
   background: #f2f2f2;
-}
-html:is([data-glass="off"], [data-contrast]) .kp > .kp-dots {
-  display: none;
 }
 html:is([data-glass="off"], [data-contrast]) .frost {
   backdrop-filter: none;

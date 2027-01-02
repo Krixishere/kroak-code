@@ -10,24 +10,18 @@ const SOFT = "button, summary.btn, a:is(.btn, .icon-btn, .btn-soft, .wg-in, .ed-
 const OWN = '[data-gives], .kp-row, .kp-select, [role="switch"], [role="slider"], [role="listbox"], [role="menu"], [role="radiogroup"], [aria-haspopup="listbox"], [data-hard]';
 
 /**
- * Every button behaves like a drop of water: it swells under the press, leans after the finger, lights up where it is
- * touched and springs back when let go. One listener for the whole page, so a new button does it without being told.
+ * Every button behaves like a drop of water: it swells under the press, leans after the finger and springs back when let
+ * go. One listener for the whole page, so a new button does it without being told.
  */
 export default function Yield() {
   useEffect(() => {
     const known = new WeakMap<HTMLElement, ReturnType<typeof give>>();
     let held: { el: HTMLElement; y: ReturnType<typeof give> } | null = null;
 
-    const glow = (el: HTMLElement, e: PointerEvent) => {
-      const b = el.getBoundingClientRect();
-      el.style.setProperty("--gx", `${(e.clientX - b.left).toFixed(0)}px`);
-      el.style.setProperty("--gy", `${(e.clientY - b.top).toFixed(0)}px`);
-    };
     const move = (e: PointerEvent) => {
       if (!held) return;
       if (!e.buttons) return up();
       held.y.pull(e.clientX, e.clientY);
-      glow(held.el, e);
     };
     const up = () => {
       if (held) {
@@ -49,7 +43,6 @@ export default function Yield() {
       if (!y) known.set(el, (y = give(el, () => el.removeAttribute("data-soft"))));
       y.press(e.clientX, e.clientY);
       el.dataset.soft = "held";
-      glow(el, e);
       held = { el, y };
       window.addEventListener("pointermove", move, { passive: true });
       window.addEventListener("pointerup", up, true);

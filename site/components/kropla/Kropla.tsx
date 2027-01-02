@@ -122,8 +122,7 @@ const never = () => () => {};
 
 /**
  * The glass a control is made of. Put it first inside the control (positioned, with its own radius). In Chromium the
- * rim really bends what lies behind; elsewhere it is frosted. The light on the rim comes from the pointer and falls
- * apart into the site's dots.
+ * rim really bends what lies behind; elsewhere it is frosted. The light on the rim comes from the pointer.
  */
 export default function Kropla({ rim = 16, bend = 26, blur = 1.5, zoom = 1, prism = 0, give: gives, adapt }: KroplaProps) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -180,7 +179,6 @@ export default function Kropla({ rim = 16, bend = 26, blur = 1.5, zoom = 1, pris
       <span className="kp-fog" />
       <span className="kp-lens" />
       <span className="kp-rim" />
-      <span className="kp-dots" />
     </span>
   );
 }

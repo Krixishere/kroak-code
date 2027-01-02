@@ -121,26 +121,11 @@
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-/* The same light inside the rim, in dots */
-.kp-dots {
-  overflow: hidden;
-  background: conic-gradient(from var(--a, 0deg), #fff, transparent 11%, transparent 44%, rgb(255 255 255 / 0.5) 50%, transparent 56%, transparent 89%, #fff);
-  opacity: calc(0.5 * var(--seen));
-  padding: var(--dots, 5px);
-  -webkit-mask:
-    var(--dither-3) 0 0 / 8px 8px intersect,
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  mask:
-    var(--dither-3) 0 0 / 8px 8px intersect,
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
 /* Over the white parts of the page the pane is white and what's on it turns inside out */
 [data-over="white"] > .kp {
   --pane: rgb(255 255 255 / 0.8);
 }
-[data-over="white"] > .kp > :is(.kp-rim, .kp-dots) {
+[data-over="white"] > .kp > .kp-rim {
   filter: invert(1);
   opacity: calc(0.55 * var(--seen));
 }
@@ -166,21 +151,6 @@
 }
 .kp-mark[data-on="true"] {
   opacity: 1;
-}
-/* The same light printed in dots, for a bar of icons (components/kropla/Halftone) */
-.kp-halftone {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.5;
-  pointer-events: none;
-  transition: opacity 200ms;
-}
-/* Picked up, the drop is clear glass: nothing printed under it */
-.kp-halftone:has(+ [data-lift]) {
-  opacity: 0;
 }
 .kp-row {
   isolation: isolate;
@@ -584,7 +554,7 @@ html[data-invert] .kp-menu {
 :is(.kp-knob, .kp-lift) > .kp {
   --tint: rgb(255 255 255 / 0.1);
 }
-:is(.kp-knob, .kp-lift) > .kp > :is(.kp-dots, .kp-fog) {
+:is(.kp-knob, .kp-lift) > .kp > .kp-fog {
   display: none;
 }
 :is(.kp-knob, .kp-lift) > .kp > .kp-rim {
@@ -745,24 +715,10 @@ html:is([data-glass="off"], [data-contrast]) [data-dragging] .kp-knob::after {
     color 160ms,
     border-color 160ms;
 }
-/* Every button gives like a drop (kropla/Yield): swells, leans after the finger, springs back. Here only the light
-   under the finger, and nothing else may ease its size meanwhile. */
-@property --glow {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
+/* Every button gives like a drop (kropla/Yield): swells, leans after the finger, springs back. Nothing else may ease its
+   size meanwhile. */
 [data-soft] {
-  transition-property: background-color, color, border-color, box-shadow, opacity, --glow !important;
-}
-[data-soft]:is(.btn, .icon-btn, .ed-icon, .ed-add, .ed-remove, .ed-preview, .kroak-icon, .kroak-act) {
-  background-image: radial-gradient(circle 70px at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / var(--glow)), transparent);
-}
-[data-soft].btn-light {
-  background-image: radial-gradient(circle 70px at var(--gx, 50%) var(--gy, 50%), rgb(0 0 0 / var(--glow)), transparent);
-}
-[data-soft="held"] {
-  --glow: 0.26;
+  transition-property: background-color, color, border-color, box-shadow, opacity !important;
 }
 
 .btn {

@@ -10,7 +10,6 @@ const SLOW = 0.37;
 const HELD = 0.85;
 /** A link and where it lies, and how much larger it is just now. */
 type Word = { el: HTMLElement; at: number[]; size: number };
-export type MoveTo = (l: number, t: number, r: number, b: number) => void;
 
 /** How far it swells past the link while held, in px: as glass it lifts off the row, plain it stays inside it. */
 const LIFT = 7;
@@ -32,18 +31,13 @@ const HOLD = 170;
  * you can pick it up and slide it along: let go over a link and that link is followed. Held, it lifts off the row as
  * clear glass over the words, where the row has a <Lift> for it.
  *   box: the positioned parent. active: selector of the chosen link. links: selector of all of them.
- *   onMove: draw the mark yourself (left, top, right, bottom on every frame); the pill can then be left out.
+ *   The pill can be left out, where the links themselves say which one is chosen.
  */
-export function useKroplaMark({ active, links, drag = false, onMove }: { active: string; links: string; drag?: boolean; onMove?: MoveTo }) {
+export function useKroplaMark({ active, links, drag = false }: { active: string; links: string; drag?: boolean }) {
   const box = useRef<HTMLElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
   const lift = useRef<HTMLSpanElement>(null);
   const live = useRef<{ s: Spring[]; grow: Spring; run: ReturnType<typeof loop>; lower: () => void; on: boolean; held: boolean; hop: number; landed: number; raised: number; pressed: number; walls: number[]; words: Word[] } | null>(null);
-
-  const moved = useRef(onMove);
-  useLayoutEffect(() => {
-    moved.current = onMove;
-  });
 
   const setup = useCallback(() => {
     if (live.current) return live.current;
@@ -103,7 +97,6 @@ export function useKroplaMark({ active, links, drag = false, onMove }: { active:
       // Pressed, not held: it is glass only on its way there.
       const hop = live.current?.hop;
       if (hop && performance.now() - hop > FLIGHT && s.every((q) => Math.abs(q.to - q.x) < 1.5)) lower();
-      moved.current?.(s[0].x - grow.x, s[1].x - grow.x, s[2].x + grow.x, s[3].x + grow.x);
       return go || Boolean(hop);
     });
     return (live.current = { s, grow, run, lower, on: false, held: false, hop: 0, landed: -CLOSING, raised: 0, pressed: 0, walls: [-Infinity, -Infinity, Infinity, Infinity], words: [] });
