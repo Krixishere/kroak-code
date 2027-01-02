@@ -32,7 +32,7 @@ getrandom = "0.3"
 chacha20poly1305 = "0.10"
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
 open = "5"
-rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
+rfd = { version = "0.16", default-features = false, features = ["xdg-portal", "tokio"] }
 percent-encoding = "2"
 dirs = "6"
 dunce = "1"
